@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+coverage/
+.turbo/
+*.log
+.env
+.env.local
+playwright-report/
+test-results/
+.next/
+*.tsbuildinfo
+apps/server/data/
+artifacts/
+
+*.timestamp-*.mjs
+packages/*/turbo-*.log

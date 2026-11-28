@@ -1,0 +1,23 @@
+# Pre-commit: format staged sources, then lint each workspace with its own ESLint config.
+STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
+
+FORMATTABLE=$(echo "$STAGED" | grep -E '\.(ts|tsx|js|mjs|json|css|md|ya?ml)$' | grep -vE '^party-platform-build-prompts\.md$' || true)
+if [ -n "$FORMATTABLE" ]; then
+  echo "$FORMATTABLE" | xargs pnpm exec prettier --write >/dev/null
+fi
+
+# Only files covered by a workspace's lint program (config files are covered by `pnpm lint`).
+LINTABLE=$(echo "$STAGED" | grep -E '\.(ts|tsx)$' | grep -vE '/(eslint|vitest|tailwind|vite)\.config\.' | grep -vE '\.config\.(ts|mts|js|mjs)$' || true)
+if [ -n "$LINTABLE" ]; then
+  STATUS=0
+  for pkg in apps/server apps/web packages/protocol packages/game-engine packages/ui; do
+    PKG_FILES=$(echo "$LINTABLE" | grep "^$pkg/" | sed "s|^$pkg/||" || true)
+    [ -z "$PKG_FILES" ] && continue
+    ( cd "$pkg" && echo "$PKG_FILES" | xargs pnpm exec eslint --fix --max-warnings 0 ) || STATUS=1
+  done
+  [ $STATUS -ne 0 ] && exit $STATUS
+fi
+
+git add -u
+exit 0
+

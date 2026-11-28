@@ -1,0 +1,7 @@
+node_modules
+dist
+turbo-build.log
+turbo-lint.log
+turbo-test.log
+turbo-typecheck.log
+apps/web

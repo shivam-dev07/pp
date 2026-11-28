@@ -1,0 +1,38 @@
+# Multi-stage server image: build the monorepo, then run only production deps.
+FROM node:22-alpine AS base
+RUN corepack enable
+WORKDIR /repo
+
+FROM base AS build
+COPY pnpm-workspace.yaml pnpm-lock.yaml package.json turbo.json ./
+COPY packages/config/package.json packages/config/
+COPY packages/protocol/package.json packages/protocol/
+COPY packages/game-engine/package.json packages/game-engine/
+COPY packages/ui/package.json packages/ui/
+COPY apps/server/package.json apps/server/
+COPY apps/web/package.json apps/web/
+RUN pnpm install --frozen-lockfile --filter @party/server... --filter @party/protocol --filter @party/game-engine
+COPY packages packages
+COPY apps/server apps/server
+RUN pnpm --filter @party/protocol --filter @party/game-engine build \
+  && pnpm --filter @party/server build
+
+FROM base AS runtime
+ENV NODE_ENV=production
+COPY --from=build /repo/node_modules ./node_modules
+COPY --from=build /repo/packages/protocol/node_modules ./packages/protocol/node_modules
+COPY --from=build /repo/packages/protocol/package.json ./packages/protocol/package.json
+COPY --from=build /repo/packages/protocol/dist ./packages/protocol/dist
+COPY --from=build /repo/packages/game-engine/node_modules ./packages/game-engine/node_modules
+COPY --from=build /repo/packages/game-engine/package.json ./packages/game-engine/package.json
+COPY --from=build /repo/packages/game-engine/dist ./packages/game-engine/dist
+COPY --from=build /repo/apps/server/node_modules ./apps/server/node_modules
+COPY --from=build /repo/apps/server/package.json ./apps/server/package.json
+COPY --from=build /repo/apps/server/dist ./apps/server/dist
+RUN addgroup -S party && adduser -S party -G party && chown -R party:party /repo
+USER party
+WORKDIR /repo/apps/server
+EXPOSE 3001
+HEALTHCHECK --interval=15s --timeout=5s --retries=5 \
+  CMD node -e "fetch('http://127.0.0.1:3001/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["node", "dist/index.js"]

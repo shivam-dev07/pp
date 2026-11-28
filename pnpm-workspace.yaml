@@ -1,0 +1,15 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# pnpm 12 build-script approvals live here (the package.json "pnpm" field is no longer read).
+allowBuilds:
+  esbuild: true
+  '@esbuild/win32-x64': true
+  '@esbuild/linux-x64': true
+  '@esbuild/darwin-arm64': true
+  '@esbuild/darwin-x64': true
+  argon2: true
+  sharp: true
+  unrs-resolver: true
+  '@parcel/watcher': false

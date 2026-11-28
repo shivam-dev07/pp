@@ -1,0 +1,6 @@
+{
+  "extends": "@party/config/tsconfig/library.json",
+  "compilerOptions": { "outDir": "dist", "rootDir": ".", "noEmit": true },
+  "include": ["src/**/*.ts", "test/**/*.ts"],
+  "exclude": ["dist", "dist-test"]
+}

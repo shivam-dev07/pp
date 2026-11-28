@@ -1,0 +1,12 @@
+{
+  "extends": "@party/config/tsconfig/base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": ".",
+    "noEmit": false,
+    "declaration": true,
+    "types": []
+  },
+  "include": ["tailwind-preset.ts"],
+  "exclude": []
+}

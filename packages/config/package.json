@@ -1,0 +1,24 @@
+{
+  "name": "@party/config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "tsconfig",
+    "eslint",
+    "vitest"
+  ],
+  "exports": {
+    "./tsconfig/base.json": "./tsconfig/base.json",
+    "./tsconfig/library.json": "./tsconfig/library.json",
+    "./tsconfig/react.json": "./tsconfig/react.json",
+    "./eslint/base.mjs": "./eslint/base.mjs",
+    "./vitest": "./vitest/index.ts"
+  },
+  "devDependencies": {
+    "eslint": "^9.17.0",
+    "@eslint/js": "^9.17.0",
+    "eslint-plugin-import": "^2.31.0",
+    "typescript-eslint": "^8.18.1"
+  }
+}

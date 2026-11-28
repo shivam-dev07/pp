@@ -1,0 +1,68 @@
+import { z } from 'zod';
+
+/**
+ * Environment validation (Section 0 rule 9): parsed once at boot, fail fast, never log secrets.
+ */
+
+const boolish = z
+  .union([z.boolean(), z.enum(['true', 'false', '1', '0'])])
+  .transform((v) => v === true || v === 'true' || v === '1');
+
+export const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+  HOST: z.string().default('0.0.0.0'),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  LOG_PRETTY: boolish.default(false),
+  DATABASE_URL: z.string().url().optional(),
+  REDIS_URL: z.string().url().optional(),
+  /** Comma-separated allow-list of browser origins for CORS and WebSocket origin checks. */
+  CORS_ORIGINS: z
+    .string()
+    .default('http://localhost:5173,http://127.0.0.1:5173')
+    .transform((s) =>
+      s
+        .split(',')
+        .map((o) => o.trim())
+        .filter(Boolean),
+    ),
+  PUBLIC_WEB_URL: z.string().url().default('http://localhost:5173'),
+  /** Base URL phones use to reach the socket/API (may differ from bind host). */
+  PUBLIC_API_URL: z.string().url().optional(),
+  JWT_SECRET: z.string().min(32).optional(),
+  ROOM_MAX_PLAYERS: z.coerce.number().int().min(2).max(2000).default(500),
+  ROOM_IDLE_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(60)
+    .default(60 * 60 * 3),
+  ROOM_ENDED_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(30)
+    .default(60 * 30),
+  HOST_RECLAIM_GRACE_SECONDS: z.coerce.number().int().min(1).default(60),
+  SESSION_TOKEN_TTL_HOURS: z.coerce.number().int().min(1).default(12),
+  RATE_LIMIT_INTENTS_PER_SECOND: z.coerce.number().int().min(1).default(20),
+  RATE_LIMIT_JOINS_PER_MINUTE: z.coerce.number().int().min(1).default(30),
+  MAX_MESSAGE_BYTES: z.coerce
+    .number()
+    .int()
+    .min(1024)
+    .default(16 * 1024),
+  PURGE_COLLEAGUE_DAYS: z.coerce.number().int().min(1).default(7),
+  EMAIL_ADAPTER: z.enum(['console', 'memory']).default('console'),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const parsed = envSchema.safeParse(source);
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((i) => `  - ${i.path.join('.')}: ${i.message}`)
+      .join('\n');
+    throw new Error(`Invalid environment configuration:\n${issues}`);
+  }
+  return parsed.data;
+}

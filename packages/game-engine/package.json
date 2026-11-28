@@ -1,0 +1,54 @@
+{
+  "name": "@party/game-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./trivia": {
+      "types": "./dist/trivia/index.d.ts",
+      "default": "./dist/trivia/index.js"
+    },
+    "./bluff": {
+      "types": "./dist/bluff/index.d.ts",
+      "default": "./dist/bluff/index.js"
+    },
+    "./survey": {
+      "types": "./dist/survey/index.d.ts",
+      "default": "./dist/survey/index.js"
+    },
+    "./draw": {
+      "types": "./dist/draw/index.d.ts",
+      "default": "./dist/draw/index.js"
+    },
+    "./colleague": {
+      "types": "./dist/colleague/index.d.ts",
+      "default": "./dist/colleague/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@party/protocol": "workspace:*",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@party/config": "workspace:*",
+    "@vitest/coverage-v8": "^2.1.8",
+    "eslint": "^9.17.0",
+    "vitest": "^2.1.8"
+  }
+}
