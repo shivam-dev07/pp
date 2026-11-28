@@ -243,7 +243,13 @@ export async function buildApp(opts: BuildAppOptions) {
         return reply.code(403).send({ ok: false, code: 'NOT_ALLOWED' });
       }
       const session = sessionFor(room);
-      const seats = seatsOf(room);
+      // The facilitator is a seat in the room but is not a contestant: counting them dealt Survey
+      // Showdown 13 seats into 7/6 teams instead of 6/6, and gave trivia a phantom competitor. The
+      // host *is* a legitimate player when nobody else joined, so only drop them when someone else is
+      // in the room. (Seat 0 is already guaranteed by the check above.)
+      const allSeats = seatsOf(room);
+      const seats =
+        allSeats.length > 1 ? allSeats.filter((s) => s.id !== member.member.id) : allSeats;
       if (seats.length === 0) {
         return reply.code(409).send({ ok: false, code: 'NO_PLAYERS' });
       }
@@ -338,12 +344,19 @@ export async function buildApp(opts: BuildAppOptions) {
         socket.emit(
           'message',
           makeEnvelope('error', {
-            // A closed question window or a paused game is a timing problem, not a permission one;
-            // reporting it as NOT_ALLOWED made every late answer look like an auth failure.
+            // Three different failures, three different messages. A closed question window or a
+            // paused game is a timing problem, not a permission one; and "not your turn" (a
+            // non-captain buzzing, the non-controlling team guessing) is legal-but-early, not a
+            // blanket refusal. Reporting all of them as NOT_ALLOWED made every one of these look
+            // like an auth failure, so a player could not tell what to do next.
             code:
               outcome.code === 'WRONG_PHASE' || outcome.code === 'PAUSED'
                 ? ErrorCode.PHASE_MISMATCH
-                : ErrorCode.NOT_ALLOWED,
+                : outcome.code === 'NOT_CAPTAIN' ||
+                    outcome.code === 'NOT_CONTROLLING' ||
+                    outcome.code === 'IS_CAPTAIN'
+                  ? ErrorCode.NOT_YOUR_TURN
+                  : ErrorCode.NOT_ALLOWED,
             message: outcome.message,
             ...(socket.ctx.inFlightOpId ? { opId: socket.ctx.inFlightOpId } : {}),
           }),

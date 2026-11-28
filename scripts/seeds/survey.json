@@ -1,0 +1,542 @@
+[
+  {
+    "id": "survey-001",
+    "prompt": "Name something everyone does in the first ten minutes at work.",
+    "answers": [
+      {
+        "id": "survey-001-a1",
+        "text": "Check email",
+        "points": 34,
+        "aliases": ["Email", "Emails", "Inbox", "Check inbox", "Mail"]
+      },
+      {
+        "id": "survey-001-a2",
+        "text": "Get coffee",
+        "points": 27,
+        "aliases": ["Coffee", "Chai", "Tea", "Make tea", "Grab a coffee"]
+      },
+      {
+        "id": "survey-001-a3",
+        "text": "Say good morning",
+        "points": 18,
+        "aliases": ["Greet everyone", "Morning greetings", "Say hi", "Good morning"]
+      },
+      {
+        "id": "survey-001-a4",
+        "text": "Log in",
+        "points": 12,
+        "aliases": ["Login", "Sign in", "Log on", "Open laptop"]
+      },
+      {
+        "id": "survey-001-a5",
+        "text": "Check the group chat",
+        "points": 9,
+        "aliases": ["WhatsApp", "Slack", "Check notifications", "Team chat"]
+      }
+    ]
+  },
+  {
+    "id": "survey-002",
+    "prompt": "Name the most common excuse for being late to a meeting.",
+    "answers": [
+      {
+        "id": "survey-002-a1",
+        "text": "Traffic",
+        "points": 38,
+        "aliases": ["Bad traffic", "Jams", "Traffic jam", "Stuck in traffic"]
+      },
+      {
+        "id": "survey-002-a2",
+        "text": "Was in another meeting",
+        "points": 24,
+        "aliases": ["Another meeting", "Previous call", "Overran", "Back to back"]
+      },
+      {
+        "id": "survey-002-a3",
+        "text": "Network issue",
+        "points": 15,
+        "aliases": ["Internet down", "Bad connection", "Wifi problem", "Connection issue"]
+      },
+      {
+        "id": "survey-002-a4",
+        "text": "Did not see the invite",
+        "points": 12,
+        "aliases": ["Missed the invite", "No invite", "Calendar issue"]
+      },
+      {
+        "id": "survey-002-a5",
+        "text": "Overslept",
+        "points": 8,
+        "aliases": ["Slept in", "Alarm did not ring", "Woke up late"]
+      }
+    ]
+  },
+  {
+    "id": "survey-003",
+    "prompt": "Name a food people bring to an office party.",
+    "answers": [
+      {
+        "id": "survey-003-a1",
+        "text": "Samosa",
+        "points": 31,
+        "aliases": ["Samosas", "Samose", "Singara"]
+      },
+      {
+        "id": "survey-003-a2",
+        "text": "Cake",
+        "points": 26,
+        "aliases": ["Birthday cake", "Pastry", "Brownie"]
+      },
+      {
+        "id": "survey-003-a3",
+        "text": "Pizza",
+        "points": 20,
+        "aliases": ["Pizzas", "Margherita"]
+      },
+      {
+        "id": "survey-003-a4",
+        "text": "Biryani",
+        "points": 14,
+        "aliases": ["Briyani", "Biryani rice", "Pulao"]
+      },
+      {
+        "id": "survey-003-a5",
+        "text": "Chips",
+        "points": 9,
+        "aliases": ["Crisps", "Nachos", "Wafers", "Lays"]
+      }
+    ]
+  },
+  {
+    "id": "survey-004",
+    "prompt": "Name something you would find in a colleague's desk drawer.",
+    "answers": [
+      {
+        "id": "survey-004-a1",
+        "text": "Pen",
+        "points": 29,
+        "aliases": ["Pens", "Stationery", "Ballpoint", "Marker"]
+      },
+      {
+        "id": "survey-004-a2",
+        "text": "Snacks",
+        "points": 25,
+        "aliases": ["Biscuits", "Chocolate", "Chips", "Namkeen", "Cadbury"]
+      },
+      {
+        "id": "survey-004-a3",
+        "text": "Charger",
+        "points": 19,
+        "aliases": ["Phone charger", "Cable", "Adapter", "Power bank"]
+      },
+      {
+        "id": "survey-004-a4",
+        "text": "Headphones",
+        "points": 15,
+        "aliases": ["Earphones", "Earbuds", "Airpods"]
+      },
+      {
+        "id": "survey-004-a5",
+        "text": "Notebook",
+        "points": 12,
+        "aliases": ["Diary", "Notepad", "Sticky notes", "Post its"]
+      }
+    ]
+  },
+  {
+    "id": "survey-005",
+    "prompt": "Name the most annoying habit a coworker can have.",
+    "answers": [
+      {
+        "id": "survey-005-a1",
+        "text": "Talking too loudly",
+        "points": 33,
+        "aliases": ["Loud talking", "Loud", "Shouting", "Being loud"]
+      },
+      {
+        "id": "survey-005-a2",
+        "text": "Interrupting",
+        "points": 27,
+        "aliases": ["Cutting in", "Interrupts", "Talking over people"]
+      },
+      {
+        "id": "survey-005-a3",
+        "text": "Being late",
+        "points": 18,
+        "aliases": ["Always late", "Latecomer", "Lateness"]
+      },
+      {
+        "id": "survey-005-a4",
+        "text": "Micromanaging",
+        "points": 12,
+        "aliases": ["Micromanager", "Micromanagement", "Bossy"]
+      },
+      {
+        "id": "survey-005-a5",
+        "text": "Replying all",
+        "points": 10,
+        "aliases": ["Reply all", "CCing everyone", "Reply all email"]
+      }
+    ]
+  },
+  {
+    "id": "survey-006",
+    "prompt": "Name a drink that keeps the office running.",
+    "answers": [
+      {
+        "id": "survey-006-a1",
+        "text": "Coffee",
+        "points": 36,
+        "aliases": ["Filter coffee", "Cold coffee", "Espresso", "Latte"]
+      },
+      {
+        "id": "survey-006-a2",
+        "text": "Tea",
+        "points": 31,
+        "aliases": ["Chai", "Masala chai", "Chaay", "Cup of tea"]
+      },
+      {
+        "id": "survey-006-a3",
+        "text": "Water",
+        "points": 16,
+        "aliases": ["Bottled water", "Water bottle", "Plain water"]
+      },
+      {
+        "id": "survey-006-a4",
+        "text": "Green tea",
+        "points": 9,
+        "aliases": ["Herbal tea", "Matcha"]
+      },
+      {
+        "id": "survey-006-a5",
+        "text": "Buttermilk",
+        "points": 8,
+        "aliases": ["Lassi", "Chaas", "Curd drink"]
+      }
+    ]
+  },
+  {
+    "id": "survey-007",
+    "prompt": "Name something you say when the internet goes down.",
+    "answers": [
+      {
+        "id": "survey-007-a1",
+        "text": "Is it just me?",
+        "points": 32,
+        "aliases": ["Is anyone else disconnected", "Just me", "Only me"]
+      },
+      {
+        "id": "survey-007-a2",
+        "text": "Turn it off and on",
+        "points": 25,
+        "aliases": ["Restart", "Reboot the router", "Switch it off and on"]
+      },
+      {
+        "id": "survey-007-a3",
+        "text": "Call IT",
+        "points": 20,
+        "aliases": ["Raise a ticket", "Helpdesk", "IT support", "Call the IT team"]
+      },
+      {
+        "id": "survey-007-a4",
+        "text": "Check the wifi",
+        "points": 13,
+        "aliases": ["WiFi", "Check network", "Connect to wifi", "Hotspot"]
+      },
+      {
+        "id": "survey-007-a5",
+        "text": "Use mobile data",
+        "points": 10,
+        "aliases": ["Hotspot from phone", "Mobile hotspot", "Tether", "4G"]
+      }
+    ]
+  },
+  {
+    "id": "survey-008",
+    "prompt": "Name a place colleagues go for a team lunch.",
+    "answers": [
+      {
+        "id": "survey-008-a1",
+        "text": "Restaurant",
+        "points": 30,
+        "aliases": ["Restaurants", "Fine dining", "Sit down place"]
+      },
+      {
+        "id": "survey-008-a2",
+        "text": "Cafe",
+        "points": 26,
+        "aliases": ["Coffee shop", "Cafeteria", "Canteen"]
+      },
+      {
+        "id": "survey-008-a3",
+        "text": "Buffet place",
+        "points": 18,
+        "aliases": ["Buffet", "Unlimited thali", "Thali place"]
+      },
+      {
+        "id": "survey-008-a4",
+        "text": "Food court",
+        "points": 15,
+        "aliases": ["Mall food court", "Food Court"]
+      },
+      {
+        "id": "survey-008-a5",
+        "text": "Street food",
+        "points": 11,
+        "aliases": ["Chaat", "Golgappa", "Pani puri", "Street stalls"]
+      }
+    ]
+  },
+  {
+    "id": "survey-009",
+    "prompt": "Name something you would never say to your manager.",
+    "answers": [
+      {
+        "id": "survey-009-a1",
+        "text": "I have nothing to do",
+        "points": 31,
+        "aliases": ["Nothing to do", "I am free", "No work"]
+      },
+      {
+        "id": "survey-009-a2",
+        "text": "That is a bad idea",
+        "points": 27,
+        "aliases": ["Bad idea", "That is stupid", "Terrible idea"]
+      },
+      {
+        "id": "survey-009-a3",
+        "text": "I forgot",
+        "points": 19,
+        "aliases": ["Forgot it", "I forgot about it", "Slipped my mind"]
+      },
+      {
+        "id": "survey-009-a4",
+        "text": "Your meeting was pointless",
+        "points": 13,
+        "aliases": ["Waste of time", "Pointless meeting", "That meeting was useless"]
+      },
+      {
+        "id": "survey-009-a5",
+        "text": "I am resigning",
+        "points": 10,
+        "aliases": ["I quit", "Here is my resignation", "Resignation"]
+      }
+    ]
+  },
+  {
+    "id": "survey-010",
+    "prompt": "Name the most used emoji in work chats.",
+    "answers": [
+      {
+        "id": "survey-010-a1",
+        "text": "Thumbs up",
+        "points": 35,
+        "aliases": ["Thumbsup", "Like", "Ok hand", "Thumb"]
+      },
+      {
+        "id": "survey-010-a2",
+        "text": "Laughing",
+        "points": 28,
+        "aliases": ["LOL", "Tears of joy", "Laughing emoji", "Haha"]
+      },
+      {
+        "id": "survey-010-a3",
+        "text": "Praying hands",
+        "points": 17,
+        "aliases": ["Namaste", "Thanks emoji", "Folded hands", "Please"]
+      },
+      {
+        "id": "survey-010-a4",
+        "text": "Crying",
+        "points": 11,
+        "aliases": ["Sad", "Sobbing", "Tears"]
+      },
+      {
+        "id": "survey-010-a5",
+        "text": "Rocket",
+        "points": 9,
+        "aliases": ["Launch", "Lets go", "Ship it"]
+      }
+    ]
+  },
+  {
+    "id": "survey-011",
+    "prompt": "Name a thing people do in the last hour of work.",
+    "answers": [
+      {
+        "id": "survey-011-a1",
+        "text": "Clear the inbox",
+        "points": 29,
+        "aliases": ["Check email", "Email cleanup", "Reply to pending mail"]
+      },
+      {
+        "id": "survey-011-a2",
+        "text": "Plan tomorrow",
+        "points": 26,
+        "aliases": ["Make a to do list", "Tomorrow's plan", "Update tracker"]
+      },
+      {
+        "id": "survey-011-a3",
+        "text": "Pack up",
+        "points": 20,
+        "aliases": ["Shut the laptop", "Get ready to leave", "Tidy the desk"]
+      },
+      {
+        "id": "survey-011-a4",
+        "text": "Take one last tea break",
+        "points": 13,
+        "aliases": ["Tea break", "Chai break", "Last coffee"]
+      },
+      {
+        "id": "survey-011-a5",
+        "text": "Finish a quick task",
+        "points": 12,
+        "aliases": ["Last few tasks", "Wrap up work", "Close tickets"]
+      }
+    ]
+  },
+  {
+    "id": "survey-012",
+    "prompt": "Name something found in every conference room.",
+    "answers": [
+      {
+        "id": "survey-012-a1",
+        "text": "Whiteboard",
+        "points": 32,
+        "aliases": ["White board", "Caution board", "Marker board"]
+      },
+      {
+        "id": "survey-012-a2",
+        "text": "Projector",
+        "points": 27,
+        "aliases": ["Screen", "TV", "Display", "Monitor"]
+      },
+      {
+        "id": "survey-012-a3",
+        "text": "Chairs",
+        "points": 18,
+        "aliases": ["Chair", "Seats", "Office chairs"]
+      },
+      {
+        "id": "survey-012-a4",
+        "text": "A dead marker",
+        "points": 13,
+        "aliases": ["Marker", "Pen", "Dry marker", "Markers"]
+      },
+      {
+        "id": "survey-012-a5",
+        "text": "Water bottles",
+        "points": 10,
+        "aliases": ["Water", "Bottles", "Glasses"]
+      }
+    ]
+  },
+  {
+    "id": "survey-013",
+    "prompt": "Name something employees complain about the most.",
+    "answers": [
+      {
+        "id": "survey-013-a1",
+        "text": "The AC temperature",
+        "points": 30,
+        "aliases": ["AC", "Air conditioning", "Too cold", "Room temperature"]
+      },
+      {
+        "id": "survey-013-a2",
+        "text": "Salary",
+        "points": 27,
+        "aliases": ["Pay", "Appraisal", "Increment", "No hike"]
+      },
+      {
+        "id": "survey-013-a3",
+        "text": "The printer",
+        "points": 17,
+        "aliases": ["Printers not working", "Printer jam", "Printing"]
+      },
+      {
+        "id": "survey-013-a4",
+        "text": "Too many meetings",
+        "points": 15,
+        "aliases": ["Meetings", "Endless calls", "Call overload"]
+      },
+      {
+        "id": "survey-013-a5",
+        "text": "The lift",
+        "points": 11,
+        "aliases": ["Elevator", "Lifts", "Waiting for the lift"]
+      }
+    ]
+  },
+  {
+    "id": "survey-014",
+    "prompt": "Name a reason someone walks out of a call for a minute.",
+    "answers": [
+      {
+        "id": "survey-014-a1",
+        "text": "Doorbell",
+        "points": 28,
+        "aliases": ["Someone at the door", "Delivery", "Courier"]
+      },
+      {
+        "id": "survey-014-a2",
+        "text": "Another call",
+        "points": 26,
+        "aliases": ["Phone ringing", "Incoming call", "Client call"]
+      },
+      {
+        "id": "survey-014-a3",
+        "text": "Bathroom",
+        "points": 22,
+        "aliases": ["Washroom", "Restroom", "Toilet", "Loo"]
+      },
+      {
+        "id": "survey-014-a4",
+        "text": "Let the dog out",
+        "points": 13,
+        "aliases": ["Dog", "Feed the dog", "Pet"]
+      },
+      {
+        "id": "survey-014-a5",
+        "text": "Lunch",
+        "points": 11,
+        "aliases": ["Eating", "Food delivery", "Dinner"]
+      }
+    ]
+  },
+  {
+    "id": "survey-015",
+    "prompt": "Name the first thing people ask about a new joiner.",
+    "answers": [
+      {
+        "id": "survey-015-a1",
+        "text": "What is their role?",
+        "points": 31,
+        "aliases": ["Their role", "What team", "Which team", "Their job"]
+      },
+      {
+        "id": "survey-015-a2",
+        "text": "Where are they from?",
+        "points": 26,
+        "aliases": ["Home town", "Where from", "Which city"]
+      },
+      {
+        "id": "survey-015-a3",
+        "text": "How much experience?",
+        "points": 18,
+        "aliases": ["Experience", "Years of experience", "How senior"]
+      },
+      {
+        "id": "survey-015-a4",
+        "text": "Who is their manager?",
+        "points": 14,
+        "aliases": ["Manager", "Reporting to", "Their boss"]
+      },
+      {
+        "id": "survey-015-a5",
+        "text": "Are they at the office?",
+        "points": 11,
+        "aliases": ["Are they onsite", "Remote or office", "Come to office"]
+      }
+    ]
+  }
+]

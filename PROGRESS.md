@@ -3,7 +3,7 @@
 > Maintained by the build harness. Status values: `todo / doing / done / blocked`.
 > **Next action** is always at the top of the phase table's first `doing` row.
 
-Last updated: 2026-11-29 (P5 complete: Bluff engine, server adapter, UI, 12-player E2E)
+Last updated: 2026-11-29 (P6 complete: Survey Showdown engine, server adapter, board/controller UI, 12-player E2E with a steal)
 
 ## Phase overview
 
@@ -15,7 +15,7 @@ Last updated: 2026-11-29 (P5 complete: Bluff engine, server adapter, UI, 12-play
 | P3 | Host and controller shells | **done** |
 | P4 | Game 1: Trivia Blitz | **done** |
 | P5 | Game 2: Bluff | **done** |
-| P6 | Game 3: Survey Showdown | todo |
+| P6 | Game 3: Survey Showdown | **done** |
 | P7 | Game 4: Draw & Guess | todo |
 | P8 | Game 5: Guess the Colleague | todo |
 | P9 | Backend API, multi-tenancy, admin dashboard | todo |
@@ -25,7 +25,72 @@ Last updated: 2026-11-29 (P5 complete: Bluff engine, server adapter, UI, 12-play
 | P13 | Deployment and delivery | todo |
 | P14 | Karaoke (gated — awaiting client license confirmation) | blocked |
 
-**Next action:** P6 — Survey Showdown: engine module, server adapter, UI, and a multi-player E2E.
+**Next action:** P7 — Draw & Guess: read the spec block, then build the engine module test-first.
+
+## P6 — Game 3: Survey Showdown — done
+
+Planned order (each step verified before the next):
+
+- [x] Matcher test-first, ≥ 60 cases — `src/survey/match.ts`, **65 tests** (exact, alias, plural, conservative fuzzy; near-miss rejects; Indian-English romanisations)
+- [x] Buzzer arbitration on RTT-compensated server receive time — `src/survey/buzzer.ts`, **21 tests** incl. determinism, order-independence and fairness over 30 consecutive ties
+- [x] `survey` module: `question → faceoff → play → steal → reveal_all → score`, 3 strikes, steal, round multipliers, rotating captains, teammate suggestions — `src/survey/module.ts`, **52 tests**
+- [x] Seed pack `scripts/seeds/survey.json` — 15 questions, 5 answers each, with aliases; **17 content tests** (score curve, self-matching, alias self-matching, reveal-safety)
+- [x] Server adapter over the existing `GameRunner`, registered in `session.ts` — `apps/server/src/games/adapters/survey.ts`, **16 tests**; `override: ['acceptAs']` added to the per-game override allow-list
+- [x] Defensive/guard suites — 71 further engine tests across `survey-defensive` / `survey-coverage` / `survey-guards`
+- [x] Host board UI (flip animations, strike overlay, team scores) + controller UI (buzzer, captain input, suggestions) — `survey-host.tsx`, `survey-controller.tsx`, wired through `game-stage.tsx`
+- [x] E2E: 2 teams × 6 players, a full round including a steal — `scripts/e2e-survey.mjs`, **25/25**
+
+### P6 bugs found so far
+
+1. **The buzzer tie-break never rotated.** `decideTie` selected the team with the fewest *losses*, and a
+   team that never won also never lost, so it stayed at zero and won every tie forever. Counting tie
+   **wins** instead is the correct fairness rule (D-051).
+2. **`singularize` truncated short words** — `bus → bu`, which would let "Bus" match a "Bu" answer
+   through the plural tier. Guarded to words long enough to actually be plurals.
+3. **Transpositions were rejected as near-misses** ("chia" for "chai") because the same-first-letter
+   guard fired before distance was considered. A same-letter-multiset input is now accepted as a typo.
+4. **Numeric answers matched fuzzily** — "43" scored "42". Digits are now exact-match only.
+5. **Captains did not exist until the first round had begun.** A team with no captain cannot buzz, and
+   buzzing is the first thing in the game, so the buzzer was dead on an otherwise valid room.
+6. **The game could not be paused when a phase had no deadline.** `pausedAt` doubled as the pause flag
+   and the stored deadline, so a null deadline read as "not paused". Replaced with a boolean `paused`
+   flag plus `pausedRemainingMs` (D-052).
+7. **An emptied team could inherit the board**, stalling a round after every member of the controlling
+   team was kicked. Control now goes only to a team that has players.
+8. **An emptied team looked like it had a captain** — `withCaptains` wrote `''` where it meant "none".
+9. **The board was empty until `start`** — `init` left `questionId` null, so the host view had no prompt
+   the moment a game existed. Round 0 is now dealt in `init`.
+10. **Coverage gate fell to 89.7%** when the module landed, then to 94.68%. The guard suites above close
+    the real branches; the remaining uncovered arms are `??` fallbacks that cannot be reached through
+    the public API.
+11. **The winning team never got to guess.** The guess window was computed as *faceoff deadline +
+    guessMs*, but the faceoff deadline has already passed at the moment of the press (that is what
+    "buzzing just in time" means), so the round jumped straight from `faceoff` to `steal`. The window
+    now starts from the compensated press time (D-055). Only the E2E caught this — every unit test
+    passed a deadline that was comfortably in the future.
+12. **The host seat was dealt into the game as a player.** `seatsOf` includes the host, so 12 players +
+    1 host became 13 seats split 7/6 instead of 6/6, and trivia had a phantom competitor who never
+    answered. The host is a facilitator, not a contestant, and is now excluded when anyone else is in
+    the room (D-054).
+13. **Every rejected intent was reported as `NOT_ALLOWED`.** A non-captain buzzing and the
+    non-controlling team guessing are legal-but-early, not auth failures; collapsing them into the
+    permission code meant the UI could not tell a player what to actually do. New `NOT_YOUR_TURN` code
+    separates "wait your turn" from "not allowed" (D-056).
+14. **Two components each had their own countdown timer.** Trivia's `useRemaining` was local, so survey
+    would have been the second copy. Extracted to `apps/web/src/state/use-remaining.ts`.
+
+### P6 results
+
+- Engine: `packages/game-engine/src/survey/{match,buzzer,config,module}.ts` — **570 tests / 19 files**
+  repo-wide for the engine, coverage **99.7% statements / 95.07% branches / 99.13% functions** (gate is
+  95/95, so it passes).
+- Server adapter: 16 tests; `override: ['acceptAs']` on the per-game allow-list.
+- UI: `survey-host.tsx` (flip board, strike overlay, per-team scores, phase controls) and
+  `survey-controller.tsx` (buzzer, captain answer box, teammate suggestions, strikes) — both routed
+  from `game-stage.tsx`; `survey` added to `PLAYABLE` in `routes/host.tsx`.
+- Acceptance: `scripts/e2e-survey.mjs` — **25/25**, 2 teams × 6 players, full round with a steal,
+  independence of the scorer proved by recomputing points from the shipped pack.
+- `pnpm verify` green (format, typecheck, lint, tokens, tests, build).
 
 ## P5 — Game 2: Bluff — done
 

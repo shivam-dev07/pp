@@ -1,0 +1,36 @@
+P6: survey showdown - engine, matcher, buzzer, adapter, board UI and E2E
+
+The third game: a Family-Feud-style team game where captains buzz for control
+and a team guesses the most popular answers before three strikes hand the other
+team a one-guess steal.
+
+Engine (packages/game-engine/src/survey):
+- match.ts: exact -> alias -> plural -> fuzzy, in that order. Deliberately
+  conservative, because a false accept corrupts the board irreversibly; the
+  facilitator's `acceptAs` override is the remedy rather than a looser matcher.
+- buzzer.ts: the faceoff is decided on RTT-compensated press time, and ties
+  rotate on tie WINS so one captain cannot win every coin flip.
+- module.ts: question -> faceoff -> play -> steal -> reveal_all -> score, with
+  round multipliers, rotating captains and teammate suggestions.
+- config.ts: settings and content are separate schemas, so the server deals the
+  questions and a room cannot supply its own answer key.
+
+Server: a thin adapter over the existing GameRunner (no new runner), registered
+alongside trivia and bluff, with `acceptAs` added to the override allow-list.
+
+UI: a flip board with a strike overlay and per-team scores for the host screen,
+and a controller that shows the buzzer, the captain's answer box or the
+teammate's suggestion box depending on what the server says that player may do.
+
+Fixes found while building this, each with a regression test:
+- The guess clock was derived from the faceoff deadline, which has always
+  already expired on a successful buzz, so the winning team never got to guess.
+  Only the E2E caught it; the unit tests all passed a future deadline.
+- The host's seat was dealt into games as a contestant: 12 players + 1 host
+  became 7v6 teams, and trivia had a phantom competitor who never answered.
+- Every rejected intent was reported as NOT_ALLOWED, so "wait for your captain"
+  was indistinguishable from an auth failure. It is now NOT_YOUR_TURN.
+
+Acceptance: scripts/e2e-survey.mjs, 25/25 - 2 teams x 6 players, a full round
+with a steal, board secrecy asserted on the raw wire frames, and scoring
+recomputed independently from the shipped pack. pnpm verify is green.

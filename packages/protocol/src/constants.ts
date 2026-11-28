@@ -39,6 +39,8 @@ export const ErrorCode = {
   RATE_LIMITED: 'RATE_LIMITED',
   INVALID_PAYLOAD: 'INVALID_PAYLOAD',
   PHASE_MISMATCH: 'PHASE_MISMATCH',
+  /** The action is legal but not for this player right now (not the captain, not in control). */
+  NOT_YOUR_TURN: 'NOT_YOUR_TURN',
   VERSION_UNSUPPORTED: 'VERSION_UNSUPPORTED',
   SESSION_EXPIRED: 'SESSION_EXPIRED',
   SESSION_INVALID: 'SESSION_INVALID',

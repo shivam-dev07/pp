@@ -38,6 +38,7 @@ export type WireFacilitatorCommand = {
  */
 const OVERRIDE_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   bluff: ['revealNext', 'approve', 'remove', 'replace', 'nextRound'],
+  survey: ['acceptAs'],
 };
 
 export type Translation = { ok: true; cmd: FacilitatorCmd } | { ok: false; message: string };

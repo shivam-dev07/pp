@@ -180,13 +180,15 @@ pnpm test:pwa          # manifest, icons, service worker, precache, offline relo
 pnpm test:lighthouse   # throttled-mobile performance/a11y/best-practices gate         (~120 s)
 pnpm test:trivia       # 1 host + 30 players, 5 questions, scores recomputed independently  (~30 s)
 pnpm test:bluff        # 1 host + 12 players, 2 rounds, anonymity + moderation + scores  (~25 s)
+pnpm test:survey       # 2 teams x 6 players, a full round with a steal, board secrecy  (~20 s)
 pnpm test:load         # 500 bots in one room, p95 < 50 ms, zero dropped answers       (~2 min)
 pnpm verify:acceptance # build + every suite above
 ```
 
-`pnpm test:trivia`, `pnpm test:bluff` and `pnpm test:load` drive real Socket.IO clients instead of a
-browser, so they need no Chrome. Each starts its own server on a dedicated port (trivia 4341, bluff
-4342, load 4351) and tears it down. Set `E2E_QUIET=1` to silence the child-process logs.
+`pnpm test:trivia`, `pnpm test:bluff`, `pnpm test:survey` and `pnpm test:load` drive real Socket.IO
+clients instead of a browser, so they need no Chrome. Each starts its own server on a dedicated port
+(trivia 4341, bluff 4342, survey 4343, load 4351) and tears it down. Set `E2E_QUIET=1` to silence the
+child-process logs.
 
 The load run is deliberately noisy about what it measures: the pass criterion is the **server's own**
 `party_intent_duration_seconds` p95, read from `/metrics`. The client-side round-trip and the test
@@ -213,6 +215,47 @@ pnpm icons      # python scripts/make-icons.py — needs Pillow
 ```
 
 The icons are committed; this only needs re-running if the brand colour or mark changes.
+
+## Running a Survey Showdown game
+
+Survey Showdown is a Family-Feud-style team game: the host projects the board, captains buzz to take
+control, and a team guesses the most popular answers before three strikes hand a one-guess steal to
+the other side.
+
+**From the UI:** open `/host`, pick **Survey Showdown**, set team count (2–4) and rounds, then start.
+Players join at `/play` and are balanced into teams automatically; the host screen shows the board.
+
+**From the API** (what the acceptance suite does):
+
+```bash
+# 1. create a room as host, and keep the session token
+curl -s -XPOST localhost:3001/api/rooms -H 'content-type: application/json' \
+  -d '{"hostName":"Host"}'
+# -> {"roomCode":"ABCD","sessionToken":"...","playerId":"..."}
+
+# 2. players join over Socket.IO with room.join {code, name}
+
+# 3. start the game
+curl -s -XPOST localhost:3001/api/rooms/ABCD/games \
+  -H "content-type: application/json" -H "x-session-token: <token>" \
+  -d '{"gameId":"survey","config":{"teamCount":2,"roundCount":3,"strikes":3}}'
+
+# 4. drive phases: start, then skip through question -> faceoff -> play -> steal -> reveal_all -> score
+#    (players act with game.intent: buzz | guess | suggest)
+```
+
+Things worth knowing when debugging:
+
+- **Team count is a config, the questions are not.** `questions` is ignored if sent: the server deals
+  from `scripts/seeds/survey.json` (D-053). To add content, edit the pack and re-run
+  `pnpm --filter @party/game-engine test`.
+- **Only the controlling team's captain may guess.** Teammates send `suggest` intents, which appear on
+  the captain's phone and nowhere else. A non-captain gets `NOT_YOUR_TURN`, not `NOT_ALLOWED`.
+- **The answer matcher is deliberately conservative.** A false accept corrupts the board in a way that
+  cannot be undone, so an ambiguous guess is a strike rather than a match. When the matcher is too
+  strict, the facilitator has `override {action: "acceptAs", ...}` to hand the points over by hand.
+- **The host is not a contestant** (D-054): 12 players and a host is 6 v 6, not 7 v 6.
+- **Faceoff ties** rotate on tie wins, so the same captain cannot win every coin flip (D-051).
 
 ## Build
 

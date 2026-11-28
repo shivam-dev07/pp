@@ -1,5 +1,7 @@
 import { BluffController } from './bluff-controller';
 import { BluffHost } from './bluff-host';
+import { SurveyController } from './survey-controller';
+import { SurveyHost } from './survey-host';
 import { TriviaController } from './trivia-controller';
 import { TriviaHost } from './trivia-host';
 
@@ -20,6 +22,8 @@ export function GameStage({ gameId }: { gameId: GameId }) {
       return <TriviaHost />;
     case 'bluff':
       return <BluffHost />;
+    case 'survey':
+      return <SurveyHost />;
     default:
       return <UnsupportedGame gameId={gameId} />;
   }
@@ -31,6 +35,8 @@ export function GameController({ gameId }: { gameId: GameId }) {
       return <TriviaController />;
     case 'bluff':
       return <BluffController />;
+    case 'survey':
+      return <SurveyController />;
     default:
       return <UnsupportedGame gameId={gameId} />;
   }

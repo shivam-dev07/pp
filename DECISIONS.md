@@ -303,3 +303,40 @@ Append-only log. Newest last. Format: date — decision — reason — alternati
 **Reason:** Every ambiguous leetspeak character doubles the variant count, so an answer of sixty `4`s would be 2^60 strings — a one-line denial of service against the event loop, reachable by any player. A test asserts the count stays ≤32 and that a maximally ambiguous 60-character answer screens in well under 100 ms. The old `\u0900-\u097F` range also swallowed combining marks, which lint flagged as a misleading class because a mark can attach to the preceding character; `\p{L}` is both clearer and correct for every script.
 **Rejected:** Removing the enumeration and folding each ambiguous character to one candidate (lets a player choose the reading the filter did not pick — the original bug), rejecting long answers before screening (limit is 60 characters by design, and the bound must hold at the maximum legal length).
 
+## D-051 — Survey buzzer ties rotate on tie **wins**, not losses
+**Date:** 2026-11-29
+**Decision:** A face-off is a tie when the top two RTT-compensated times are within `TIE_WINDOW_MS = 5`. The tie goes to the team with the fewest tie **wins**, rotating by the number of ties decided so far; `tieStreaks` is therefore a per-team count of ties won.
+**Reason:** The spec asks for a tie-break that is both deterministic and fair. Counting *losses* satisfies determinism and quietly violates fairness: the team that has never won also has never lost, so it stays at zero losses and wins every subsequent tie forever — exactly the outcome the requirement exists to prevent. A test of 30 consecutive ties across three teams proves each wins exactly a third. The whole arbitration depends only on compensated times and on state the module persists, so no `Math.random` or ambient clock is involved and a replay reaches the same board.
+**Rejected:** Raw server arrival time (rewards whoever's packet landed first, not whoever pressed first, which is why RTT compensation exists), a random tie-break (not deterministic, so a reconnect or replay could change the result), always giving the tie to the faster-typing team (a permanent advantage for the same two captains across a whole game).
+
+## D-052 — Pause is a boolean flag, not a sentinel deadline
+**Date:** 2026-11-29
+**Decision:** `SurveyState` carries `paused: boolean` and `pausedRemainingMs: number | null` instead of reusing `pausedAt`. `pause` stores `null` for a phase with no deadline; `resume` restores it as a fresh deadline.
+**Reason:** The first implementation stored the absolute deadline in `pausedAt` and treated non-null as "paused". Any phase without a deadline (`finished`, or a round whose clock was already cleared) could therefore never be paused — `pause` was refused as "already paused" because `null` read as the not-paused value it was also being used for. One field cannot mean both "is paused" and "which moment the clock stopped at". The new shape also removes `pauseOffset`, which existed only to correct a deadline that had already been overwritten.
+**Rejected:** Adding a separate `pausedFlag` while keeping `pausedAt` (two sources of truth that can disagree, which is the bug in a new outfit), pausing with a far-future sentinel deadline (a paused game would look like it had a year-long timer in every view and on every reconnect).
+
+## D-053 — Survey questions are dealt by the server and never accepted from a room config
+**Date:** 2026-11-29
+**Decision:** `surveySettingsSchema` (team count, rounds, timers, strikes) validates what a host sends; the question pack is loaded from `scripts/seeds/survey.json` server-side and dealt with the game's RNG. Any `questions` key a client sends is ignored.
+**Reason:** A client-supplied board is a client-supplied answer key: a host (or anyone who could reach the start endpoint) could write a board whose answers they already know, or one with one answer worth 1000 points. It also makes the game's content unauditable. Splitting the schema was also forced by Zod — `surveyConfigSchema` carries a `superRefine` content check, so it is a `ZodEffects` and has no `.omit`; the settings object has to exist separately to be partial-validated by the server.
+**Rejected:** Accepting questions from the config and validating them (still lets the room pick a rigged board), merging settings and questions into one schema and stripping the pack in the adapter (the adapter would then be the security boundary instead of the schema).
+
+## D-054 — The facilitator's seat is not a contestant seat
+**Date:** 2026-11-29
+**Decision:** When a game starts, `seatsOf(room)` excludes the host's seat **if at least one other member is in the room**. If the host is alone, they are the only player and the game includes them as before.
+**Reason:** The host is a facilitator who watches the board and drives phases; they are not competing. Counting them made 12 players + 1 host deal 13 seats into 7/6 teams instead of 6/6, so one team permanently held an extra player in every team game, and trivia awarded a "competitor" slot to someone who would never answer — inflating `answered/total` and shortening every question's effective pace. The host-alone case is the real one in a solo test run, and refusing to start there would be worse than including them.
+**Rejected:** Excluding the host unconditionally (breaks solo-host testing and the `NO_PLAYERS` boundary), marking the host seat `role: 'spectator'` in the protocol (a bigger change to a field other code reads, for the same effect at one call site), letting the client send the roster (the server owns membership).
+
+## D-055 — The guess clock starts at the buzz, not at the faceoff deadline
+**Date:** 2026-11-29
+**Decision:** `onBuzz` sets `deadline: ctx.effectiveTs + config.guessMs`.
+**Reason:** The faceoff deadline is, by definition, in the past or nearly so at the moment someone presses — pressing just before it expires is the normal case, not the exceptional one. Computing `deadline + guessMs` therefore gave the winning team the *remainder* of a window that had already run out, so `onTick` immediately moved `play → steal` and the team that won the race never got a turn. The bug was invisible to unit tests that passed a future deadline `now`, and only the E2E surfaced it.
+**Rejected:** Reusing the faceoff deadline as the guess deadline (no guess time at all), adding a fixed grace period on top (the window would still shrink as the faceoff runs down — the same bug, smaller).
+
+## D-056 — `NOT_YOUR_TURN` is its own error code
+**Date:** 2026-11-29
+**Decision:** Add `ErrorCode.NOT_YOUR_TURN`. The server maps the engine's `NOT_CAPTAIN`, `NOT_CONTROLLING` and `IS_CAPTAIN` results to it; `WRONG_PHASE`/`PAUSED` keep mapping to `PHASE_MISMATCH`; everything else stays `NOT_ALLOWED`.
+**Reason:** "Not allowed" and "not your turn" need different UI. A teammate who taps a guess should be told to wait for the captain, not shown an error that reads like a permissions or session failure. Collapsing them also made the acceptance test unable to distinguish a real authorization bug from correct turn enforcement — the first E2E run reported a correctly-rejected non-captain buzz as `NOT_ALLOWED` and it looked like auth was broken.
+**Rejected:** A free-form `message` only (untranslatable — clients map codes to localised strings), reusing `PHASE_MISMATCH` (it is not a timing problem), one code per engine result (five wire codes for two user-facing situations).
+
+

@@ -24,10 +24,11 @@
     "test:lighthouse": "node scripts/lighthouse.mjs",
     "test:trivia": "node scripts/e2e-trivia.mjs",
     "test:bluff": "node scripts/e2e-bluff.mjs",
+    "test:survey": "node scripts/e2e-survey.mjs",
     "test:load": "node scripts/load-500.mjs",
     "test:a11y:styleguide": "node scripts/screenshot-styleguide.mjs",
     "bundle": "node scripts/bundle-report.mjs",
-    "verify:acceptance": "pnpm build && pnpm test:e2e && pnpm test:trivia && pnpm test:bluff && pnpm test:pwa && pnpm test:lighthouse"
+    "verify:acceptance": "pnpm build && pnpm test:e2e && pnpm test:trivia && pnpm test:bluff && pnpm test:survey && pnpm test:pwa && pnpm test:lighthouse"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
