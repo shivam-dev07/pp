@@ -3,12 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#111827" />
+    <meta name="theme-color" content="#f7f7fb" />
     <meta
       name="description"
       content="Corporate party-game platform: host screen plus phone controllers."
     />
     <title>Party Platform</title>
+    <!--
+      Inter (Latin + Latin-ext) and Noto Sans Devanagari for Hindi, plus JetBrains Mono for room
+      codes and timers. preconnect shaves a round trip off font loading on a phone hotspot.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400..700&family=Noto+Sans+Devanagari:wght@400..800&display=swap"
+    />
   </head>
   <body>
     <div id="root"></div>

@@ -15,11 +15,14 @@
     "test:unit": "vitest run",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md,css,yml,yaml}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md,css,yml,yaml}\"",
-    "prepare": "husky || exit 0"
+    "prepare": "husky || exit 0",
+    "check:tokens": "node scripts/check-tokens.mjs",
+    "verify": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm check:tokens && pnpm test && pnpm build"
   },
   "devDependencies": {
-    "eslint": "^9.17.0",
+    "@playwright/test": "^1.65.1",
     "@types/node": "^22.10.2",
+    "eslint": "^9.17.0",
     "husky": "^9.1.7",
     "lint-staged": "^15.2.11",
     "prettier": "^3.4.2",

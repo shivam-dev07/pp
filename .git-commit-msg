@@ -1,0 +1,22 @@
+P2: design system and UI foundation
+
+- Add semantic design-token layer (tokens.css) with light/dark, answer slots,
+  ink-on-tint variants and medal tints; every colour in the UI is a CSS variable
+- Rewrite the Tailwind preset to map tokens, add type scale, motion and reduced-motion reset
+- Build the component library: Button, IconButton, Input, Card, Badge, Avatar,
+  Modal/Sheet, Toast, CountdownRing/Bar, Leaderboard, AnswerButton (colour+shape+letter),
+  ProgressSteps, ConnectionBanner, EmptyState, Skeleton
+- Add host primitives (HostStage, QRCard, PlayerChips, ScoreboardPanel) and controller
+  primitives (ControllerShell, BigTapGrid, WaitingScreen)
+- Add tenant theming with WCAG-derived foregrounds and ink tokens for arbitrary brand colours
+- Add /styleguide (lazy-loaded) covering every component in light/dark and three tenants
+- Add EN + HI i18n with a Devanagari font fallback
+- Add check-tokens script (fails on raw hex outside the token layer) and wire into CI
+- Add Playwright screenshot + audit script (360x800 and 1920x1080, contrast, targets, overflow)
+
+Fixes found by the visual audit:
+- App rendered Routes with no BrowserRouter: the web app was blank at every route since P0
+- Tailwind never ran (Vite plugin config was silently a no-op); moved to css.postcss
+- text-brand on brand-soft measured 4.24:1, avatar initials 4.4:1, rank badges 2.68:1
+- QRCard overflowed a 360px viewport by 95px; decorative blobs escaped their container
+- Hand-written font URLs 404'd; switched to the Google Fonts CSS API

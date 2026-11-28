@@ -1,0 +1,188 @@
+/*
+ * Design tokens — the ONLY place raw colour values are allowed.
+ * `scripts/check-tokens.mjs` fails the build if a hex colour appears anywhere else in packages/ui
+ * or apps/web. See design-system/MASTER.md for the rationale behind each value.
+ */
+
+@layer base {
+  :root {
+    /* ---------- surfaces ---------- */
+    --bg: #f7f7fb;
+    --surface: #ffffff;
+    --surface-raised: #ffffff;
+    --surface-sunken: #eef0f7;
+    --text: #0b0f1a;
+    --text-muted: #4a5266;
+    --border: #e2e5ee;
+
+    /* ---------- brand ---------- */
+    --brand: #4f2bff;
+    --brand-contrast: #ffffff;
+    --brand-soft: #ece8ff;
+    /* `--brand` on `--brand-soft` only reaches 4.24:1; small text uses this darker ink. */
+    --brand-ink: #3d1fd6;
+    --accent: #ff3d7f;
+    --accent-contrast: #ffffff;
+    --accent-ink: #c2185b;
+
+    /* ---------- status ---------- */
+    --success: #0e7a4a;
+    --success-soft: #dcf5e9;
+    --danger: #c4183c;
+    --danger-soft: #fde4ea;
+    --warning: #8a5300;
+    --warning-soft: #fff0d4;
+
+    /* ---------- answer slots (paired with shapes + letters) ---------- */
+    --answer-a: #c2410c;
+    --answer-a-soft: #ffe8dc;
+    --answer-b: #1d4ed8;
+    --answer-b-soft: #e2e9ff;
+    --answer-c: #0e7a4a;
+    --answer-c-soft: #dcf5e9;
+    --answer-d: #a21caf;
+    --answer-d-soft: #f9e3ff;
+
+    /* Text-on-soft variants: darker than the fill so small text clears 4.5:1 on the soft tint. */
+    --answer-a-ink: #9a3412;
+    --answer-b-ink: #1a3fb8;
+    --answer-c-ink: #0b5f3a;
+    --answer-d-ink: #86198f;
+
+    /* Medal tints for leaderboard ranks (opaque so contrast is deterministic). */
+    --medal-1: #fff3d4;
+    --medal-1-ink: #6b4200;
+    --medal-2: #e8ebf2;
+    --medal-2-ink: #3b4254;
+    --medal-3: #fbe4d6;
+    --medal-3-ink: #8f3a10;
+
+    /* ---------- focus ---------- */
+    --ring: #4f2bff;
+    --ring-offset: #ffffff;
+
+    /* ---------- typography ---------- */
+    --font-display: 'Inter', 'Noto Sans Devanagari', ui-sans-serif, system-ui, sans-serif;
+    --font-ui: 'Inter', 'Noto Sans Devanagari', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    /* ---------- spacing (4px grid) ---------- */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
+    --space-24: 6rem;
+
+    /* ---------- radius ---------- */
+    --radius-sm: 0.5rem;
+    --radius-md: 0.75rem;
+    --radius-lg: 1.125rem;
+    --radius-xl: 1.75rem;
+    --radius-full: 9999px;
+
+    /* ---------- elevation ---------- */
+    --shadow-sm: 0 1px 2px rgb(11 15 26 / 6%), 0 1px 1px rgb(11 15 26 / 4%);
+    --shadow-md: 0 4px 12px rgb(11 15 26 / 8%), 0 2px 4px rgb(11 15 26 / 4%);
+    --shadow-lg: 0 16px 40px rgb(11 15 26 / 12%), 0 4px 12px rgb(11 15 26 / 6%);
+
+    /* ---------- motion ---------- */
+    --dur-fast: 120ms;
+    --dur-base: 200ms;
+    --dur-slow: 320ms;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    /* ---------- layout ---------- */
+    --stage-scale: 1;
+    --sticky-action-h: 5.5rem;
+  }
+
+  .dark {
+    --bg: #0b0f1a;
+    --surface: #151b2b;
+    --surface-raised: #1d2438;
+    --surface-sunken: #080c15;
+    --text: #f7f7fb;
+    --text-muted: #a7b0c4;
+    --border: #2a3346;
+
+    --brand: #8b6bff;
+    --brand-contrast: #0b0f1a;
+    --brand-soft: #1e1a3d;
+    --brand-ink: #b9a6ff;
+    --accent: #ff5c93;
+    --accent-contrast: #0b0f1a;
+    --accent-ink: #ffa3c0;
+
+    --success: #3ddc97;
+    --success-soft: #10301f;
+    --danger: #ff6b8a;
+    --danger-soft: #3a1220;
+    --warning: #ffc24b;
+    --warning-soft: #33260a;
+
+    --answer-a: #ff8a4c;
+    --answer-a-soft: #3a1d10;
+    --answer-b: #6d9bff;
+    --answer-b-soft: #16223f;
+    --answer-c: #3ddc97;
+    --answer-c-soft: #10301f;
+    --answer-d: #e77bff;
+    --answer-d-soft: #33143a;
+
+    --answer-a-ink: #ffb08a;
+    --answer-b-ink: #a8c0ff;
+    --answer-c-ink: #7ef0bd;
+    --answer-d-ink: #f2b3ff;
+
+    --medal-1: #3a2c08;
+    --medal-1-ink: #ffd072;
+    --medal-2: #232a3a;
+    --medal-2-ink: #c3ccdd;
+    --medal-3: #301d12;
+    --medal-3-ink: #ffab7d;
+
+    --ring: #8b6bff;
+    --ring-offset: #0b0f1a;
+
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+    --shadow-md: 0 4px 14px rgb(0 0 0 / 45%);
+    --shadow-lg: 0 18px 44px rgb(0 0 0 / 55%);
+  }
+
+  /* Motion opt-out: no springs, no transforms, no confetti. */
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --dur-fast: 1ms;
+      --dur-base: 1ms;
+      --dur-slow: 1ms;
+      --ease-spring: linear;
+    }
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  .dark {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+  }
+
+  /* Focus is never removed — only restyled. */
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+}

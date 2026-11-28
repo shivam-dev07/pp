@@ -99,3 +99,63 @@ Append-only log. Newest last. Format: date — decision — reason — alternati
 **Decision:** The intent sends an ack, then the snapshot; `room.leave` also acks before clearing the seat.
 **Reason:** The opId dedupe record can only be written while the caller still has a seat, and clients await acks — both orderings were caught by integration tests hanging.
 **Rejected:** Acking after the state change (dedupe record lost), not acking at all (silent client stalls).
+
+## D-017 — Design direction: Vibrant & Block-based
+**Date:** 2026-11-28
+**Decision:** Adopt the "Vibrant & Block-based" style: bold geometric blocks, high-chroma brand with white contrast, large type, minimal ornament. Recorded with rationale in `design-system/MASTER.md`.
+**Reason:** The product is played on a projector at the front of a room, so legibility at distance and instant recognition of answer slots matter more than novelty. Block-based cards also scale cleanly from a 360 px phone to a 1920 px screen.
+**Rejected:** 3D/hyperrealism (motion-sickness risk, heavy assets, poor projector contrast), Claymorphism (pastel palette fails contrast on cheap projectors).
+
+## D-018 — All colour lives in a CSS-variable token layer
+**Date:** 2026-11-28
+**Decision:** `packages/ui/src/tokens.css` is the only place raw hex values are allowed; the Tailwind preset maps names to `var(--token)`. `scripts/check-tokens.mjs` fails the build on any hex elsewhere (CI step added).
+**Reason:** Tenant theming and light/dark must both work at runtime with no rebuild. A lint-level guarantee is the only way to stop drift as five games get built on top.
+**Rejected:** A JS theme object compiled into Tailwind (needs a rebuild per tenant), runtime inline styles everywhere (defeats Tailwind's familiar utility classes).
+
+## D-019 — Derived "ink" tokens for text on tinted surfaces
+**Date:** 2026-11-28
+**Decision:** Every tint pair has an explicit ink token: `--brand-ink` on `--brand-soft`, `--answer-{a..d}-ink` on their soft tints, and opaque `--medal-{1..3}` tints. Tenant themes derive `--brand-ink` via `inkOn()`.
+**Reason:** The Playwright audit measured real failures the code review missed: `text-brand` on `bg-brand-soft` was 4.24:1, avatar initials 4.4:1, and `color-mix` rank badges 2.68:1. AA is a stated acceptance criterion, so tints may not be generated ad hoc.
+**Rejected:** Lowering the audit threshold to the measured values, using `color-mix` with alpha (non-deterministic contrast against whatever sits behind it).
+
+## D-020 — Tenant brand colours are contrast-corrected at resolve time
+**Date:** 2026-11-28
+**Decision:** `resolveTenantTheme()` darkens a light brand until white text reaches 4.5:1 (light mode) or lifts it toward white against the dark surface (dark mode), then picks black/white as the foreground by relative luminance. Invalid input falls back to the default brand.
+**Reason:** Tenants supply arbitrary brand colours (a corporate yellow is a realistic case). Without correction the primary CTA becomes unreadable, and a colour picker bug should never be able to inject a non-colour.
+**Rejected:** Trusting tenant input as-is, refusing brand colours that fail contrast (a support burden for every customer).
+
+## D-021 — Answer choices are colour + shape + letter
+**Date:** 2026-11-28
+**Decision:** `AnswerButton` always renders a shape glyph and the letter, not only a colour fill.
+**Reason:** WCAG 1.4.1 requires a non-colour channel; a significant minority of corporate players are colour-blind and projector colour rendition is unpredictable.
+**Rejected:** Colour-only slots (fails 1.4.1), letter-only slots (slower to scan from a distance).
+
+## D-022 — Radix primitives over hand-written dialogs and toasts
+**Date:** 2026-11-28
+**Decision:** `Modal` wraps `@radix-ui/react-dialog`; `Toast` wraps `@radix-ui/react-toast`.
+**Reason:** Focus trapping, `Esc`, scroll locking, aria wiring and announcement are exactly the things hand-rolled versions get wrong, and they are the highest-value accessibility wins per line of code.
+**Rejected:** Hand-written modal (repeated focus bugs), a larger component library such as MUI/Chakra (theme conflicts with the token layer and a much bigger bundle).
+
+## D-023 — The styleguide is lazy-loaded
+**Date:** 2026-11-28
+**Decision:** `/styleguide` is a `lazy()` route, excluded from the entry bundle.
+**Reason:** It pulled the entry bundle to 111 kB gzip, which matters on the phones and venue wi-fi the product targets. Splitting restored 90.50 kB for players, and the styleguide still ships for design review.
+**Rejected:** Bundling it in the entry (worse mobile load time), building it only in dev (stale in production previews and screenshots).
+
+## D-024 — Fonts load from the Google Fonts CSS API via `<link>`
+**Date:** 2026-11-28
+**Decision:** `index.html` links `Inter`, `JetBrains Mono` and `Noto Sans Devanagari`; no hand-written `@font-face` URLs.
+**Reason:** Hand-authored `fonts.gstatic.com` URLs 404'd during the audit. The CSS API negotiates WOFF2 and serves the Devanagari subset for Hindi automatically.
+**Rejected:** Self-hosting the woff2 files now (better for venue networks with no internet, but adds a build step and licence review; revisit in P13 as a documented improvement), `@fontsource` packages (three more dependencies to keep in sync).
+
+## D-025 — Playwright `css.postcss` owns the Tailwind pipeline
+**Date:** 2026-11-28
+**Decision:** Configure Tailwind + autoprefixer in `vite.config.ts` under `css.postcss`, and set `content` to scan `packages/ui/src` as well as the app.
+**Reason:** A Vite plugin built by spreading the tailwind PostCSS plugin object silently did nothing — the build emitted `@tailwind` directives verbatim and zero utilities, which nothing caught until CSS was inspected by hand. A named CI-visible pipeline plus a build-size check is the durable fix.
+**Rejected:** A separate `postcss.config.mjs` (a second source of truth for the preset), a Vite plugin wrapper (this is the exact failure that was hit).
+
+## D-026 — Screenshot/audit script gates P2, Playwright project lands in P12
+**Date:** 2026-11-28
+**Decision:** `scripts/screenshot-styleguide.mjs` captures 4 theme variants at 360×800 and 1920×1080 and runs a focused audit (accessible names, 44 px targets, horizontal overflow, WCAG contrast, failed requests). It is run manually in P2 and promoted to a Playwright project with axe in P12.
+**Reason:** Page load, token wiring and contrast were all wrong at P2 and no unit test could see it. A script is cheap now and becomes the E2E foundation later.
+**Rejected:** Deferring all visual verification to P12 (would have shipped a blank app for six phases), eyeballing screenshots (not reproducible, and the agent cannot view images).

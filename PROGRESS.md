@@ -3,7 +3,7 @@
 > Maintained by the build harness. Status values: `todo / doing / done / blocked`.
 > **Next action** is always at the top of the phase table's first `doing` row.
 
-Last updated: 2026-11-28 (P1 complete)
+Last updated: 2026-11-28 (P2 complete)
 
 ## Phase overview
 
@@ -11,7 +11,7 @@ Last updated: 2026-11-28 (P1 complete)
 |---|---|---|
 | P0 | Monorepo scaffold and tooling | **done** |
 | P1 | Protocol package and realtime core | **done** |
-| P2 | Design system and UI foundation | todo |
+| P2 | Design system and UI foundation | **done** |
 | P3 | Host and controller shells | todo |
 | P4 | Game 1: Trivia Blitz | todo |
 | P5 | Game 2: Bluff | todo |
@@ -25,7 +25,7 @@ Last updated: 2026-11-28 (P1 complete)
 | P13 | Deployment and delivery | todo |
 | P14 | Karaoke (gated — awaiting client license confirmation) | blocked |
 
-**Next action:** start P2 — design system and UI foundation (`/styleguide`, tokens, EN + HI i18n), using the `ui-ux-pro-max` skill to choose palette/type/pairing.
+**Next action:** start P3 — host and controller shells (typed socket service in the web app, join/play/host flows wired to the P1 gateway, PWA shell).
 
 ## P0 — Monorepo scaffold and tooling — done
 
@@ -96,9 +96,54 @@ Last updated: 2026-11-28 (P1 complete)
 | Cross-room isolation | no room's state or code ever appears in another room's frames; foreign tokens cannot resume seats; PINs differ |
 | Snapshot restart | rooms restored after a fresh manager boots; ended rooms pruned; expired rooms deleted from the store |
 
+## P2 — Design system and UI foundation — done
+
+### Design decisions
+
+- [x] `design-system/MASTER.md` — style direction (**Vibrant & Block-based**), palette, type scale, spacing, motion, component states, a11y commitments, tenant theming model
+- [x] Semantic token layer `packages/ui/src/tokens.css` — light + dark, answer slots, ink-on-tint variants, medal tints, reduced-motion overrides
+- [x] `packages/ui/tailwind-preset.ts` — every colour mapped to a CSS variable (no build step to retheme)
+
+### Components (`packages/ui`)
+
+- [x] Core: `Button`, `IconButton`, `Input`, `Card`, `Badge`, `Avatar`, `Modal` (Radix, bottom-sheet on mobile), `Toast` (Radix), `CountdownRing`/`CountdownBar`, `Leaderboard`/`LeaderboardRow`, `AnswerButton`, `ProgressSteps`, `ConnectionBanner`, `EmptyState`, `Skeleton`
+- [x] Host primitives: `HostStage`, `QRCard`, `PlayerChips`, `ScoreboardPanel`
+- [x] Controller primitives: `ControllerShell` (safe-area + sticky thumb zone), `BigTapGrid`, `WaitingScreen`
+- [x] Motion presets (`motion.ts`) + `prefersReducedMotion`
+- [x] Tenant theming (`theme.ts`) — WCAG-derived foregrounds, `ensureContrastOnWhite`, `bestForeground`, `inkOn`
+
+### App surfaces
+
+- [x] `/styleguide` route — every component, light/dark, three tenant themes; lazy-loaded so it never ships to a phone
+- [x] i18n EN + HI (Devanagari via Noto Sans Devanagari; `hi-IN` → `hi`; EN fallback)
+- [x] `scripts/check-tokens.mjs` — fails the build on any raw hex outside the token layer; wired into CI
+- [x] `scripts/screenshot-styleguide.mjs` — Playwright screenshots + audit (accessible names, 44px targets, overflow, contrast)
+
+### Acceptance evidence (P2)
+
+| Check | Result |
+|---|---|
+| `pnpm typecheck` | 8/8 tasks pass |
+| `pnpm lint` | 3/3 tasks pass, 0 warnings |
+| `pnpm test` | 8/8 tasks pass — **110 tests** (protocol 19, game-engine 4, ui 22, server 65) |
+| `pnpm check:tokens` | pass — 31 files scanned, **no raw hex outside the token layer** |
+| `pnpm build` | 5/5 tasks pass; entry **90.50 kB gzip**, styleguide split out (23.25 kB gzip) |
+| `pnpm format:check` | clean |
+| Styleguide screenshots + audit | **8/8 pass** — 4 theme variants × 360×800 and 1920×1080: zero contrast failures, zero horizontal overflow, zero unnamed controls, zero small targets, zero failed requests |
+| Tenant robustness test | 14 brand colours × light/dark: brand text, brand-ink-on-soft and accent text all ≥ 4.5:1 |
+| P1 regression | live server `/readyz` 200 and `live-smoke.mjs` **15/15** still pass |
+
+**Defects found and fixed by the audit (not visible in code review):**
+
+1. `<App>` rendered `<Routes>` with **no `<BrowserRouter>`** — the entire web app was blank at every route since P0. Added the router in `main.tsx`.
+2. Tailwind was **not processing `@tailwind` at all** (3.8 kB passthrough CSS, no utilities). Moved to Vite's `css.postcss` with an explicit config; CSS is now 26.7 kB with real utilities.
+3. `text-brand` on `bg-brand-soft` measured **4.24:1** (AA fail) in badges, chips, "(you)" and progress steps → added `--brand-ink` / `--accent-ink` / `--answer-*-ink` tokens.
+4. Avatar initials on soft tints measured **4.4:1**; leaderboard rank badges used `color-mix` at alpha and measured **2.68:1** → replaced with opaque `--medal-*` tokens.
+5. `QRCard` overflowed a 360px viewport by **95px**; decorative backdrop blobs used `vmax` and escaped their container → stacked layout + fixed sizes.
+6. Hand-written `fonts.gstatic.com` URLs **404'd** → replaced with the Google Fonts CSS API via `<link>`.
+
 ## Known follow-ups carried into later phases
 
-- P2: replace the Tailwind preset stub with the generated design system; add `/styleguide`; EN + HI i18n.
 - P3: PWA plugin + offline shell; typed socket service in the web app (reconnect/queue logic mirrors `test/harness.ts`).
 - P4–P8: `onGameIntent`/`onGameFacilitator` hooks in the gateway are wired but no game runner is attached yet.
 - P9: Postgres/Redis become required; `/readyz` should probe them rather than trusting the store's last known state.

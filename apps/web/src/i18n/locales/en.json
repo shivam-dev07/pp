@@ -1,0 +1,92 @@
+{
+  "app": {
+    "name": "Party Platform",
+    "tagline": "The corporate party game that gets everyone playing"
+  },
+  "common": {
+    "continue": "Continue",
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save",
+    "retry": "Try again",
+    "loading": "Loading…",
+    "back": "Back",
+    "yes": "Yes",
+    "no": "No",
+    "copy": "Copy",
+    "copied": "Copied!"
+  },
+  "home": {
+    "startHost": "Start a game",
+    "joinGame": "Join a game",
+    "roomCode": "Room code"
+  },
+  "join": {
+    "title": "Join the game",
+    "codeLabel": "Room code",
+    "codeHint": "The 4-character code on the big screen",
+    "nameLabel": "Your name",
+    "namePlaceholder": "e.g. Riya",
+    "button": "Join",
+    "joining": "Joining…"
+  },
+  "lobby": {
+    "title": "You are in!",
+    "waitingForHost": "Waiting for the host to start…",
+    "players_one": "{{count}} player",
+    "players_other": "{{count}} players",
+    "you": "you"
+  },
+  "errors": {
+    "roomNotFound": "We could not find that room. Check the code on the screen.",
+    "roomLocked": "This room is locked. Ask the host to unlock it.",
+    "roomFull": "This room is full.",
+    "roomEnded": "This game has already ended.",
+    "nameInvalid": "Please use 2–24 letters or numbers.",
+    "nameTaken": "That name is already taken — we gave you a similar one.",
+    "banned": "You cannot join this room.",
+    "kicked": "The host removed you from this room.",
+    "wrongPin": "That facilitator PIN is not correct.",
+    "rateLimited": "Slow down a little, then try again.",
+    "connectionLost": "Connection lost. Trying to reconnect…",
+    "generic": "Something went wrong. Please try again."
+  },
+  "connection": {
+    "connected": "Connected",
+    "reconnecting": "Reconnecting…",
+    "offline": "You are offline",
+    "degraded": "Slow connection"
+  },
+  "game": {
+    "questionOf": "Question {{current}} of {{total}}",
+    "nextQuestion": "Next question",
+    "startGame": "Start game",
+    "waitingForAnswers": "Waiting for answers…",
+    "correct": "Correct!",
+    "wrong": "Not quite",
+    "score": "Score",
+    "rank": "Rank",
+    "leaderboard": "Leaderboard",
+    "finalResults": "Final results",
+    "playAgain": "Play again"
+  },
+  "styleguide": {
+    "title": "Design system",
+    "subtitle": "Every component, both themes, two sample tenants",
+    "sections": {
+      "buttons": "Buttons",
+      "inputs": "Inputs",
+      "badges": "Badges",
+      "answers": "Answer buttons",
+      "countdowns": "Countdowns",
+      "leaderboard": "Leaderboard",
+      "feedback": "Feedback and states",
+      "layout": "Layout primitives",
+      "theme": "Theme"
+    },
+    "mode": "Colour mode",
+    "light": "Light",
+    "dark": "Dark",
+    "tenant": "Tenant theme"
+  }
+}

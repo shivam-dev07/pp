@@ -32,6 +32,8 @@ jobs:
         run: pnpm typecheck
       - name: Lint
         run: pnpm lint
+      - name: Design token purity
+        run: pnpm check:tokens
       - name: Unit + integration tests
         run: pnpm test
       - name: Build

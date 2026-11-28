@@ -148,8 +148,38 @@ packages/game-engine   pure game modules (no I/O)
 packages/ui            design-system components + Tailwind preset
 packages/config        shared tsconfig / eslint presets
 infra/           compose, Dockerfiles, nginx
-scripts/         bots, seeds, load tests
+scripts/         token purity check, styleguide screenshots, bots, seeds, load tests
 ```
+
+## Design system
+
+The whole UI is driven by CSS variables in `packages/ui/src/tokens.css`. Anything visual should be
+changed there or in the Tailwind preset — never by dropping a hex value into a component.
+
+| Task | Command |
+|---|---|
+| See every component in light/dark and two tenant themes | `pnpm --filter @party/web dev` → <http://localhost:5173/styleguide> |
+| Verify no raw hex colours leaked into components | `pnpm check:tokens` |
+| Regenerate screenshots + run the visual/a11y audit | `pnpm --filter @party/web build && pnpm --filter @party/web preview` then `node scripts/screenshot-styleguide.mjs http://127.0.0.1:4173` |
+| Run the whole quality gate at once | `pnpm verify` |
+
+Screenshots land in `artifacts/styleguide/` (360×800 phone and 1920×1080 host, light/dark, three
+tenant themes). The audit fails on: unnamed controls, tap targets under 44 px, horizontal overflow,
+text under its WCAG contrast threshold, or any failed network request.
+
+### Theming a tenant
+
+```ts
+import { applyTenantTheme } from '@party/ui';
+
+applyTenantTheme(
+  { slug: 'acme', name: 'Acme', primaryColor: '#ffd400', accentColor: '#ff7a00' },
+  'light', // or 'dark'
+);
+```
+
+`primaryColor` is corrected automatically so button labels stay legible — a bright yellow tenant
+gets a darkened brand plus a dark foreground rather than unreadable white-on-yellow text.
 
 ## Troubleshooting
 
@@ -163,6 +193,10 @@ scripts/         bots, seeds, load tests
 | A player is stuck as "offline" after refreshing | The session token is expired (`SESSION_TOKEN_TTL_HOURS`) or was signed by a different `JWT_SECRET` (a dev restart regenerates it). Re-join by name. |
 | A kicked player claims they could rejoin | They must be resuming a **revoked** seat — that is refused with `KICKED`. If they joined with a new name, ban instead of kick (`player.ban`). |
 | `A metric with the name ... has already been registered` | Something is using the prom-client global registry. Use `createMetrics()` per app instance (DECISIONS D-014). |
+| Tailwind utilities missing / styles look unstyled | The CSS pipeline is not running. Check `apps/web/vite.config.ts` still has `css.postcss` with tailwind, and that `content` includes `../../packages/ui/src/**/*.{ts,tsx}`. A build whose CSS is ~4 kB instead of ~27 kB means Tailwind did not run (DECISIONS D-025). |
+| "useRoutes() may be used only in the context of a <Router>" | The app is missing `<BrowserRouter>` in `main.tsx`. |
+| A component renders but text is invisible on a tinted background | Use the ink token (`text-brand-ink`, `text-answer-a-ink`) rather than the fill token on a soft tint (DECISIONS D-019). |
+| Hindi text renders in a serif fallback | The Google Fonts stylesheet is blocked or offline; `Noto Sans Devanagari` is in the font stack but must be reachable. |
 | Port in use | Set `PORT` / `SERVER_PORT` / `WEB_PORT` in `.env`. |
 
 ## Commit hygiene

@@ -1,10 +1,8 @@
+@import '@party/ui/tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-:root {
-  color-scheme: light dark;
-}
 
 html,
 body,
@@ -13,5 +11,15 @@ body,
 }
 
 body {
-  @apply bg-gray-950 text-gray-100 antialiased;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
+
+/*
+ * Fonts are loaded via <link> tags in index.html (Google Fonts CSS API) rather than @font-face
+ * blocks here, so the CDN can serve WOFF2 with the right unicode-range subsets — including
+ * Devanagari for Hindi — without us hand-maintaining hashed font URLs.
+ */
