@@ -3,7 +3,7 @@
 > Maintained by the build harness. Status values: `todo / doing / done / blocked`.
 > **Next action** is always at the top of the phase table's first `doing` row.
 
-Last updated: 2026-11-28 (P2 complete)
+Last updated: 2026-11-29 (P3 complete)
 
 ## Phase overview
 
@@ -12,7 +12,7 @@ Last updated: 2026-11-28 (P2 complete)
 | P0 | Monorepo scaffold and tooling | **done** |
 | P1 | Protocol package and realtime core | **done** |
 | P2 | Design system and UI foundation | **done** |
-| P3 | Host and controller shells | todo |
+| P3 | Host and controller shells | **done** |
 | P4 | Game 1: Trivia Blitz | todo |
 | P5 | Game 2: Bluff | todo |
 | P6 | Game 3: Survey Showdown | todo |
@@ -25,7 +25,7 @@ Last updated: 2026-11-28 (P2 complete)
 | P13 | Deployment and delivery | todo |
 | P14 | Karaoke (gated — awaiting client license confirmation) | blocked |
 
-**Next action:** start P3 — host and controller shells (typed socket service in the web app, join/play/host flows wired to the P1 gateway, PWA shell).
+**Next action:** start P4 — Trivia Blitz (game module against the `GameModule` contract, scoring with speed bonus and capped streaks, 30-question seed pack, host/player views, ≥95% branch coverage, 500-bot load run with p95 < 50 ms).
 
 ## P0 — Monorepo scaffold and tooling — done
 
@@ -142,9 +142,53 @@ Last updated: 2026-11-28 (P2 complete)
 5. `QRCard` overflowed a 360px viewport by **95px**; decorative backdrop blobs used `vmax` and escaped their container → stacked layout + fixed sizes.
 6. Hand-written `fonts.gstatic.com` URLs **404'd** → replaced with the Google Fonts CSS API via `<link>`.
 
+## P3 — Host screen, controller, networking, PWA — done
+
+### Networking layer (`apps/web/src/net`)
+
+- `socket-service.ts` — the single typed socket. Owns reconnect (exponential backoff **with full jitter**, capped at 15 s, 12 attempts), an intent queue that flushes on reconnect, `opId` generation with promise-based acks, RTT EWMA + server clock offset, and a structural (not Zod) inbound guard.
+- `session.ts` — `sessionStorage` seat persistence (`roomCode`, `playerId`, `sessionToken`, `role`, `facilitatorPin`) and `localStorage` display-name memory, so a refresh or a screen lock never costs a seat.
+- `session-provider.tsx` — one `SocketService` per app; mirrors state into the store, resumes the stored seat after every reconnect, and routes terminal errors (kicked/banned/expired) to a dedicated screen.
+- `error-messages.ts` — maps protocol error codes to i18n keys; unknown codes degrade to a generic message.
+
+### State (`apps/web/src/state/game-store.ts`)
+
+Zustand store holding the wire snapshot and applying server deltas to it directly (the server diffs the same shape, so there is no translation layer to drift). Detects `fromVersion` gaps, flags `resyncing`, and the provider requests a fresh snapshot. Ignores stale snapshots that would move the version backwards.
+
+### Surfaces (`apps/web/src/routes`)
+
+- `/host` — create room, giant room code, QR + join URL, animated roster with kick/ban controls, lock/unlock, game queue picker, start, cumulative leaderboard, facilitator PIN display, end-room confirmation.
+- `/play` — join by query-param code (QR) or manual entry, display name + avatar picker, waiting room, connection banner, resync indicator, leaderboard between games, kicked/banned screens, and translated errors for `ROOM_NOT_FOUND` / `ROOM_LOCKED` / `ROOM_FULL` / `NAME_TAKEN`.
+- `components/player-list.tsx` — seat-ordered roster with per-player facilitator actions as real intents.
+
+### PWA
+
+- `vite-plugin-pwa` with `autoUpdate`, precached shell (10 entries) and a **navigation denylist for `/api` and `/socket.io`** so realtime traffic is never served from cache.
+- Hand-written `public/manifest.webmanifest` (standalone, maskable icon, shortcuts) + `public/icons/*.png` generated from the design tokens by `scripts/make-icons.py`.
+- Fonts moved to a non-blocking `media="print"` → `onload` swap; Google Fonts no longer counts as a render-blocking resource.
+
+### Acceptance evidence (P3)
+
+| Check | Result |
+|---|---|
+| `pnpm verify` | green — format clean, typecheck 8/8, lint 3/3 (0 warnings), tokens clean (38 files), **127 tests** (protocol 19, game-engine 4, ui 22, web 17, server 65), build 5/5 |
+| `pnpm test:e2e` (`scripts/e2e-lobby.mjs`) | **12/12** — 1 host + **20 players** in separate browser contexts joining by QR URL; refresh returns to the same seat with **no duplicate**; lock refuses a late join with a clear message; kick shows the kicked screen and removes the seat; a kicked seat cannot resume by refresh; a11y audit clean on both surfaces |
+| `pnpm test:pwa` (`scripts/e2e-pwa.mjs`) | **12/12** — manifest served with real PNG icons incl. maskable; service worker activates, controls the page and precaches the shell; `/socket.io` and `/api` never cached; **an offline reload still serves the app shell** |
+| `pnpm test:lighthouse` | **performance 92, accessibility 100, best-practices 100** under throttled mobile (FCP 2.5 s, LCP 2.7 s, TBT 50 ms, CLS 0.046) |
+| P1 regression | `/readyz` 200 and `live-smoke.mjs` **ALL LIVE CHECKS PASSED** |
+
+**Defects found and fixed during P3 (all caught by actually running the flows):**
+
+1. Failed intents **never rejected**: the server sent `error` frames without the causing `opId`, so every rejected intent (lock, kick, name clash) sat until its 10 s timeout and the UI said "took too long". Fixed server-side with an `inFlightOpId` on the socket context that `sendError` attaches automatically, so no call site can forget.
+2. A refresh **dropped the player back to the join form** even though the seat was alive: `useResumeOnMount` existed but was never called. Wired into both `/host` and `/play`.
+3. `vite preview` had **no proxy at all**, so the built app tried to reach the API on its own origin and every socket failed. Added a preview proxy.
+4. The preview proxy targeted `localhost`, which resolves to `::1` first on Windows while the server binds `0.0.0.0` → **500 on every upgrade**. Switched to `127.0.0.1`.
+5. `normaliseCode` mapped `O`→`0` and `I`→`1`, i.e. **into characters the room-code alphabet does not contain**, corrupting every code containing `O`. Now only strips characters absent from the alphabet (`0`, `1`, `I`).
+6. Zod was being bundled into the browser (**146 kB**) for inbound validation the client did not need. Split a Zod-free `@party/protocol/runtime` entry (plus Zod-free `message-types.ts` and `envelope.ts`): entry chunk **449 kB → 392 kB raw, 142 kB → 129 kB gzip**, Lighthouse performance 89 → 92.
+7. Google Fonts was a **render-blocking stylesheet** (855 ms on throttled mobile) → non-blocking load.
+
 ## Known follow-ups carried into later phases
 
-- P3: PWA plugin + offline shell; typed socket service in the web app (reconnect/queue logic mirrors `test/harness.ts`).
 - P4–P8: `onGameIntent`/`onGameFacilitator` hooks in the gateway are wired but no game runner is attached yet.
 - P9: Postgres/Redis become required; `/readyz` should probe them rather than trusting the store's last known state.
 - P11: review the `socket.io` polling upgrade path and add per-room subscribe limits.

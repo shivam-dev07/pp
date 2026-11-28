@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { opIdSchema, roomCodeSchema, playerIdSchema, type Envelope } from './common.js';
 import { LIMITS } from './constants.js';
+import type { ClientMessageType, ServerMessageType } from './message-types.js';
 import { gameIdSchema, stateDeltaMessageSchema, stateSnapshotMessageSchema } from './room.js';
 
 /**
@@ -139,9 +140,21 @@ export const clientMessageSchemas = {
   'game.facilitator': gameFacilitatorPayloadSchema,
 } as const;
 
-export type ClientMessageType = keyof typeof clientMessageSchemas;
+// The schema keys must match the Zod-free name lists in `message-types.ts` exactly. These
+// type-level assertions turn any drift into a compile error rather than a runtime-only guard
+// mismatch. They are never emitted, so they cost nothing at runtime.
+type Assert<T extends true> = T;
+type _ClientKeysMatch = Assert<
+  keyof typeof clientMessageSchemas extends ClientMessageType ? true : false
+>;
+type _ClientKeysComplete = Assert<
+  ClientMessageType extends keyof typeof clientMessageSchemas ? true : false
+>;
+
+export type { ClientMessageType, ServerMessageType } from './message-types.js';
+
 export type ClientMessageTypeSchema = {
-  [K in ClientMessageType]: z.infer<(typeof clientMessageSchemas)[K]>;
+  [K in keyof typeof clientMessageSchemas]: z.infer<(typeof clientMessageSchemas)[K]>;
 };
 
 export const serverMessageSchemas = {
@@ -153,10 +166,16 @@ export const serverMessageSchemas = {
   error: errorMessagePayloadSchema,
 } as const;
 
-export type ServerMessageType = keyof typeof serverMessageSchemas;
 export type ServerMessageTypeSchema = {
   [K in ServerMessageType]: z.infer<(typeof serverMessageSchemas)[K]>;
 };
+
+type _ServerKeysMatch = Assert<
+  keyof typeof serverMessageSchemas extends ServerMessageType ? true : false
+>;
+type _ServerKeysComplete = Assert<
+  ServerMessageType extends keyof typeof serverMessageSchemas ? true : false
+>;
 
 export type ClientEnvelope<K extends ClientMessageType = ClientMessageType> = Envelope<
   K,

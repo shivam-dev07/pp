@@ -1,0 +1,46 @@
+{
+  "name": "Party Platform",
+  "short_name": "Party",
+  "description": "Corporate party games that get everyone in the room playing together.",
+  "start_url": "/play",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0b12",
+  "theme_color": "#4f2bff",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Join a game",
+      "short_name": "Join",
+      "url": "/play",
+      "description": "Enter a room code to join"
+    },
+    {
+      "name": "Host a party",
+      "short_name": "Host",
+      "url": "/host",
+      "description": "Create a room and show the QR code"
+    }
+  ]
+}

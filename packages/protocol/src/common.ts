@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
-import { ErrorCode, LIMITS, PROTOCOL_VERSION } from './constants.js';
+import { ErrorCode, LIMITS } from './constants.js';
+
+// The envelope type and builder live in a Zod-free module so the browser can import them without
+// pulling in the schema graph. Re-exported here so `@party/protocol` keeps its existing surface.
+export { makeEnvelope, type Envelope } from './envelope.js';
 
 /**
  * Common primitive schemas shared by every message.
@@ -31,20 +35,6 @@ export const envelopeMetaSchema = z.object({
 });
 
 export type EnvelopeMeta = z.infer<typeof envelopeMetaSchema>;
-
-export function makeEnvelope<T extends string, P>(t: T, payload: P, opId?: string): Envelope<T, P> {
-  const env: Envelope<T, P> = opId
-    ? { v: PROTOCOL_VERSION, t, opId, payload }
-    : { v: PROTOCOL_VERSION, t, payload };
-  return env;
-}
-
-export type Envelope<T extends string, P> = {
-  v: number;
-  t: T;
-  opId?: string;
-  payload: P;
-};
 
 export type Ack = { ok: true } & Record<string, unknown>;
 export type AckError = { ok: false; code: ErrorCode; message: string };

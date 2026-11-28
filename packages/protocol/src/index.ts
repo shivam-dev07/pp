@@ -1,5 +1,6 @@
 export * from './constants.js';
 export * from './common.js';
+export * from './message-types.js';
 export * from './room.js';
 export * from './messages.js';
 export * from './validate.js';

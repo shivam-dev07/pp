@@ -159,3 +159,39 @@ Append-only log. Newest last. Format: date — decision — reason — alternati
 **Decision:** `scripts/screenshot-styleguide.mjs` captures 4 theme variants at 360×800 and 1920×1080 and runs a focused audit (accessible names, 44 px targets, horizontal overflow, WCAG contrast, failed requests). It is run manually in P2 and promoted to a Playwright project with axe in P12.
 **Reason:** Page load, token wiring and contrast were all wrong at P2 and no unit test could see it. A script is cheap now and becomes the E2E foundation later.
 **Rejected:** Deferring all visual verification to P12 (would have shipped a blank app for six phases), eyeballing screenshots (not reproducible, and the agent cannot view images).
+
+## D-027 — Failed intents are correlated server-side via the socket context
+**Date:** 2026-11-29
+**Decision:** The gateway records the in-flight `opId` on the socket context before dispatch and `sendError` copies it onto every `error` frame automatically. No handler passes `opId` by hand.
+**Reason:** Every rejected intent (locked room, kick, name clash) was silently timing out on the client because `error` frames carried no `opId`, so the 10 s timeout was the first thing the user saw ("the server took too long"). Centralising it means a new handler cannot reintroduce the bug.
+**Rejected:** Passing `opId` explicitly at each of the ~18 `sendError` call sites (easy to forget, and the parse/rate-limit paths reject before any handler runs), acking failures on the `ack` channel (breaks the "ack means applied" invariant the idempotency replay depends on).
+
+## D-028 — The browser client does not run the Zod protocol schemas
+**Date:** 2026-11-29
+**Decision:** Add a Zod-free `@party/protocol/runtime` entry (plus Zod-free `message-types.ts` and `envelope.ts`). The client validates inbound frames with a cheap `isServerMessageType` type guard instead of `parseServerMessage`. The server keeps full Zod validation on every intent.
+**Reason:** The schema graph cost 146 kB in the browser bundle (entry 449 kB raw / 142 kB gzip) to validate data from a server the client already trusts, and Lighthouse performance sat at 89 against a 90 floor. Moving to the runtime entry cut the entry to 392 kB raw / 129 kB gzip and lifted performance to 92. Untrusted input still originates only at the server, where validation remains mandatory.
+**Rejected:** Bundling Zod and raising the Lighthouse floor (accepts ~13 kB gzip of dead weight on every controller), lazy-loading the validator (the first snapshot would still wait on a second chunk), dropping the inbound check entirely (a malformed frame should surface as an error, not a crash).
+
+## D-029 — `localhost` is banned in proxy targets and test probes
+**Date:** 2026-11-29
+**Decision:** Vite proxy targets and Node `fetch` probes use `127.0.0.1` / the resolved hostname explicitly; browser-facing test URLs use `localhost`.
+**Reason:** On Windows `localhost` resolves to `::1` first while the API binds `0.0.0.0`, so the preview proxy returned 500 on every WebSocket upgrade and Node's `fetch` refused connections to a server that was demonstrably up. Both cost significant debugging time.
+**Rejected:** Binding the API to `::` (changes deployment behaviour to satisfy a dev-only quirk), `dns.setDefaultResultOrder('ipv4first')` (a process-global side effect in tests).
+
+## D-030 — E2E suites own their builds, ports and teardown
+**Date:** 2026-11-29
+**Decision:** Every scripted suite (`e2e-lobby`, `e2e-pwa`, `lighthouse`) rebuilds the web bundle first, runs on dedicated high ports, and kills child **process trees** via `taskkill /T /F` on Windows. `scripts/e2e-stack.mjs` is the shared helper.
+**Reason:** Three separate false diagnoses came from stale artifacts: a preview serving an old `dist` made a font fix look ineffective, and orphaned previews held ports so a fresh one silently never bound. The suites must prove they are testing current code.
+**Rejected:** Relying on `pnpm build` being run beforehand (it was not, repeatedly), a single shared E2E port (parallel suites collide), `child.kill()` alone (it kills the shell, not the node process, leaving orphans).
+
+## D-031 — Lighthouse 12 has no `pwa` category; installability is asserted by Playwright
+**Date:** 2026-11-29
+**Decision:** `scripts/lighthouse.mjs` gates performance/accessibility/best-practices only. PWA acceptance is proved by `scripts/e2e-pwa.mjs`, which checks the manifest, real PNG icons, service-worker activation, precache contents, `/api` + `/socket.io` exclusion and an offline reload.
+**Reason:** Lighthouse 12 removed the PWA category entirely (it scored 0 and the audits were absent), so a `pwa` threshold would silently pass or fail on nothing. The Playwright suite tests the same properties against real browser behaviour, which is stronger evidence than a Lighthouse score.
+**Rejected:** Pinning Lighthouse 11 for its PWA category (older engine, and the checks would still be indirect), shipping a custom PWA audit aggregation (reinvents the Playwright checks already written).
+
+## D-032 — Fonts load non-blocking
+**Date:** 2026-11-29
+**Decision:** The Google Fonts stylesheet is requested with `media="print"` and flipped to `all` on load, with a `<noscript>` fallback. The system font stack remains the fallback.
+**Reason:** The stylesheet was the single largest render-blocking resource on throttled mobile (855 ms wasted). Non-blocking load lets first paint happen immediately and the webfont swap in.
+**Rejected:** Self-hosting (deferred to P13, see D-024), `font-display: optional` (would often never show the brand font on a cold venue connection).

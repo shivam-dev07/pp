@@ -17,15 +17,24 @@
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md,css,yml,yaml}\"",
     "prepare": "husky || exit 0",
     "check:tokens": "node scripts/check-tokens.mjs",
-    "verify": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm check:tokens && pnpm test && pnpm build"
+    "verify": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm check:tokens && pnpm test && pnpm build",
+    "icons": "python scripts/make-icons.py",
+    "test:e2e": "node scripts/e2e-lobby.mjs",
+    "test:pwa": "node scripts/e2e-pwa.mjs",
+    "test:lighthouse": "node scripts/lighthouse.mjs",
+    "test:a11y:styleguide": "node scripts/screenshot-styleguide.mjs",
+    "bundle": "node scripts/bundle-report.mjs",
+    "verify:acceptance": "pnpm build && pnpm test:e2e && pnpm test:pwa && pnpm test:lighthouse"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@types/node": "^22.10.2",
     "eslint": "^9.17.0",
     "husky": "^9.1.7",
+    "lighthouse": "^12.8.2",
     "lint-staged": "^15.2.11",
     "prettier": "^3.4.2",
+    "socket.io-client": "^4.8.4",
     "turbo": "^2.3.3",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"

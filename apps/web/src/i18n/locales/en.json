@@ -28,7 +28,12 @@
     "nameLabel": "Your name",
     "namePlaceholder": "e.g. Riya",
     "button": "Join",
-    "joining": "Joining…"
+    "joining": "Joining…",
+    "avatarLabel": "Pick an avatar",
+    "avatarOption": "Avatar {{avatar}}",
+    "facilitatorPin": "Facilitator PIN",
+    "facilitatorPinHint": "The 4-digit PIN shown on the host screen",
+    "youWillAppearAs": "You will appear as {{name}}"
   },
   "lobby": {
     "title": "You are in!",
@@ -49,13 +54,17 @@
     "wrongPin": "That facilitator PIN is not correct.",
     "rateLimited": "Slow down a little, then try again.",
     "connectionLost": "Connection lost. Trying to reconnect…",
-    "generic": "Something went wrong. Please try again."
+    "generic": "Something went wrong. Please try again.",
+    "timeout": "The server took too long to respond. Please try again.",
+    "sessionExpired": "Your seat expired. Please join again.",
+    "roomEndedForYou": "This room has ended."
   },
   "connection": {
     "connected": "Connected",
     "reconnecting": "Reconnecting…",
     "offline": "You are offline",
-    "degraded": "Slow connection"
+    "degraded": "Slow connection",
+    "syncing": "Catching up…"
   },
   "game": {
     "questionOf": "Question {{current}} of {{total}}",
@@ -68,7 +77,8 @@
     "rank": "Rank",
     "leaderboard": "Leaderboard",
     "finalResults": "Final results",
-    "playAgain": "Play again"
+    "playAgain": "Play again",
+    "noScoresYet": "No scores yet"
   },
   "styleguide": {
     "title": "Design system",
@@ -88,5 +98,61 @@
     "light": "Light",
     "dark": "Dark",
     "tenant": "Tenant theme"
+  },
+  "status": {
+    "lobby": "Lobby",
+    "in_game": "Playing",
+    "between_games": "Results",
+    "ended": "Ended"
+  },
+  "play": {
+    "leaveRoom": "Leave room",
+    "colleaguesPlayHere": "Stay on this screen — the next round will appear here.",
+    "kickedHint": "You can scan the screen again to rejoin if the host allows it."
+  },
+  "host": {
+    "createTitle": "Start a party",
+    "yourName": "Your name",
+    "yourNameHint": "Shown to players as the host",
+    "startButton": "Create room",
+    "creating": "Creating…",
+    "roomCodeLabel": "Room code",
+    "scanToJoin": "Scan to join",
+    "playersTitle": "Players",
+    "noPlayersYet": "No one has joined yet",
+    "noPlayersHint": "Share the code or let people scan the QR.",
+    "lockRoom": "Lock room",
+    "unlockRoom": "Unlock room",
+    "locked": "Locked",
+    "startGame": "Start game",
+    "gameQueue": "Game queue",
+    "addGame": "Add game",
+    "clearQueue": "Clear",
+    "pinLabel": "Facilitator PIN",
+    "pinHint": "Only the host sees this. Use it to join as a facilitator on another phone.",
+    "endRoom": "End room",
+    "betweenGames": "Round complete",
+    "nextGame": "Next game",
+    "podium": "Final podium",
+    "cumulative": "Cumulative leaderboard",
+    "kick": "Remove",
+    "ban": "Ban",
+    "muted": "Muted",
+    "endRoomConfirm": "End this room?",
+    "endRoomBody": "All {{count}} players will be disconnected and the room cannot be rejoined.",
+    "queueEmpty": "No games queued yet — add one to begin.",
+    "removeGame": "Remove",
+    "joinUrlCopied": "Join link copied",
+    "facilitator": "Facilitator",
+    "offline": "Offline",
+    "kickName": "Remove {{name}} from the room",
+    "banName": "Ban {{name}} from the room"
+  },
+  "games": {
+    "trivia": "Trivia Blitz",
+    "bluff": "Bluff",
+    "survey": "Survey Showdown",
+    "draw": "Draw & Guess",
+    "colleague": "Guess the Colleague"
   }
 }

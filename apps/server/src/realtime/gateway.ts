@@ -40,6 +40,11 @@ export type SocketContext = {
   /** Last room payload sent to this socket, for delta diffing. */
   lastRoomVersion: number | null;
   lastRoomPayload: ReturnType<typeof toRoomPayload> | null;
+  /**
+   * The `opId` currently being handled. `sendError` copies it onto the error frame so the client
+   * can reject the exact pending intent instead of waiting for a timeout.
+   */
+  inFlightOpId: string | null;
 };
 
 export type GatewayOptions = {
@@ -111,6 +116,7 @@ export function createGateway(opts: GatewayOptions): { io: Server; close: () => 
       clientClockOffsetMs: null,
       lastRoomVersion: null,
       lastRoomPayload: null,
+      inFlightOpId: null,
     };
     metrics.activeSockets.inc();
     log.debug({ socketId: socket.id }, 'socket connected');
@@ -156,6 +162,9 @@ export function createGateway(opts: GatewayOptions): { io: Server; close: () => 
       return;
     }
 
+    // Set before any early return so rate-limit / parse rejections are still correlated with the
+    // intent that triggered them.
+    socket.ctx.inFlightOpId = parsed.message.opId ?? null;
     const type = parsed.message.t;
     metrics.intents.inc({ type });
 
@@ -175,6 +184,7 @@ export function createGateway(opts: GatewayOptions): { io: Server; close: () => 
       const prior = dedupe.get(opId, socket.ctx.playerId);
       if (prior) {
         sendAck(socket, opId, prior.result);
+        socket.ctx.inFlightOpId = null;
         return;
       }
     }
@@ -182,6 +192,7 @@ export function createGateway(opts: GatewayOptions): { io: Server; close: () => 
     try {
       dispatch(socket, type, parsed.message.payload as Record<string, unknown>, opId);
     } finally {
+      socket.ctx.inFlightOpId = null;
       const ms = Number(process.hrtime.bigint() - started) / 1e9;
       metrics.intentLatency.observe({ type }, ms);
     }
@@ -376,7 +387,13 @@ export function createGateway(opts: GatewayOptions): { io: Server; close: () => 
     extra: { fatal?: boolean; opId?: string } = {},
   ) {
     metrics.rejections.inc({ code });
-    socket.emit('message', makeEnvelope('error', { code, message, ...extra }));
+    // Correlate the failure with the intent that caused it, so the client's promise rejects with a
+    // real code rather than timing out. Callers never pass opId explicitly; it comes from context.
+    const opId = extra.opId ?? socket.ctx.inFlightOpId ?? undefined;
+    socket.emit(
+      'message',
+      makeEnvelope('error', { code, message, ...extra, ...(opId ? { opId } : {}) }),
+    );
   }
 
   /**

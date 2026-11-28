@@ -51,6 +51,10 @@ export const ErrorCode = {
   CONFLICT: 'CONFLICT',
   PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
   INTERNAL: 'INTERNAL',
+  /** Client-side only: the socket is not connected, so the intent never reached the server. */
+  DISCONNECTED: 'DISCONNECTED',
+  /** Client-side only: no ack arrived before the intent's timeout. */
+  TIMEOUT: 'TIMEOUT',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

@@ -103,13 +103,45 @@ pnpm test                       # all workspaces (vitest; game-engine runs with 
 pnpm --filter @party/protocol test
 pnpm --filter @party/game-engine test
 pnpm --filter @party/server test
+pnpm --filter @party/web test
 ```
 
 Quality gates used by CI and expected before every commit:
 
 ```bash
 pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build
+# or, with the token check:
+pnpm verify
 ```
+
+### Acceptance suites (start their own servers, then tear them down)
+
+These scripts are self-contained: each rebuilds the web bundle, starts an API server and a `vite
+preview` on dedicated high ports, runs real Chromium via Playwright, and kills the whole process
+tree on exit (including on failure). Nothing needs to be running beforehand.
+
+```bash
+pnpm test:e2e          # 1 host + 20 players, refresh/resume, lock, kick, a11y audit   (~90 s)
+pnpm test:pwa          # manifest, icons, service worker, precache, offline reload    (~60 s)
+pnpm test:lighthouse   # throttled-mobile performance/a11y/best-practices gate         (~120 s)
+pnpm verify:acceptance # build + all three
+```
+
+Artifacts land in `artifacts/` (`lighthouse/play-mobile.report.html`, `pwa/offline-shell.png`,
+`styleguide/*.png`). Lighthouse needs a local Chrome; set `CHROME_PATH` if it is not in the default
+location.
+
+`pnpm test:e2e` and friends are **not** part of `pnpm verify`: they need browsers installed and take
+minutes, so CI runs `verify` on every push and the acceptance suites on demand. Run them before
+declaring a phase done.
+
+### Regenerating PWA icons
+
+```bash
+pnpm icons      # python scripts/make-icons.py — needs Pillow
+```
+
+The icons are committed; this only needs re-running if the brand colour or mark changes.
 
 ## Build
 
@@ -198,6 +230,12 @@ gets a darkened brand plus a dark foreground rather than unreadable white-on-yel
 | A component renders but text is invisible on a tinted background | Use the ink token (`text-brand-ink`, `text-answer-a-ink`) rather than the fill token on a soft tint (DECISIONS D-019). |
 | Hindi text renders in a serif fallback | The Google Fonts stylesheet is blocked or offline; `Noto Sans Devanagari` is in the font stack but must be reachable. |
 | Port in use | Set `PORT` / `SERVER_PORT` / `WEB_PORT` in `.env`. |
+| **Nothing answers on a preview port, but vite printed "Local: http://localhost:PORT"** | The banner prints *before* the listen callback resolves, so a banner is not proof the server is up. Confirm with `Get-NetTCPConnection -LocalPort PORT -State Listen` (Windows) or `ss -ltn`. If it never binds, kill leftover node processes and **use a different port** — Windows can refuse a port in a way that produces no error on stderr. |
+| **`fetch failed` to a server you can see running** | `localhost` resolving to `::1` while the server binds `0.0.0.0`. Use `127.0.0.1` in proxy targets and Node-side probes (DECISIONS D-029). |
+| **A fix appears to have no effect** | You are probably testing a stale build. `vite preview` serves whatever is in `dist/`; every acceptance script rebuilds first for this reason (DECISIONS D-030). Check `apps/web/dist/index.html` for the change before re-debugging. |
+| **E2E suite hangs on startup, then times out** | Orphaned children from a previous crashed run hold the port. Kill stray node processes: `Get-CimInstance Win32_Process -Filter "Name='node.exe'"` then `Stop-Process`. |
+| An intent spins until "took too long" | The error frame lost its `opId`. Every rejection should carry it automatically via the socket context (DECISIONS D-027); check `sendError` in `realtime/gateway.ts`. |
+| Web bundle size jumps | Something started importing from the `@party/protocol` root instead of `@party/protocol/runtime`, pulling Zod (~146 kB) back in. Check with `node scripts/bundle-report.mjs`. |
 
 ## Commit hygiene
 

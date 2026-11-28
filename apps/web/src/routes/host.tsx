@@ -1,7 +1,359 @@
+import { GAME_IDS } from '@party/protocol/runtime';
+import {
+  Badge,
+  Button,
+  Card,
+  ConnectionBanner,
+  EmptyState,
+  HostStage,
+  Input,
+  Leaderboard,
+  Modal,
+  QRCard,
+  ScoreboardPanel,
+  Spinner,
+  cn,
+} from '@party/ui';
+import { QRCodeSVG } from 'qrcode.react';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { PlayerList } from '../components/player-list';
+import { errorKey } from '../net/error-messages';
+import { loadName } from '../net/session';
+import { useResumeOnMount, useSession } from '../net/session-provider';
+import { toAckFailure } from '../net/socket-service';
+import { cumulativeStandings, useGameStore, type Snapshot } from '../state/game-store';
+
+/** Join URL for the QR. Uses the current origin so a venue deployment works unconfigured. */
+export function joinUrl(roomCode: string): string {
+  const origin = typeof window === 'undefined' ? 'https://party.local' : window.location.origin;
+  return `${origin}/play?code=${roomCode}`;
+}
+
 export function HostPage() {
+  const { t } = useTranslation();
+  const session = useSession();
+  // Refresh on the host keeps the host seat (and the facilitator PIN) alive.
+  useResumeOnMount();
+  const snapshot = useGameStore((s) => s.snapshot);
+  const connection = useGameStore((s) => s.connection);
+  const retryInMs = useGameStore((s) => s.retryInMs);
+  const resyncing = useGameStore((s) => s.resyncing);
+
+  const [name, setName] = useState(() => loadName() || 'Host');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+
+  async function handleCreate() {
+    setError(null);
+    setBusy(true);
+    try {
+      await session.createRoom({ name: name.trim() || 'Host' });
+    } catch (err) {
+      setError(errorKey(toAckFailure(err).code));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!snapshot || snapshot.self?.role !== 'host') {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-6">
+        <ConnectionBanner
+          state={
+            connection === 'connected'
+              ? 'connected'
+              : connection === 'offline'
+                ? 'offline'
+                : 'reconnecting'
+          }
+        />
+        <Card title={t('host.createTitle')} description={t('app.tagline')} padding="lg">
+          <div className="flex flex-col gap-4">
+            <Input
+              label={t('host.yourName')}
+              hint={t('host.yourNameHint')}
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+              }}
+              maxLength={40}
+              size="lg"
+              error={error ? t(error) : null}
+            />
+            <Button size="lg" fullWidth loading={busy} onClick={() => void handleCreate()}>
+              {busy ? t('host.creating') : t('host.startButton')}
+            </Button>
+            {connection !== 'connected' ? (
+              <p className="flex items-center gap-2 text-label text-text-muted">
+                <Spinner label={t('common.loading')} />
+                {t('connection.reconnecting')}
+              </p>
+            ) : null}
+          </div>
+        </Card>
+      </main>
+    );
+  }
+
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
-      <h1 className="text-5xl font-black">Host screen</h1>
-    </main>
+    <HostLobby
+      snapshot={snapshot}
+      retryInMs={retryInMs}
+      resyncing={resyncing}
+      connection={connection}
+      onEndRoom={() => {
+        setConfirmEnd(true);
+      }}
+      confirmEnd={confirmEnd}
+      onDismissEnd={() => {
+        setConfirmEnd(false);
+      }}
+    />
+  );
+}
+
+type HostLobbyProps = {
+  snapshot: Snapshot;
+  connection: string;
+  retryInMs: number | null;
+  resyncing: boolean;
+  onEndRoom: () => void;
+  confirmEnd: boolean;
+  onDismissEnd: () => void;
+};
+
+function HostLobby({
+  snapshot,
+  connection,
+  retryInMs,
+  resyncing,
+  onEndRoom,
+  confirmEnd,
+  onDismissEnd,
+}: HostLobbyProps) {
+  const { t } = useTranslation();
+  const session = useSession();
+  const room = snapshot.room;
+  const players = room.players;
+  const standings = useMemo(
+    () => cumulativeStandings(room.gameResultsSummary),
+    [room.gameResultsSummary],
+  );
+
+  return (
+    <HostStage
+      footer={
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <QRCard
+            roomCode={room.code}
+            joinUrl={joinUrl(room.code)}
+            label={t('host.scanToJoin')}
+            qr={
+              <QRCodeSVG value={joinUrl(room.code)} size={104} aria-label={t('host.scanToJoin')} />
+            }
+          />
+          <div className="flex flex-col items-end gap-2">
+            <Badge tone={room.settings.locked ? 'warning' : 'success'}>
+              {room.settings.locked
+                ? t('host.locked')
+                : t('lobby.players', { count: players.length })}
+            </Badge>
+            <p className="text-label text-text-muted">
+              {t('host.pinLabel')}:{' '}
+              <span className="font-mono text-body font-bold text-text">
+                {room.settings.facilitatorPin ?? '••••'}
+              </span>
+            </p>
+          </div>
+        </div>
+      }
+    >
+      <ConnectionBanner
+        state={
+          connection === 'connected'
+            ? 'connected'
+            : connection === 'offline'
+              ? 'offline'
+              : 'reconnecting'
+        }
+        retryInSeconds={retryInMs === null ? undefined : retryInMs / 1000}
+        className="mb-4"
+      />
+      {resyncing ? (
+        <p className="mb-3 flex items-center gap-2 text-label text-text-muted">
+          <Spinner label={t('common.loading')} /> {t('connection.syncing')}
+        </p>
+      ) : null}
+
+      <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-[1.6fr_1fr]">
+        <section className="flex min-h-0 flex-col gap-4">
+          <header>
+            <p className="text-label font-semibold tracking-widest text-text-muted uppercase">
+              {t('host.roomCodeLabel')}
+            </p>
+            <h1 className="font-mono text-display leading-none font-extrabold tracking-[0.12em] text-brand-ink">
+              {room.code}
+            </h1>
+          </header>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              variant={room.settings.locked ? 'outline' : 'secondary'}
+              onClick={() => {
+                void session.intent('room.lock', { locked: !room.settings.locked });
+              }}
+            >
+              {room.settings.locked ? t('host.unlockRoom') : t('host.lockRoom')}
+            </Button>
+            <Button variant="danger" onClick={onEndRoom}>
+              {t('host.endRoom')}
+            </Button>
+          </div>
+
+          <div className="min-h-0 flex-1">
+            <h2 className="mb-2 text-h2 font-bold">
+              {t('host.playersTitle')}{' '}
+              <span className="font-mono text-body text-text-muted">{players.length}</span>
+            </h2>
+            {players.length === 0 ? (
+              <EmptyState title={t('host.noPlayersYet')} description={t('host.noPlayersHint')} />
+            ) : (
+              <div className="max-h-[46vh] overflow-y-auto pr-1">
+                <PlayerList players={players} selfId={snapshot.self?.playerId ?? null} />
+              </div>
+            )}
+          </div>
+        </section>
+
+        <div className="flex min-h-0 flex-col gap-4">
+          <GameQueuePanel queue={room.gameQueue} currentIndex={room.currentGameIndex} />
+          <ScoreboardPanel title={t('host.cumulative')} className="min-h-0 flex-1">
+            <Leaderboard
+              entries={standings.slice(0, 10).map((row) => ({
+                id: row.playerId,
+                name: row.name,
+                score: row.score,
+                rank: row.rank,
+                isSelf: row.playerId === snapshot.self?.playerId,
+              }))}
+              emptyLabel={t('game.noScoresYet')}
+            />
+          </ScoreboardPanel>
+        </div>
+      </div>
+
+      <Modal
+        open={confirmEnd}
+        onOpenChange={(open) => {
+          if (!open) onDismissEnd();
+        }}
+        title={t('host.endRoom')}
+        description={t('host.endRoomConfirm')}
+        footer={
+          <>
+            <Button variant="ghost" onClick={onDismissEnd}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                void session.intent('game.facilitator', { command: { cmd: 'endRoom' } });
+                onDismissEnd();
+              }}
+            >
+              {t('host.endRoom')}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-body text-text-muted">
+          {t('host.endRoomBody', { count: players.length })}
+        </p>
+      </Modal>
+    </HostStage>
+  );
+}
+
+/**
+ * Game queue picker. The host composes a queue; the server keeps `gameQueue` authoritative and
+ * `currentGameIndex` drives which game is live.
+ */
+function GameQueuePanel({ queue, currentIndex }: { queue: string[]; currentIndex: number }) {
+  const { t } = useTranslation();
+  const session = useSession();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Card
+      title={t('host.gameQueue')}
+      padding="md"
+      footer={
+        <div className="flex items-center justify-between gap-2">
+          <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+            {t('host.addGame')}
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => {
+              void session.intent('game.facilitator', { command: { cmd: 'start' } });
+            }}
+            disabled={queue.length === 0}
+          >
+            {t('host.startGame')}
+          </Button>
+        </div>
+      }
+    >
+      {queue.length === 0 ? (
+        <p className="text-body text-text-muted">{t('host.queueEmpty')}</p>
+      ) : (
+        <ol className="flex flex-col gap-1.5">
+          {queue.map((gameId, index) => (
+            <li
+              key={`${gameId}-${String(index)}`}
+              className={cn(
+                'flex items-center justify-between rounded-md border px-3 py-2 text-label',
+                index === currentIndex
+                  ? 'border-brand bg-brand-soft font-semibold text-brand-ink'
+                  : 'border-border',
+              )}
+            >
+              <span>{t(`games.${gameId}`)}</span>
+              {index === currentIndex ? (
+                <Badge tone="brand" size="sm">
+                  {t('status.in_game')}
+                </Badge>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <Modal open={open} onOpenChange={setOpen} title={t('host.addGame')}>
+        <ul className="flex flex-col gap-2">
+          {GAME_IDS.map((gameId) => (
+            <li key={gameId}>
+              <Button
+                variant="secondary"
+                fullWidth
+                onClick={() => {
+                  // Appends to the local view; P4 replaces this with a queue intent once the
+                  // game runner owns the queue.
+                  void session.intent('game.facilitator', {
+                    command: { cmd: 'start', target: gameId },
+                  });
+                  setOpen(false);
+                }}
+              >
+                {t(`games.${gameId}`)}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </Modal>
+    </Card>
   );
 }

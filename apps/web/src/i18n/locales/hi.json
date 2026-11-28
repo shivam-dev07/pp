@@ -28,7 +28,12 @@
     "nameLabel": "आपका नाम",
     "namePlaceholder": "जैसे रिया",
     "button": "शामिल हों",
-    "joining": "शामिल हो रहे हैं…"
+    "joining": "शामिल हो रहे हैं…",
+    "avatarLabel": "अवतार चुनें",
+    "avatarOption": "अवतार {{avatar}}",
+    "facilitatorPin": "फ़ैसिलिटेटर पिन",
+    "facilitatorPinHint": "मेज़बान स्क्रीन पर दिखने वाला 4 अंकों का पिन",
+    "youWillAppearAs": "आप {{name}} के रूप में दिखेंगे"
   },
   "lobby": {
     "title": "आप अंदर हैं!",
@@ -49,13 +54,17 @@
     "wrongPin": "यह फ़ैसिलिटेटर पिन सही नहीं है।",
     "rateLimited": "ज़रा रुककर फिर कोशिश करें।",
     "connectionLost": "कनेक्शन टूट गया। दोबारा जोड़ रहे हैं…",
-    "generic": "कुछ गड़बड़ हुई। कृपया फिर कोशिश करें।"
+    "generic": "कुछ गड़बड़ हुई। कृपया फिर कोशिश करें।",
+    "timeout": "सर्वर ने जवाब देने में बहुत समय लिया। फिर कोशिश करें।",
+    "sessionExpired": "आपकी सीट समाप्त हो गई। कृपया फिर से शामिल हों।",
+    "roomEndedForYou": "यह रूम समाप्त हो गया है।"
   },
   "connection": {
     "connected": "जुड़े हुए",
     "reconnecting": "दोबारा जोड़ रहे हैं…",
     "offline": "आप ऑफ़लाइन हैं",
-    "degraded": "धीमा कनेक्शन"
+    "degraded": "धीमा कनेक्शन",
+    "syncing": "सिंक हो रहा है…"
   },
   "game": {
     "questionOf": "प्रश्न {{current}} / {{total}}",
@@ -68,7 +77,8 @@
     "rank": "रैंक",
     "leaderboard": "लीडरबोर्ड",
     "finalResults": "अंतिम परिणाम",
-    "playAgain": "फिर खेलें"
+    "playAgain": "फिर खेलें",
+    "noScoresYet": "अभी कोई स्कोर नहीं"
   },
   "styleguide": {
     "title": "डिज़ाइन सिस्टम",
@@ -88,5 +98,61 @@
     "light": "उजला",
     "dark": "गहरा",
     "tenant": "टेनेंट थीम"
+  },
+  "status": {
+    "lobby": "लॉबी",
+    "in_game": "खेल चल रहा है",
+    "between_games": "नतीजे",
+    "ended": "समाप्त"
+  },
+  "play": {
+    "leaveRoom": "रूम छोड़ें",
+    "colleaguesPlayHere": "इसी स्क्रीन पर रहें — अगला राउंड यहाँ दिखेगा।",
+    "kickedHint": "मेज़बान अनुमति दे तो आप स्क्रीन फिर स्कैन करके दोबारा जुड़ सकते हैं।"
+  },
+  "host": {
+    "createTitle": "पार्टी शुरू करें",
+    "yourName": "आपका नाम",
+    "yourNameHint": "खिलाड़ियों को मेज़बान के रूप में दिखेगा",
+    "startButton": "रूम बनाएँ",
+    "creating": "बन रहा है…",
+    "roomCodeLabel": "रूम कोड",
+    "scanToJoin": "जुड़ने के लिए स्कैन करें",
+    "playersTitle": "खिलाड़ी",
+    "noPlayersYet": "अभी कोई नहीं जुड़ा",
+    "noPlayersHint": "कोड साझा करें या QR स्कैन करने दें।",
+    "lockRoom": "रूम लॉक करें",
+    "unlockRoom": "रूम अनलॉक करें",
+    "locked": "लॉक है",
+    "startGame": "खेल शुरू करें",
+    "gameQueue": "खेल कतार",
+    "addGame": "खेल जोड़ें",
+    "clearQueue": "साफ़ करें",
+    "pinLabel": "फ़ैसिलिटेटर पिन",
+    "pinHint": "सिर्फ़ मेज़बान को दिखता है। इससे दूसरे फ़ोन पर फ़ैसिलिटेटर बन सकते हैं।",
+    "endRoom": "रूम समाप्त करें",
+    "betweenGames": "राउंड पूरा",
+    "nextGame": "अगला खेल",
+    "podium": "अंतिम पोडियम",
+    "cumulative": "कुल लीडरबोर्ड",
+    "kick": "हटाएँ",
+    "ban": "प्रतिबंध",
+    "muted": "म्यूट",
+    "endRoomConfirm": "यह रूम समाप्त करें?",
+    "endRoomBody": "सभी {{count}} खिलाड़ी डिस्कनेक्ट हो जाएँगे और रूम में दोबारा नहीं जुड़ा जा सकेगा।",
+    "queueEmpty": "अभी कोई खेल कतार में नहीं — शुरू करने के लिए एक जोड़ें।",
+    "removeGame": "हटाएँ",
+    "joinUrlCopied": "जॉइन लिंक कॉपी हो गया",
+    "facilitator": "फ़ैसिलिटेटर",
+    "offline": "ऑफ़लाइन",
+    "kickName": "{{name}} को रूम से हटाएँ",
+    "banName": "{{name}} पर रूम से प्रतिबंध लगाएँ"
+  },
+  "games": {
+    "trivia": "ट्रिविया ब्लिट्ज़",
+    "bluff": "ब्लफ़",
+    "survey": "सर्वे शोडाउन",
+    "draw": "ड्रॉ एंड गेस",
+    "colleague": "कलीग को पहचानो"
   }
 }
