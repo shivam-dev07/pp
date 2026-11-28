@@ -89,9 +89,21 @@ export const facilitatorCommandSchema = z.object({
     'hideLeaderboard',
     'endGame',
     'endRoom',
+    /**
+     * A game-specific facilitator action, e.g. Bluff's moderation queue (approve/replace/remove) or
+     * Survey Showdown's "accept as X". Generic on purpose: the wire stays stable across games and the
+     * module decides what the action means, so adding a game never changes this schema.
+     */
+    'override',
   ]),
   amount: z.number().int().min(-60_000).max(60_000).optional(),
   target: z.string().max(64).optional(),
+  /**
+   * `override` payload. `action` is a short module-defined verb; `target`/`text` are its arguments.
+   * Bounded here so a hostile client cannot send an unbounded string into a module.
+   */
+  action: z.string().min(1).max(32).optional(),
+  text: z.string().max(240).optional(),
 });
 export type FacilitatorCommand = z.infer<typeof facilitatorCommandSchema>;
 

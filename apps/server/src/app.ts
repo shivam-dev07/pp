@@ -247,20 +247,19 @@ export async function buildApp(opts: BuildAppOptions) {
       if (seats.length === 0) {
         return reply.code(409).send({ ok: false, code: 'NO_PLAYERS' });
       }
-      // A bad game config is the caller's mistake, not a server fault: validate it here so the
-      // response is a 400 with the failing field, never a 500 from a thrown ZodError.
-      let started;
-      try {
-        started = session.runner.start(
-          request.body.gameId as GameId,
-          (request.body.config as Record<string, unknown> | undefined) ?? {},
-          seats,
-        );
-      } catch (error) {
-        request.log.info({ err: error }, 'invalid game config');
-        return reply.code(400).send({ ok: false, code: 'INVALID_GAME_CONFIG' });
+      // A bad game config is the caller's mistake, not a server fault: the runner reports it as
+      // `INVALID_GAME_CONFIG` and the response is a 400, never a 500 from a thrown ZodError.
+      const started = session.runner.start(
+        request.body.gameId as GameId,
+        (request.body.config as Record<string, unknown> | undefined) ?? {},
+        seats,
+      );
+      if (!started.ok) {
+        // A bad config is the host's own input, so it is a 400 with the code the runner reported;
+        // anything else (game already running) is a conflict.
+        const status = started.code === 'INVALID_GAME_CONFIG' ? 400 : 409;
+        return reply.code(status).send({ ok: false, code: started.code });
       }
-      if (!started.ok) return reply.code(409).send({ ok: false, code: started.code });
       room.status = 'in_game';
       room.phase = 'intro';
       gateway.broadcast(room);
@@ -362,7 +361,7 @@ export async function buildApp(opts: BuildAppOptions) {
       if (!seat || !isElevated(seat.member)) return;
       const session = sessions.get(seat.room.code);
       if (!session?.runner.current) return;
-      const translated = toFacilitatorCmd(command);
+      const translated = toFacilitatorCmd(command, session.runner.current.gameId);
       if (!translated.ok) {
         if (socket.ctx.inFlightOpId) {
           socket.emit(

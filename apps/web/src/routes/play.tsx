@@ -17,7 +17,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 
-import { TriviaController } from '../components/trivia-controller';
+import { GameController } from '../components/game-stage';
 import { errorKey } from '../net/error-messages';
 import { loadName, saveName } from '../net/session';
 import { useResumeOnMount, useSession } from '../net/session-provider';
@@ -203,7 +203,7 @@ export function PlayPage() {
             </section>
           ) : null}
 
-          {game ? <TriviaController /> : null}
+          {game ? <GameController gameId={game.gameId} /> : null}
 
           <PlayerCountChip count={players.length} />
         </div>

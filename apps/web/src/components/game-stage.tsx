@@ -1,0 +1,46 @@
+import { BluffController } from './bluff-controller';
+import { BluffHost } from './bluff-host';
+import { TriviaController } from './trivia-controller';
+import { TriviaHost } from './trivia-host';
+
+/**
+ * Routes a running game to the component that renders it (P5).
+ *
+ * One dispatch point for both surfaces means adding a game is a single edit here rather than a
+ * search for every place that assumed Trivia. A game with no implementation yet renders an explicit
+ * "not available" message instead of an empty stage, so a misconfiguration is visible rather than
+ * silent.
+ */
+
+type GameId = string;
+
+export function GameStage({ gameId }: { gameId: GameId }) {
+  switch (gameId) {
+    case 'trivia':
+      return <TriviaHost />;
+    case 'bluff':
+      return <BluffHost />;
+    default:
+      return <UnsupportedGame gameId={gameId} />;
+  }
+}
+
+export function GameController({ gameId }: { gameId: GameId }) {
+  switch (gameId) {
+    case 'trivia':
+      return <TriviaController />;
+    case 'bluff':
+      return <BluffController />;
+    default:
+      return <UnsupportedGame gameId={gameId} />;
+  }
+}
+
+function UnsupportedGame({ gameId }: { gameId: GameId }) {
+  return (
+    <div role="status" className="rounded-lg border border-border bg-surface p-6 text-center">
+      <p className="text-body font-semibold">“{gameId}” is not available in this build.</p>
+      <p className="text-label text-text-muted">Try again once the host reopens the lobby.</p>
+    </div>
+  );
+}

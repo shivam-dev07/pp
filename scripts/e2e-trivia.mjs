@@ -206,18 +206,9 @@ try {
     const socket = await connect(serverUrl);
     const state = track(socket);
     const joinAck = await send(socket, 'room.join', { code, name: `Player ${String(i + 1)}` });
-    if (i === 0)
-      console.log('DEBUG ack', JSON.stringify(joinAck).slice(0, 240), 'sentCode', String(code));
     playerSockets.push(socket);
     playerStates.push(state);
   }
-  await sleep(2000);
-  console.log(
-    'DEBUG roster:',
-    hostState.snapshot?.room.players.length,
-    'snapshot?',
-    Boolean(hostState.snapshot),
-  );
   await waitFor(
     () => hostState.snapshot?.room.players.length === PLAYERS + 1,
     'the full roster on the host',

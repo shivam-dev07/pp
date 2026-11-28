@@ -3,7 +3,7 @@
 > Maintained by the build harness. Status values: `todo / doing / done / blocked`.
 > **Next action** is always at the top of the phase table's first `doing` row.
 
-Last updated: 2026-11-29 (P4 complete)
+Last updated: 2026-11-29 (P5 complete: Bluff engine, server adapter, UI, 12-player E2E)
 
 ## Phase overview
 
@@ -14,7 +14,7 @@ Last updated: 2026-11-29 (P4 complete)
 | P2 | Design system and UI foundation | **done** |
 | P3 | Host and controller shells | **done** |
 | P4 | Game 1: Trivia Blitz | **done** |
-| P5 | Game 2: Bluff | todo |
+| P5 | Game 2: Bluff | **done** |
 | P6 | Game 3: Survey Showdown | todo |
 | P7 | Game 4: Draw & Guess | todo |
 | P8 | Game 5: Guess the Colleague | todo |
@@ -25,7 +25,68 @@ Last updated: 2026-11-29 (P4 complete)
 | P13 | Deployment and delivery | todo |
 | P14 | Karaoke (gated — awaiting client license confirmation) | blocked |
 
-**Next action:** start P5 — Bluff (simultaneous secret submissions, a reveal sequence, and scoring off the shared `GameRunner` from P4).
+**Next action:** P6 — Survey Showdown: engine module, server adapter, UI, and a multi-player E2E.
+
+## P5 — Game 2: Bluff — done
+
+- [x] `bluff` module test-first: text normalization (trim, case-fold, Unicode, diacritics) and near-duplicate detection (edit distance + token overlap) — `src/bluff/text.ts`, 36 tests
+- [x] Abuse filter (EN + Hinglish, leetspeak, padding, spaced-out evasion, whole-word matching) with `off`/`mask`/`block` modes — `src/bluff/moderation.ts`, 65 tests incl. false-positive and expansion-DoS guards
+- [x] Seed pack: 20 prompts with truths and placeholders in `scripts/seeds/bluff.json`, validated by 14 content tests
+- [x] `bluff` module: phases `prompt → writing → voting → reveal → scores → finished`, scoring (1000 truth / 500 per fool), auto-fill, ties, pause/resume, review queue — `src/bluff/module.ts`, 47 tests + 49 defensive/regression tests
+- [x] **Anonymity proof**: authorship absent from every view in every pre-reveal phase — 11 tests
+- [x] Server adapter (`apps/server/src/games/adapters/bluff.ts`) reusing `GameRunner` (no new runner), registered in `session.ts` — 13 tests
+- [x] UIs: writing screen with live char counter and safe-submission feedback; voting list; host reveal animation — `bluff-controller.tsx`, `bluff-host.tsx`
+- [x] Moderation queue UI on the facilitator remote (approve / replace / remove)
+- [x] Generic `override` facilitator command on the wire (`facilitatorCommandSchema` + `toFacilitatorCmd` allow-list per game)
+- [x] Single game dispatch point for both surfaces — `apps/web/src/components/game-stage.tsx`
+- [x] E2E with 12 players incl. one offensive submission and one real-answer submission — `scripts/e2e-bluff.mjs`, **32/32**
+
+### Bugs found and fixed by this phase's checks
+
+Each of these was caught by an acceptance check rather than by review, which is why they are recorded:
+
+1. **Room wedged on the prompt beat.** The round was built only when writing opened, so `skip` during
+   the announcement called `openVoting` with no round and returned `NO_ROUND` — the game could never
+   continue. Now the round is built when the beat opens, and `openWriting` is the single way into
+   writing (`start`, `skip`, and the beat timeout all use it).
+2. **`skip` from `prompt` skipped writing entirely**, jumping to voting and auto-filling every answer.
+   Now it opens writing; a second `skip` closes writing.
+3. **Moderator decisions were lost when voting opened.** `openVoting` rebuilt the submission list and
+   reset `review` to `pending`, silently undoing approve/remove/replace. Review state, text and
+   moderation outcome now carry through the rebuild.
+4. **`runner.start` did not honour its `Result` type** — a Zod error escaped instead of returning
+   `ok: false`, so a caller checking `ok` could still crash. It now catches and returns
+   `INVALID_GAME_CONFIG`, and `app.ts` maps that to a 400 (D-036).
+
+### Evidence
+
+| Check | Command | Result |
+|---|---|---|
+| Types | `pnpm typecheck` | clean |
+| Lint + format | `pnpm lint`, `pnpm format:check` | clean |
+| Unit/integration | `pnpm test` | 330 engine, 104 server, web suites pass |
+| Coverage gate | `pnpm test` (engine) | 99.78% stmts / **95.05% branches** / 100% funcs |
+| Build | `pnpm build` | 5/5 packages |
+| Bluff acceptance | `pnpm test:bluff` | **32/32 checks** |
+| Trivia acceptance (regression) | `pnpm test:trivia` | 18/18 checks |
+| Lobby acceptance | `pnpm test:e2e` | 12/12 checks |
+
+> Not verified: the moderation queue and reveal animation were exercised through the engine and the
+> wire, not by a browser-driven test. There is no component-test harness for the web app yet; P6
+> should add one before the UI surface grows further.
+
+- [ ] `pnpm verify` + docs (PROGRESS/DECISIONS/RUNBOOK) + commit
+
+### Acceptance evidence (P5, so far)
+
+| Check | Result |
+|---|---|
+| `packages/game-engine` tsc | clean |
+| `packages/game-engine` vitest | **272 passed** (11 files) |
+| `apps/server` tsc | clean |
+| `apps/server` vitest | **104 passed** (8 files) |
+| Anonymity snapshot tests | 11/11 — names, ids and `author*` fields absent pre-reveal; present at reveal |
+
 
 ## P0 — Monorepo scaffold and tooling — done
 

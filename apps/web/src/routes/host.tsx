@@ -18,13 +18,19 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { GameStage } from '../components/game-stage';
 import { PlayerList } from '../components/player-list';
-import { TriviaHost } from '../components/trivia-host';
 import { errorKey } from '../net/error-messages';
 import { loadName } from '../net/session';
 import { useResumeOnMount, useSession } from '../net/session-provider';
 import { toAckFailure } from '../net/socket-service';
 import { cumulativeStandings, useGameStore, type Snapshot } from '../state/game-store';
+
+/**
+ * Games with a server module behind them. P6–P8 grow this set as each module lands; keeping it here
+ * means a game cannot be offered in the picker before it can actually be played.
+ */
+const PLAYABLE: ReadonlySet<string> = new Set(['trivia', 'bluff']);
 
 /** Join URL for the QR. Uses the current origin so a venue deployment works unconfigured. */
 export function joinUrl(roomCode: string): string {
@@ -160,7 +166,7 @@ function HostLobby({
                 : 'reconnecting'
           }
         />
-        <TriviaHost />
+        <GameStage gameId={game.gameId} />
       </HostStage>
     );
   }
@@ -368,11 +374,11 @@ function GameQueuePanel({ queue, currentIndex }: { queue: string[]; currentIndex
               <Button
                 variant="secondary"
                 fullWidth
-                disabled={gameId !== 'trivia'}
+                disabled={!PLAYABLE.has(gameId)}
                 onClick={() => {
-                  // Only trivia is playable so far (P5–P8 add the rest), so the other buttons are
-                  // disabled rather than starting a game that has no module behind it.
-                  if (gameId !== 'trivia') return;
+                  // Only games with a module behind them are startable; P6–P8 add the rest as their
+                  // modules land, and this set is the single place that gate lives.
+                  if (!PLAYABLE.has(gameId)) return;
                   setGameError(null);
                   setOpen(false);
                   void session.startGame(gameId).then((result) => {

@@ -1,0 +1,146 @@
+[
+  {
+    "id": "bluff-001",
+    "prompt": "The world's most common workplace pet is the ___.",
+    "truth": "The office plant",
+    "placeholders": ["A goldfish named Kevin", "The printer", "A very tired fern"],
+    "category": "work"
+  },
+  {
+    "id": "bluff-002",
+    "prompt": "The longest recorded meeting in corporate history lasted ___ hours.",
+    "truth": "72",
+    "placeholders": ["11", "36", "9"],
+    "category": "work"
+  },
+  {
+    "id": "bluff-003",
+    "prompt": "The average office worker drinks ___ cups of coffee a week.",
+    "truth": "13",
+    "placeholders": ["4", "22", "7"],
+    "category": "work"
+  },
+  {
+    "id": "bluff-004",
+    "prompt": "The most-ordered dish in Indian office canteens is ___.",
+    "truth": "Veg biryani",
+    "placeholders": ["Poha", "Masala dosa", "Rajma chawal"],
+    "category": "india"
+  },
+  {
+    "id": "bluff-005",
+    "prompt": "The Indian city with the longest average commute is ___.",
+    "truth": "Bengaluru",
+    "placeholders": ["Mumbai", "Pune", "Delhi"],
+    "category": "india"
+  },
+  {
+    "id": "bluff-006",
+    "prompt": "The busiest railway station in India by passenger volume is ___.",
+    "truth": "Howrah Junction",
+    "placeholders": ["New Delhi", "Chhatrapati Shivaji Terminus", "Chennai Central"],
+    "category": "india"
+  },
+  {
+    "id": "bluff-007",
+    "prompt": "India's national bird is the ___.",
+    "truth": "Indian peafowl",
+    "placeholders": ["Sparrow", "Kingfisher", "Parakeet"],
+    "category": "india"
+  },
+  {
+    "id": "bluff-008",
+    "prompt": "The Indian festival with the most public holidays attached is ___.",
+    "truth": "Diwali",
+    "placeholders": ["Holi", "Dussehra", "Ganesh Chaturthi"],
+    "category": "india"
+  },
+  {
+    "id": "bluff-009",
+    "prompt": "The most widely spoken mother tongue in India is ___.",
+    "truth": "Hindi",
+    "placeholders": ["Bengali", "Marathi", "Telugu"],
+    "category": "india"
+  },
+  {
+    "id": "bluff-010",
+    "prompt": "The first Indian city to get a metro rail system was ___.",
+    "truth": "Kolkata",
+    "placeholders": ["Delhi", "Mumbai", "Chennai"],
+    "category": "india"
+  },
+  {
+    "id": "bluff-011",
+    "prompt": "The highest-grossing film genre worldwide in 2024 was ___.",
+    "truth": "Animation",
+    "placeholders": ["Superhero", "Horror", "Romance"],
+    "category": "general"
+  },
+  {
+    "id": "bluff-012",
+    "prompt": "The most common password leaked in data breaches is ___.",
+    "truth": "123456",
+    "placeholders": ["password", "qwerty", "iloveyou"],
+    "category": "general"
+  },
+  {
+    "id": "bluff-013",
+    "prompt": "The animal that sleeps the most hours a day is the ___.",
+    "truth": "Koala",
+    "placeholders": ["Sloth", "Cat", "Bat"],
+    "category": "general"
+  },
+  {
+    "id": "bluff-014",
+    "prompt": "The most-used emoji worldwide is ___.",
+    "truth": "Face with tears of joy",
+    "placeholders": ["Red heart", "Thumbs up", "Loudly crying face"],
+    "category": "general"
+  },
+  {
+    "id": "bluff-015",
+    "prompt": "The hottest planet in the solar system is ___.",
+    "truth": "Venus",
+    "placeholders": ["Mercury", "Mars", "Jupiter"],
+    "category": "general"
+  },
+  {
+    "id": "bluff-016",
+    "prompt": "The most common cause of workplace annoyance is the ___.",
+    "truth": "Reply-all email",
+    "placeholders": ["Printer jam", "Bad coffee", "Cold office"],
+    "category": "work"
+  },
+  {
+    "id": "bluff-017",
+    "prompt": "The busiest day for job applications is ___.",
+    "truth": "Monday",
+    "placeholders": ["The last Friday of the month", "New Year's Day", "Never"],
+    "category": "work"
+  },
+  {
+    "id": "bluff-018",
+    "prompt": "The most commonly forgotten item in hotel rooms is the ___.",
+    "truth": "Phone charger",
+    "placeholders": ["Toothbrush", "Passport", "Sunglasses"],
+    "category": "general"
+  },
+  {
+    "id": "bluff-019",
+    "prompt": "The most popular day of the week for remote work is ___.",
+    "truth": "Friday",
+    "placeholders": [
+      "The day after the sprint review",
+      "Whenever the boss is travelling",
+      "Every day"
+    ],
+    "category": "work"
+  },
+  {
+    "id": "bluff-020",
+    "prompt": "The average number of unread emails in a corporate inbox is ___.",
+    "truth": "200",
+    "placeholders": ["17", "48", "1000"],
+    "category": "work"
+  }
+]

@@ -97,6 +97,37 @@ Operator notes:
   If a venue reports "everyone's answers are being refused", check the question timer against how
   long the room actually takes to answer — not the players' permissions.
 
+### Running a Bluff game (P5)
+
+Bluff has a host-controlled beat structure: `prompt → writing → voting → reveal → scores`.
+
+1. The host starts Bluff from the game picker like any other game. Prompts come from
+   `scripts/seeds/bluff.json` on the server — the host never types them.
+2. **Writing.** Players write a lie for the prompt. Submitting the real answer is refused
+   (`TOO_CLOSE`), as is anything over 60 characters (`TOO_LONG`). An offensive answer in the default
+   `mask` mode is accepted with the bad word starred out; in `block` mode it is refused. Set the mode
+   per game with `moderation: 'off' | 'mask' | 'block'` in the start config.
+3. **Voting.** Everyone sees the answers with no author names and picks one. Voting for your own
+   answer is refused (`OWN_ANSWER`).
+4. **Reveal.** The host steps through answers with **Next round**-style advance
+   (`{ cmd: 'override', action: 'revealNext' }`) or lets the reveal sequence run; scoring is 1000 for
+   spotting the truth and 500 per person your lie fooled.
+5. **Scores**, then the next round or `finished`.
+
+Operator notes:
+
+- Every control the host needs is on the host screen; the wire command behind them is
+  `{ cmd: 'override', action: ... }`, validated against a per-game allow-list
+  (`revealNext`, `approve`, `remove`, `replace`, `nextRound`). An action from another game is refused
+  with `INVALID_PAYLOAD: That action is not available in this game.`
+- **Review before reveal** (`reviewBeforeReveal: true`) queues every submission for approve / replace
+  / remove before voting opens. Approved and removed answers stay approved and removed when voting
+  opens (D-048).
+- If voting opens with nobody having submitted, the server auto-fills the round from the prompt's
+  placeholders so the game can still be played rather than stalling.
+- A host who skips the announcement goes to **writing**, not to voting — skipping the beat never
+  discards the round's writing time (D-047).
+
 ### Live smoke test
 
 Proves the built server behaves end-to-end (create → join → refresh → kick → lock):
@@ -148,13 +179,14 @@ pnpm test:e2e          # 1 host + 20 players, refresh/resume, lock, kick, a11y a
 pnpm test:pwa          # manifest, icons, service worker, precache, offline reload    (~60 s)
 pnpm test:lighthouse   # throttled-mobile performance/a11y/best-practices gate         (~120 s)
 pnpm test:trivia       # 1 host + 30 players, 5 questions, scores recomputed independently  (~30 s)
+pnpm test:bluff        # 1 host + 12 players, 2 rounds, anonymity + moderation + scores  (~25 s)
 pnpm test:load         # 500 bots in one room, p95 < 50 ms, zero dropped answers       (~2 min)
-pnpm verify:acceptance # build + all three browser suites
+pnpm verify:acceptance # build + every suite above
 ```
 
-`pnpm test:trivia` and `pnpm test:load` drive real Socket.IO clients instead of a browser, so they
-need no Chrome. Both start their own server on a dedicated port (4341 / 4351) and tear it down. Set
-`E2E_QUIET=1` to silence the child-process logs.
+`pnpm test:trivia`, `pnpm test:bluff` and `pnpm test:load` drive real Socket.IO clients instead of a
+browser, so they need no Chrome. Each starts its own server on a dedicated port (trivia 4341, bluff
+4342, load 4351) and tears it down. Set `E2E_QUIET=1` to silence the child-process logs.
 
 The load run is deliberately noisy about what it measures: the pass criterion is the **server's own**
 `party_intent_duration_seconds` p95, read from `/metrics`. The client-side round-trip and the test

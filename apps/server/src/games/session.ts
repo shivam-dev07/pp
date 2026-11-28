@@ -1,5 +1,6 @@
 import type { GameId } from '@party/protocol';
 
+import { createBluffAdapter } from './adapters/bluff.js';
 import { createTriviaAdapter } from './adapters/trivia.js';
 import { GameRunner } from './runner.js';
 import type { Seat } from './types.js';
@@ -41,7 +42,7 @@ export class GameSession {
     this.tickMs = opts.tickMs ?? TICK_MS;
     this.runner = new GameRunner({
       ...(opts.now ? { now: opts.now } : {}),
-      adapters: [createTriviaAdapter()],
+      adapters: [createTriviaAdapter(), createBluffAdapter()],
       onComplete: () => {
         // The room snapshot carries the summary; a broadcast is all the client needs.
         this.onChange();

@@ -21,14 +21,28 @@ export type WireFacilitatorCommand = {
     | 'showLeaderboard'
     | 'hideLeaderboard'
     | 'endGame'
-    | 'endRoom';
+    | 'endRoom'
+    | 'override';
   amount?: number;
   target?: string;
+  action?: string;
+  text?: string;
+};
+
+/**
+ * Actions a game-specific `override` may carry, per game.
+ *
+ * An allow-list rather than a pass-through: the `override` payload reaches module code, so an
+ * unknown verb must be rejected here rather than being forwarded and silently doing nothing (or,
+ * worse, being interpreted differently by a future module).
+ */
+const OVERRIDE_ACTIONS: Readonly<Record<string, readonly string[]>> = {
+  bluff: ['revealNext', 'approve', 'remove', 'replace', 'nextRound'],
 };
 
 export type Translation = { ok: true; cmd: FacilitatorCmd } | { ok: false; message: string };
 
-export function toFacilitatorCmd(wire: unknown): Translation {
+export function toFacilitatorCmd(wire: unknown, gameId?: string): Translation {
   if (typeof wire !== 'object' || wire === null) {
     return { ok: false, message: 'Malformed facilitator command.' };
   }
@@ -49,6 +63,29 @@ export function toFacilitatorCmd(wire: unknown): Translation {
       // should extend the timer, not get an error mid-game.
       const amountMs = typeof amount === 'number' && Number.isFinite(amount) ? amount : 30_000;
       return { ok: true, cmd: { type: 'extendTimer', amountMs } };
+    }
+    case 'override': {
+      const action = typeof raw.action === 'string' ? raw.action : '';
+      if (action.length === 0) return { ok: false, message: 'override needs an action.' };
+      // No game id means no allow-list to check against; reject rather than guess.
+      if (gameId === undefined) {
+        return { ok: false, message: 'Game-specific commands need a game.' };
+      }
+      const allowed = OVERRIDE_ACTIONS[gameId] ?? [];
+      if (!allowed.includes(action)) {
+        return { ok: false, message: 'That action is not available in this game.' };
+      }
+      return {
+        ok: true,
+        cmd: {
+          type: 'override',
+          data: {
+            type: action,
+            optionId: typeof raw.target === 'string' ? raw.target : '',
+            text: typeof raw.text === 'string' ? raw.text : '',
+          },
+        },
+      };
     }
     case 'endRoom':
       // Ending the room is a lobby concern, not a game command; the caller handles it.

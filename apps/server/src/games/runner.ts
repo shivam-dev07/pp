@@ -85,7 +85,20 @@ export class GameRunner {
     const now = this.now();
     // The seed is injectable so a replayed or test game is byte-identical.
     const rng = createRng(opts.seed ?? Math.floor(Math.random() * 2 ** 31));
-    const { module, state } = adapter.create(config, seats, rng, now);
+    // The adapter validates the host's config, so a bad value throws (a ZodError). Catching it here
+    // keeps the runner's declared `Result` honest: a caller that checks `ok` must never also need a
+    // try/catch, and `this.run` is left untouched so a failed start cannot half-open a game.
+    let created: { module: ErasedModule; state: unknown };
+    try {
+      created = adapter.create(config, seats, rng, now);
+    } catch (error) {
+      return {
+        ok: false,
+        code: 'INVALID_GAME_CONFIG',
+        message: error instanceof Error ? error.message : 'Invalid game configuration.',
+      };
+    }
+    const { module, state } = created;
     this.run = { gameId, module, state, startedAt: now, lastTickAt: now };
     // A new game must be able to complete; `completedAt` belongs to the previous one.
     this.completedAt = null;
