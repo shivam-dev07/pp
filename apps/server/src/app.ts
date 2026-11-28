@@ -4,14 +4,19 @@ import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
+import { ErrorCode, GAME_IDS, makeEnvelope, type GameId } from '@party/protocol';
 import Fastify from 'fastify';
 import { Redis } from 'ioredis';
 
 import type { Env } from './config/env.js';
 import { createLogger, type Logger } from './config/logger.js';
+import { toFacilitatorCmd } from './games/facilitator.js';
+import { GameSession } from './games/session.js';
+import type { Seat } from './games/types.js';
 import { createMetrics, type Metrics } from './lib/metrics.js';
-import { createGateway } from './realtime/gateway.js';
-import { RoomManager } from './rooms/room-manager.js';
+import { createGateway, type GameSocket } from './realtime/gateway.js';
+import { isElevated } from './realtime/views.js';
+import { RoomManager, type Room, type RoomMember } from './rooms/room-manager.js';
 import { SnapshotService } from './rooms/snapshot-service.js';
 import {
   MemorySnapshotStore,
@@ -184,6 +189,109 @@ export async function buildApp(opts: BuildAppOptions) {
     };
   });
 
+  // One game session per room, created on demand and disposed when the room expires (P4).
+  const sessions = new Map<string, GameSession>();
+
+  /**
+   * Rooms with a game broadcast pending, so a burst of answers costs one fan-out instead of one per
+   * answer. `setImmediate` coalesces everything that arrives in the same event-loop turn, which is
+   * exactly the shape of a 500-player answer burst, while still keeping latency at ~0 ms for a
+   * single answer.
+   */
+  const pendingGameBroadcasts = new Set<Room>();
+
+  function scheduleGameBroadcast(room: Room): void {
+    if (pendingGameBroadcasts.has(room)) return;
+    pendingGameBroadcasts.add(room);
+    setImmediate(() => {
+      pendingGameBroadcasts.delete(room);
+      try {
+        gateway.broadcastGame(room);
+      } catch (error) {
+        log.warn({ err: error, roomCode: room.code }, 'game broadcast failed');
+      }
+    });
+  }
+
+  /**
+   * Starts a game (P4). The host drives this from the host screen; it is an HTTP call rather than a
+   * socket intent because starting a game is a one-off, authenticated action, not a high-frequency
+   * gameplay message, and an HTTP status is easier for the host UI to reason about.
+   */
+  app.post<{ Params: { code: string }; Body: { gameId?: string; config?: unknown } }>(
+    '/api/rooms/:code/games',
+    {
+      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+      schema: {
+        body: {
+          type: 'object',
+          required: ['gameId'],
+          properties: {
+            gameId: { type: 'string', enum: [...GAME_IDS] },
+            config: { type: 'object' },
+          },
+        },
+      },
+    },
+    (request, reply) => {
+      const room = manager.get(request.params.code);
+      if (!room) return reply.code(404).send({ ok: false, code: 'ROOM_NOT_FOUND' });
+      // Only the host seat may start a game. The token is required because room codes are public.
+      const member = requireSeatedMember(request, room);
+      if (!member.ok) return reply.code(member.status).send({ ok: false, code: member.code });
+      if (member.member.seat !== 0) {
+        return reply.code(403).send({ ok: false, code: 'NOT_ALLOWED' });
+      }
+      const session = sessionFor(room);
+      const seats = seatsOf(room);
+      if (seats.length === 0) {
+        return reply.code(409).send({ ok: false, code: 'NO_PLAYERS' });
+      }
+      // A bad game config is the caller's mistake, not a server fault: validate it here so the
+      // response is a 400 with the failing field, never a 500 from a thrown ZodError.
+      let started;
+      try {
+        started = session.runner.start(
+          request.body.gameId as GameId,
+          (request.body.config as Record<string, unknown> | undefined) ?? {},
+          seats,
+        );
+      } catch (error) {
+        request.log.info({ err: error }, 'invalid game config');
+        return reply.code(400).send({ ok: false, code: 'INVALID_GAME_CONFIG' });
+      }
+      if (!started.ok) return reply.code(409).send({ ok: false, code: started.code });
+      room.status = 'in_game';
+      room.phase = 'intro';
+      gateway.broadcast(room);
+      return { ok: true, gameId: started.value.gameId };
+    },
+  );
+
+  /**
+   * Resolves the seat behind an HTTP request from its session token.
+   *
+   * The token travels in the body or a header, never in the URL, so it does not end up in access logs
+   * or Referer headers.
+   */
+  function requireSeatedMember(
+    request: { headers: Record<string, string | string[] | undefined>; body: unknown },
+    room: Room,
+  ): { ok: true; member: RoomMember } | { ok: false; status: number; code: string } {
+    const header = request.headers['x-session-token'];
+    const token = Array.isArray(header) ? header[0] : header;
+    if (!token) return { ok: false, status: 401, code: 'SESSION_INVALID' };
+    const verified = manager.verifyToken(token);
+    if (!verified.ok) return { ok: false, status: 401, code: 'SESSION_INVALID' };
+    // The token must belong to *this* room, otherwise a token from another room would be honoured.
+    if (verified.claims.r !== room.code) {
+      return { ok: false, status: 403, code: 'NOT_ALLOWED' };
+    }
+    const member = room.members.get(verified.claims.p);
+    if (!member) return { ok: false, status: 401, code: 'SESSION_EXPIRED' };
+    return { ok: true, member };
+  }
+
   // Socket.IO shares the Fastify HTTP server.
   const gateway = createGateway({
     httpServer: app.server,
@@ -196,7 +304,122 @@ export async function buildApp(opts: BuildAppOptions) {
       RATE_LIMIT_JOINS_PER_MINUTE: ctx.env.RATE_LIMIT_JOINS_PER_MINUTE,
       MAX_MESSAGE_BYTES: ctx.env.MAX_MESSAGE_BYTES,
     },
+    // Every snapshot and game frame is projected per observer, so a player never receives the host
+    // view and the host never receives a player's option list.
+    gameViewFor: (room, member) => sessionFor(room).runner.viewFor(member.id, isElevated(member)),
+    onGameIntent: (socket, gameId, intent) => {
+      const seat = seatFor(socket);
+      if (!seat) return;
+      const session = sessions.get(seat.room.code);
+      if (!session?.runner.current) {
+        socket.emit(
+          'message',
+          makeEnvelope('error', {
+            code: ErrorCode.NOT_ALLOWED,
+            message: 'No game is running.',
+            ...(socket.ctx.inFlightOpId ? { opId: socket.ctx.inFlightOpId } : {}),
+          }),
+        );
+        return;
+      }
+      if (session.runner.activeGameId !== gameId) {
+        socket.emit(
+          'message',
+          makeEnvelope('error', {
+            code: ErrorCode.INVALID_PAYLOAD,
+            message: 'That game is not the one running.',
+            ...(socket.ctx.inFlightOpId ? { opId: socket.ctx.inFlightOpId } : {}),
+          }),
+        );
+        return;
+      }
+      session.syncSeats(seatsOf(seat.room));
+      const outcome = session.runner.intent(seat.member.id, intent, socket.ctx.rtt.ewmaMs ?? 0);
+      if (!outcome.ok) {
+        socket.emit(
+          'message',
+          makeEnvelope('error', {
+            // A closed question window or a paused game is a timing problem, not a permission one;
+            // reporting it as NOT_ALLOWED made every late answer look like an auth failure.
+            code:
+              outcome.code === 'WRONG_PHASE' || outcome.code === 'PAUSED'
+                ? ErrorCode.PHASE_MISMATCH
+                : ErrorCode.NOT_ALLOWED,
+            message: outcome.message,
+            ...(socket.ctx.inFlightOpId ? { opId: socket.ctx.inFlightOpId } : {}),
+          }),
+        );
+        return;
+      }
+      // An answer only changes `answered/total` for the rest of the room, and the phase machine
+      // re-broadcasts on every transition anyway. Fanning out once per answer is O(n) work per
+      // intent and O(n²) per question, which starved a 500-seat room, so answer bursts are
+      // coalesced into one broadcast per room per tick. Transitions still broadcast immediately.
+      scheduleGameBroadcast(seat.room);
+    },
+    onGameFacilitator: (socket, _gameId, command) => {
+      const seat = seatFor(socket);
+      if (!seat || !isElevated(seat.member)) return;
+      const session = sessions.get(seat.room.code);
+      if (!session?.runner.current) return;
+      const translated = toFacilitatorCmd(command);
+      if (!translated.ok) {
+        if (socket.ctx.inFlightOpId) {
+          socket.emit(
+            'message',
+            makeEnvelope('error', {
+              code: ErrorCode.INVALID_PAYLOAD,
+              message: translated.message,
+              opId: socket.ctx.inFlightOpId,
+            }),
+          );
+        }
+        return;
+      }
+      const outcome = session.runner.facilitator(translated.cmd);
+      if (!outcome.ok && socket.ctx.inFlightOpId) {
+        socket.emit(
+          'message',
+          makeEnvelope('error', {
+            code: ErrorCode.NOT_ALLOWED,
+            message: outcome.message,
+            opId: socket.ctx.inFlightOpId,
+          }),
+        );
+        return;
+      }
+      gateway.broadcastGame(seat.room);
+    },
   });
+
+  /** Returns the room + member a socket is seated in, or null. */
+  function seatFor(socket: GameSocket): { room: Room; member: RoomMember } | null {
+    if (!socket.ctx.roomCode || !socket.ctx.playerId) return null;
+    const room = manager.get(socket.ctx.roomCode);
+    const member = room?.members.get(socket.ctx.playerId);
+    return room && member ? { room, member } : null;
+  }
+
+  function seatsOf(room: Room): Seat[] {
+    return [...room.members.values()]
+      .sort((a, b) => a.seat - b.seat)
+      .map((m) => ({ id: m.id, name: m.name, team: m.team }));
+  }
+
+  /** Lazily creates the session for a room and routes its broadcasts through the gateway. */
+  function sessionFor(room: Room): GameSession {
+    const existing = sessions.get(room.code);
+    if (existing) return existing;
+    const session = new GameSession({
+      roomCode: room.code,
+      onChange: () => {
+        gateway.broadcastGame(room);
+      },
+      seats: () => seatsOf(room),
+    });
+    sessions.set(room.code, session);
+    return session;
+  }
 
   // Cleanup job: expired rooms + periodic snapshot flush.
   let cleanupTimer: NodeJS.Timeout | null = null;
@@ -204,7 +427,12 @@ export async function buildApp(opts: BuildAppOptions) {
     snapshots.start(5000);
     cleanupTimer = setInterval(() => {
       const removed = manager.cleanup();
-      for (const code of removed) void snapshotStore.remove(code);
+      for (const code of removed) {
+        void snapshotStore.remove(code);
+        // A removed room must not keep ticking: an undisposed interval leaks for the process life.
+        sessions.get(code)?.dispose();
+        sessions.delete(code);
+      }
       metrics.activeRooms.set(manager.size());
     }, 30_000);
     cleanupTimer.unref();

@@ -3,7 +3,7 @@
 > Maintained by the build harness. Status values: `todo / doing / done / blocked`.
 > **Next action** is always at the top of the phase table's first `doing` row.
 
-Last updated: 2026-11-29 (P3 complete)
+Last updated: 2026-11-29 (P4 complete)
 
 ## Phase overview
 
@@ -13,7 +13,7 @@ Last updated: 2026-11-29 (P3 complete)
 | P1 | Protocol package and realtime core | **done** |
 | P2 | Design system and UI foundation | **done** |
 | P3 | Host and controller shells | **done** |
-| P4 | Game 1: Trivia Blitz | todo |
+| P4 | Game 1: Trivia Blitz | **done** |
 | P5 | Game 2: Bluff | todo |
 | P6 | Game 3: Survey Showdown | todo |
 | P7 | Game 4: Draw & Guess | todo |
@@ -25,7 +25,7 @@ Last updated: 2026-11-29 (P3 complete)
 | P13 | Deployment and delivery | todo |
 | P14 | Karaoke (gated — awaiting client license confirmation) | blocked |
 
-**Next action:** start P4 — Trivia Blitz (game module against the `GameModule` contract, scoring with speed bonus and capped streaks, 30-question seed pack, host/player views, ≥95% branch coverage, 500-bot load run with p95 < 50 ms).
+**Next action:** start P5 — Bluff (simultaneous secret submissions, a reveal sequence, and scoring off the shared `GameRunner` from P4).
 
 ## P0 — Monorepo scaffold and tooling — done
 
@@ -187,10 +187,54 @@ Zustand store holding the wire snapshot and applying server deltas to it directl
 6. Zod was being bundled into the browser (**146 kB**) for inbound validation the client did not need. Split a Zod-free `@party/protocol/runtime` entry (plus Zod-free `message-types.ts` and `envelope.ts`): entry chunk **449 kB → 392 kB raw, 142 kB → 129 kB gzip**, Lighthouse performance 89 → 92.
 7. Google Fonts was a **render-blocking stylesheet** (855 ms on throttled mobile) → non-blocking load.
 
+## P4 — Game 1: Trivia Blitz — done
+
+### Game module (`packages/game-engine/src/trivia`)
+
+- `config.ts` — Zod config with defaults (10 questions, 20 s timer, 1000 base points, speed + streak bonuses on); the timer is clamped to the spec's 5–60 s.
+- `scoring.ts` — pure rules: `round(base × (0.5 + 0.5 × timeRemainingFraction))`, streak `+10%` per consecutive correct answer capped at `+50%`, wrong/no answer `0`. Rounded **once, at the end**, so the streak applies to the unrounded speed result.
+- `module.ts` — phase machine `intro → question → locked → reveal → leaderboard → finished`, first-answer-locks, pause/resume, `extendTimer`, `skip`, late joins, team scores, fastest-correct, answer distribution. Time remaining is measured against the **total** window, so pausing or extending cannot manufacture a perfect score.
+- Role projection: players get `correctIndex: null` and no `explanation` until reveal; the host sees the full question. Both views carry `windowMs`; players get `timeRemainingMs` only after reveal (see D-038).
+- `scripts/seeds/trivia.json` — 30 questions (10 India, 10 General, 10 Work) with explanations, validated by a schema + corporate-safety test.
+
+### Server (`apps/server/src/games`)
+
+- `runner.ts` — one generic `GameRunner` for every game: start/tick/intent/facilitator/views/standings, half-RTT compensation into `effectiveTs`, identity-checked state updates, `onComplete` exactly once (it also **resets `completedAt` on start** — the bug that would have meant the second game never completed).
+- `session.ts` — per-room `GameSession` owning the 200 ms tick (unref'd) and late-join seat sync; disposed with the room.
+- `adapters/trivia.ts` — loads the seed pack (cached) and erases the module's state type at the one audited boundary (D-033).
+- `facilitator.ts` — `toFacilitatorCmd` translates the **wire** command (`{ cmd }`) into the **engine** command (`{ type }`) instead of casting, so a mismatch is a compile error.
+- `POST /api/rooms/:code/games` — host-only, token-checked, rate-limited; 400 for an unknown game or an invalid config (D-036), 409 for `GAME_IN_PROGRESS` / `NO_PLAYERS`, 401/403 for a bad or cross-room token.
+
+### UI (`apps/web/src/components`)
+
+- `trivia-controller.tsx` — phone view: defensive parser for the player payload, four answer buttons on the design system's colour+shape+letter slots, countdown bar with an honest `windowMs` denominator, locked/reveal/leaderboard/finished states, and a failed intent re-enables the button.
+- `trivia-host.tsx` — big screen: question, four answer tiles with tally bars, answered counter, countdown ring, and Skip / +30 s / Pause / End controls as facilitator commands.
+
+### Acceptance evidence (P4)
+
+| Check | Result |
+|---|---|
+| `pnpm verify` | **green** — format clean, typecheck 8/8, lint 3/3 (0 warnings), tokens clean, **257 tests** (protocol 19, game-engine 108, ui 22, web 17, server 91), build 5/5 |
+| Game-engine coverage | **99.79% statements / 98.26% branches / 100% functions** (gate 95%) |
+| `pnpm test:trivia` (`scripts/e2e-trivia.mjs`) | **18/18**, three consecutive runs — 1 host + **30 players**, 5 questions: all **150** answers accepted, no player saw the answer before reveal, and the final scores **equal an independent recomputation** from the revealed timings and the spec formula (not from the engine's own scorer) |
+| `pnpm test:load` (`scripts/load-500.mjs`) | **8/8** — **500 bots** in one room, 3 questions, **1500/1500 answers accepted, zero dropped**; server-side intent-handling **p95 = 10 ms** against the 50 ms budget |
+| P1/P3 regression | `/readyz` 200; lobby and PWA suites unchanged and still passing |
+
+**Defects found and fixed during P4 (all caught by actually running the flows):**
+
+1. **`broadcastSnapshot` hardcoded `game: null`**, so the host never received a game view and the start flow hung. It now consults `gameViewFor`.
+2. **Reconnect deltas were the entire roster mechanism**: a client that only tracked `state.snapshot` never saw players join. The acceptance tracker had to apply `state.delta` patches — worth knowing, because the web store already did.
+3. **`completedAt` was never cleared on `start()`**, so a second game in the same room would never fire `onComplete`. Found by inspection, not by a failing test.
+4. **An invalid game config returned 500** with a Zod stack trace (`questionTimerSec: 4` vs a 5 s minimum). Now a 400 `INVALID_GAME_CONFIG`, with a test.
+5. **The final leaderboard was empty at `finished`** — the host had nothing to show at the end of the game. `leaderboard` is now non-null while finished. This also **exposed a vacuous pass**: my score assertions compared against an empty board and passed trivially, so a "board lists every player" assertion now runs first.
+6. **O(n²) broadcast cost** (D-037): the room projection was rebuilt per socket and every answer fanned out to all 500 sockets. 500 joins 143 s → 62 s; 100 answers 1838 ms → 102 ms; 400 answers (timing out) → 1504 ms. This is the difference between "works in a demo" and "works for 500 people".
+7. **A late answer surfaced as `NOT_ALLOWED`**, sending diagnosis down a false auth path. Now `PHASE_MISMATCH`, with a test (D-040).
+
 ## Known follow-ups carried into later phases
 
-- P4–P8: `onGameIntent`/`onGameFacilitator` hooks in the gateway are wired but no game runner is attached yet.
+- P5–P8: the remaining four games plug into `GameRunner` via an adapter each; `onGameIntent`/`onGameFacilitator` are live.
 - P9: Postgres/Redis become required; `/readyz` should probe them rather than trusting the store's last known state.
 - P11: review the `socket.io` polling upgrade path and add per-room subscribe limits.
-- P12: Playwright E2E project; formal k6/artillery load profile (the 200-client Vitest case is a sanity check, not a load test).
+- P12: promote the 500-bot script into a formal k6/artillery profile; the answer burst currently shares one event loop with the 500 client sockets (D-039), so harness-side latency is context, not a criterion.
+- Known limitation: a 500-seat lobby join storm still takes ~62 s end-to-end because each join rebroadcasts the roster. That is acceptable for a room filling over minutes, but a burst-admission path is the next scalability step if a venue ever needs 500 phones in 10 s.
 - `docker compose up` remains unverified on this machine (no Docker) — see DECISIONS D-006.

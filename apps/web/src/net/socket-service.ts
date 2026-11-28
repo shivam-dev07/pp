@@ -93,6 +93,19 @@ export function toAckFailure(err: unknown): AckFailure {
   };
 }
 
+/**
+ * Base URL for HTTP calls to the API.
+ *
+ * Resolution order matches the socket: an explicit override → `VITE_API_URL` (split deployments) →
+ * same origin (the nginx/proxy in production, and the dev/preview proxy locally). Keeping the socket
+ * and the fetches on the same base means a split deployment only has to set one variable.
+ */
+export function resolveApiBase(): string {
+  const fromEnv = import.meta.env.VITE_API_URL;
+  if (typeof fromEnv === 'string' && fromEnv.length > 0) return fromEnv;
+  return typeof window === 'undefined' ? 'http://localhost:3001' : window.location.origin;
+}
+
 export class SocketService {
   private socket: Socket | null = null;
   private handlers: InboundHandlers | null = null;

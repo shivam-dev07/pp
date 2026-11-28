@@ -1,4 +1,4 @@
-import type { ClientMessageTypeSchema } from '@party/protocol';
+import type { ClientMessageTypeSchema, FacilitatorCommand, GameId } from '@party/protocol';
 import {
   ErrorCode,
   type ClientMessageType,
@@ -17,7 +17,12 @@ import {
 } from 'react';
 
 import { clearSession, loadSession, saveSession, type StoredSession } from '../net/session.js';
-import { SocketService, toAckFailure, type AckResult } from '../net/socket-service.js';
+import {
+  SocketService,
+  resolveApiBase,
+  toAckFailure,
+  type AckResult,
+} from '../net/socket-service.js';
 import { useGameStore } from '../state/game-store.js';
 
 /**
@@ -51,6 +56,18 @@ export type SessionApi = {
     facilitatorPin?: string;
   }) => Promise<void>;
   leaveRoom: () => Promise<void>;
+  /** Sends a gameplay intent; the game module validates it server-side (P4). */
+  sendGameIntent: (
+    gameId: GameId,
+    gameIntent: { type: string } & Record<string, unknown>,
+  ) => Promise<AckResult>;
+  /** Starts a game via HTTP; only the host seat may do this (P4). */
+  startGame: (
+    gameId: GameId,
+    config?: Record<string, unknown>,
+  ) => Promise<{ ok: true } | { ok: false; code: string }>;
+  /** Sends a facilitator command; rejected unless this seat is the host/facilitator. */
+  sendFacilitator: (command: FacilitatorCommand, gameId?: GameId) => Promise<AckResult>;
   session: StoredSession | null;
   /** True while a resume-in-progress reconnect is happening. */
   resuming: boolean;
@@ -241,9 +258,74 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, [socket, store]);
 
+  /**
+   * Sends a gameplay intent (P4).
+   *
+   * `game.intent` is the one client message whose payload is module-shaped, so it is typed as an
+   * opaque record here and validated by the game module on the server � that is the authorisation
+   * point, not the client.
+   */
+  const sendGameIntent = useCallback(
+    (gameId: GameId, gameIntent: { type: string } & Record<string, unknown>) =>
+      socket.intent('game.intent', { gameId, intent: gameIntent }),
+    [socket],
+  );
+
+  /** Sends a facilitator command; the server rejects it unless this seat is the host/facilitator. */
+  const sendFacilitator = useCallback(
+    (command: FacilitatorCommand, gameId?: GameId) =>
+      socket.intent('game.facilitator', gameId ? { gameId, command } : { command }),
+    [socket],
+  );
+
+  /**
+   * Starts a game through the HTTP endpoint (P4).
+   *
+   * Starting a game is a one-off, authenticated host action rather than a gameplay message, so it is
+   * an HTTP call: the response status says exactly what went wrong, and it cannot be replayed by a
+   * stale socket frame.
+   */
+  const startGame = useCallback<SessionApi['startGame']>(async (gameId, config) => {
+    const stored = loadSession();
+    if (!stored) return { ok: false, code: 'SESSION_INVALID' };
+    const response = await fetch(`${resolveApiBase()}/api/rooms/${stored.roomCode}/games`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-session-token': stored.sessionToken,
+      },
+      body: JSON.stringify({ gameId, config }),
+    });
+    if (response.ok) return { ok: true };
+    // Every failure path on this endpoint returns `{ ok: false, code }`.
+    const body = (await response.json().catch(() => ({}))) as { code?: string };
+    return { ok: false, code: body.code ?? `HTTP_${String(response.status)}` };
+  }, []);
   const api = useMemo<SessionApi>(
-    () => ({ socket, intent, createRoom, joinRoom, leaveRoom, session, resuming }),
-    [socket, intent, createRoom, joinRoom, leaveRoom, session, resuming],
+    () => ({
+      socket,
+      intent,
+      createRoom,
+      joinRoom,
+      leaveRoom,
+      session,
+      resuming,
+      sendGameIntent,
+      sendFacilitator,
+      startGame,
+    }),
+    [
+      socket,
+      intent,
+      createRoom,
+      joinRoom,
+      leaveRoom,
+      session,
+      resuming,
+      sendGameIntent,
+      sendFacilitator,
+      startGame,
+    ],
   );
 
   return <SessionContext.Provider value={api}>{children}</SessionContext.Provider>;

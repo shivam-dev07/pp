@@ -17,6 +17,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 
+import { TriviaController } from '../components/trivia-controller';
 import { errorKey } from '../net/error-messages';
 import { loadName, saveName } from '../net/session';
 import { useResumeOnMount, useSession } from '../net/session-provider';
@@ -202,12 +203,7 @@ export function PlayPage() {
             </section>
           ) : null}
 
-          {game ? (
-            <Card padding="sm">
-              <p className="text-label text-text-muted">{game.gameId}</p>
-              <p className="text-body">{t('play.colleaguesPlayHere')}</p>
-            </Card>
-          ) : null}
+          {game ? <TriviaController /> : null}
 
           <PlayerCountChip count={players.length} />
         </div>

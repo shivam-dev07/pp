@@ -22,6 +22,8 @@
     "test:e2e": "node scripts/e2e-lobby.mjs",
     "test:pwa": "node scripts/e2e-pwa.mjs",
     "test:lighthouse": "node scripts/lighthouse.mjs",
+    "test:trivia": "node scripts/e2e-trivia.mjs",
+    "test:load": "node scripts/load-500.mjs",
     "test:a11y:styleguide": "node scripts/screenshot-styleguide.mjs",
     "bundle": "node scripts/bundle-report.mjs",
     "verify:acceptance": "pnpm build && pnpm test:e2e && pnpm test:pwa && pnpm test:lighthouse"

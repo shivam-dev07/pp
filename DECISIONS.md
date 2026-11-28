@@ -195,3 +195,57 @@ Append-only log. Newest last. Format: date — decision — reason — alternati
 **Decision:** The Google Fonts stylesheet is requested with `media="print"` and flipped to `all` on load, with a `<noscript>` fallback. The system font stack remains the fallback.
 **Reason:** The stylesheet was the single largest render-blocking resource on throttled mobile (855 ms wasted). Non-blocking load lets first paint happen immediately and the webfont swap in.
 **Rejected:** Self-hosting (deferred to P13, see D-024), `font-display: optional` (would often never show the brand font on a cold venue connection).
+
+## D-033 — One generic game runner, with the module's state type erased at the boundary
+**Date:** 2026-11-29
+**Decision:** `GameRunner` owns start/tick/intent/facilitator/views/standings for every game, and holds the game module's state as `unknown` through an internal `ErasedModule` interface. Each game ships a thin adapter (`games/adapters/<game>.ts`) that casts the module once, at that boundary, and is the only place the concrete state type appears.
+**Reason:** Five games with five bespoke runners would duplicate the reconnect-safe tick loop, RTT compensation, dedupe and view projection — the parts most likely to harbour subtle bugs. Erasing the state in one audited place keeps the runner genuinely reusable while still being strictly typed at every public method. The alternative, generics parameterised over the state type, pushed a type parameter through the whole server for no runtime benefit.
+**Rejected:** A generic `GameRunner<S>` (viral type parameter, and the session map would need a union or an existential anyway), per-game runner classes (duplication), storing state as untyped JSON at the module level (would have weakened the engine's own contract).
+
+## D-034 — Starting a game is an HTTP call, not a socket intent
+**Date:** 2026-11-29
+**Decision:** `POST /api/rooms/:code/games` starts a game, authenticated with the host's `x-session-token`. The socket carries only gameplay intents and facilitator commands.
+**Reason:** Starting a game is a one-off, idempotency-sensitive administrative act, not a high-frequency input; HTTP gives clean status codes (401/403/404/409), a natural place for the Fastify body schema, and a plain rate limit. It also keeps the socket protocol smaller, and the room broadcast that follows distributes the result to everyone including the host.
+**Rejected:** A `game.start` intent (would need the same auth logic inside the gateway and loses HTTP semantics), letting the facilitator command double as start (conflates starting with controlling, and the game must exist before it can be controlled).
+
+## D-035 — Acks are a separate `ack` event, not a socket.io callback
+**Date:** 2026-11-29
+**Decision:** The client emits `message` envelopes and the server replies by emitting an `ack` event carrying the same `opId`; failures arrive as `message` frames with `t: 'error'` and the same `opId`.
+**Reason:** A socket.io ack callback cannot be replayed for a duplicate `opId` without keeping the callback alive across reconnects, and it cannot be recorded for idempotent replay at all. A first-class `ack` event makes dedupe/replay trivial (the recorded ack is simply re-emitted) and survives a reconnect, because the client matches on `opId` rather than on a local callback identity.
+**Rejected:** socket.io callbacks (not replayable, so a reconnect mid-intent either double-applies or hangs), a correlation id inside the payload with no callback (functionally the same as the chosen design but needs an extra envelope field).
+
+## D-036 — A bad game config is a 400, never a 500
+**Date:** 2026-11-29
+**Decision:** The start-game route wraps `runner.start` in a try/catch and returns `400 INVALID_GAME_CONFIG` when the module's own Zod validation throws.
+**Reason:** Found by the P4 acceptance run: `questionTimerSec: 4` violated the module's documented 5 s minimum and the client received a `500` with a Zod stack trace, which reads as a server fault. A caller's invalid input must never be reported as an internal error, and the game module should not have to know about HTTP status codes.
+**Rejected:** Duplicating every game's config schema in the route (guaranteed to drift from the module), letting the module return a `Result` from `start` (changes the contract for every game and still needs HTTP mapping here).
+
+## D-037 — One payload build and one diff per broadcast; answer bursts coalesced
+**Date:** 2026-11-29
+**Decision:** `broadcastSnapshot`/`broadcastGame` build the room payload at most once per role variant (player / elevated) and memoise the delta diff for the four possible (prev, next) variant pairs. Answer intents coalesce into one `broadcastGame` per room per event-loop turn via `setImmediate`; phase transitions still broadcast immediately.
+**Reason:** Measured, not assumed. The room projection was rebuilt **per socket**, making a broadcast O(n) work and a 500-seat join storm O(n²): 500 joins took 143 s, and 200 simultaneous answers could not all be acked. Serialising a 500-name roster costs ~73 ms per rebuild. After the change: 500 joins 143 s → 62 s, 100 answers 1838 ms → 102 ms, 400 answers (timing out) → 1504 ms, and 500 bots × 3 questions answered with **zero drops** at a server-side p95 of 10 ms.
+**Rejected:** Dropping the per-socket delta baseline and always sending full snapshots (much more bandwidth per frame, worse on phones), debouncing answers on a timer (adds latency to the *last* answer of a burst; `setImmediate` coalesces the burst and costs ~0 ms for a lone answer), moving the fan-out to a worker thread (premature — the coalesced fan-out now fits the budget).
+
+## D-038 — Game-view secrets are revealed by phase, and the timer denominator ships in the view
+**Date:** 2026-11-29
+**Decision:** Player views carry `correctIndex: null` and no `explanation` until the reveal phase, and `timeRemainingMs` only after reveal. Both views include `windowMs` so client timers have an honest denominator.
+**Reason:** A player's device is untrusted, so anything sent early is available to a modified client. `windowMs` is not a secret (the countdown already exposes the remaining time) and without it every client would have to hard-code a duration the config can change. Exposing `timeRemainingMs` only after reveal lets the P4 acceptance test recompute the awarded points from the wire, which is what proves the scoring is honest.
+**Rejected:** Sending the full question including the answer and relying on the UI not to render it (trivially bypassed), omitting `windowMs` and deriving the bar's scale from the first observed deadline (wrong whenever the timer is extended).
+
+## D-039 — The 500-bot load run measures the server, not the harness
+**Date:** 2026-11-29
+**Decision:** `scripts/load-500.mjs` drives 500 real Socket.IO clients from one process at concurrency 10 and asserts the acceptance criterion against the server's own `party_intent_duration_seconds` histogram p95 (< 50 ms). Harness-side round-trip and event-loop lag are printed for context but never asserted.
+**Reason:** With 500 bots on one event loop the test process becomes the bottleneck, so client-observed latency mostly describes the harness. Measured: 100 joins take ~1 s at concurrency 10 (p95 146 ms) and also ~1 s at concurrency 100, but the p95 rises to 850 ms — more concurrency bought no throughput, only noise, because both runs are limited by the single process. Asserting harness numbers would have made a healthy server look broken and an overloaded one look fine.
+**Rejected:** A k6/artillery profile (needs a real load-generator binary; deferred to P12), many bot processes (defensible, but the server-side histogram is the criterion either way and one process keeps the script dependency-free), asserting client-side p95 (measures the wrong thing).
+
+## D-040 — A late answer is `PHASE_MISMATCH`, not `NOT_ALLOWED`
+**Date:** 2026-11-29
+**Decision:** When a game module rejects an intent for timing reasons (`WRONG_PHASE`, `PAUSED`), the server maps it to `PHASE_MISMATCH`. Other module rejections keep `NOT_ALLOWED`.
+**Reason:** The load run surfaced hundreds of "late answer" errors as `NOT_ALLOWED`, which reads as an authorisation failure and sent the diagnosis down an auth path that was entirely correct. The client also needs to distinguish "you were too slow / it is not open yet" (retryable, show a gentle message) from "you may not do that" (show a permission error).
+**Rejected:** Passing the module's own string codes straight onto the wire (leaks internal vocabulary and widens the client's error surface), a single generic error code (loses the distinction that both the UI and the diagnosis depend on).
+
+## D-041 — The trivia acceptance test allows a one-point drift only at a rounding boundary
+**Date:** 2026-11-29
+**Decision:** `scripts/e2e-trivia.mjs` recomputes every score from the wire, and accepts a per-question gain if it matches either exactly or within a `±25 ms` band around the reported timing, capped at one point of total drift per affected question. The total is still the sum of the *recomputed* points, never the server's own gains.
+**Reason:** The server scores with `effectiveTs`, which credits back the player's estimated one-way latency, so the timing it scores with differs from the `timeRemainingMs` it reports by the half-RTT. When the speed term lands exactly on `x.5` (e.g. `947.5 × 1.1 = 1042.25`), a few milliseconds of that difference flips the rounded result by one point. The check failed intermittently for exactly that reason. Verified that the band cannot mask a real bug: with the streak multiplier removed, the recomputation is `948` against the server's `1042`, far outside any band the timing can explain.
+**Rejected:** Comparing only the total (loses per-question evidence), dropping the scoring recomputation to a smoke check (it is the main thing that proves the game is honest), widening to a percentage tolerance (a percentage of a large score can hide a whole missing multiplier).

@@ -1,0 +1,305 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "id": "in-01",
+      "category": "India",
+      "text": "What is the capital of India?",
+      "options": ["Mumbai", "New Delhi", "Kolkata", "Chennai"],
+      "correctIndex": 1,
+      "explanation": "New Delhi has been the capital since 1911, when the British moved it from Kolkata."
+    },
+    {
+      "id": "in-02",
+      "category": "India",
+      "text": "Which Indian city is known as the 'Silicon Valley of India'?",
+      "options": ["Hyderabad", "Pune", "Bengaluru", "Gurugram"],
+      "correctIndex": 2,
+      "explanation": "Bengaluru earned the name from its concentration of IT services and startups."
+    },
+    {
+      "id": "in-03",
+      "category": "India",
+      "text": "How many minutes is a standard lunch break in most Indian offices?",
+      "options": ["30 minutes", "45 minutes", "60 minutes", "90 minutes"],
+      "correctIndex": 0,
+      "explanation": "Thirty minutes is the most common, though the chai break afterwards is non-negotiable."
+    },
+    {
+      "id": "in-04",
+      "category": "India",
+      "text": "Which festival is known as the 'Festival of Lights'?",
+      "options": ["Holi", "Diwali", "Pongal", "Onam"],
+      "correctIndex": 1,
+      "explanation": "Diwali celebrates the triumph of light over darkness with lamps and fireworks."
+    },
+    {
+      "id": "in-05",
+      "category": "India",
+      "text": "What is the national animal of India?",
+      "options": ["Asian elephant", "Bengal tiger", "Indian peacock", "Snow leopard"],
+      "correctIndex": 1,
+      "explanation": "The Bengal tiger was declared the national animal in 1973."
+    },
+    {
+      "id": "in-06",
+      "category": "India",
+      "text": "Which Indian state has the longest coastline?",
+      "options": ["Gujarat", "Tamil Nadu", "Andhra Pradesh", "Maharashtra"],
+      "correctIndex": 0,
+      "explanation": "Gujarat's coastline runs about 1,600 km along the Arabian Sea."
+    },
+    {
+      "id": "in-07",
+      "category": "India",
+      "text": "The 'Chai' in a typical Indian office is usually served with what?",
+      "options": ["Milk and sugar", "Lemon only", "No milk, no sugar", "Iced"],
+      "correctIndex": 0,
+      "explanation": "Masala chai is brewed with milk, sugar and spices — the default in most offices."
+    },
+    {
+      "id": "in-08",
+      "category": "India",
+      "text": "Which technology hub is home to the Indian headquarters of many global IT firms in the north?",
+      "options": ["Bengaluru", "Gurugram", "Kochi", "Bhubaneswar"],
+      "correctIndex": 1,
+      "explanation": "Gurugram, next to Delhi, hosts the northern offices of many multinationals."
+    },
+    {
+      "id": "in-09",
+      "category": "India",
+      "text": "What does the abbreviation 'NRI' stand for?",
+      "options": [
+        "Non-Resident Indian",
+        "National Railway Institute",
+        "New Retail Investor",
+        "Northern Region Index"
+      ],
+      "correctIndex": 0,
+      "explanation": "NRI means Non-Resident Indian — an Indian citizen living abroad."
+    },
+    {
+      "id": "in-10",
+      "category": "India",
+      "text": "Which Indian city hosts the famous 'Marine Drive' promenade?",
+      "options": ["Mumbai", "Goa", "Visakhapatnam", "Puri"],
+      "correctIndex": 0,
+      "explanation": "Marine Drive in Mumbai glows at night and is nicknamed the 'Queen's Necklace'."
+    },
+    {
+      "id": "gk-01",
+      "category": "General",
+      "text": "How many continents are there?",
+      "options": ["5", "6", "7", "8"],
+      "correctIndex": 2,
+      "explanation": "Most systems count seven: Africa, Antarctica, Asia, Europe, North and South America, and Oceania."
+    },
+    {
+      "id": "gk-02",
+      "category": "General",
+      "text": "What is the largest planet in our solar system?",
+      "options": ["Earth", "Saturn", "Jupiter", "Neptune"],
+      "correctIndex": 2,
+      "explanation": "Jupiter is so large that every other planet could fit inside it."
+    },
+    {
+      "id": "gk-03",
+      "category": "General",
+      "text": "Which company created the first mass-market smartphone with a multi-touch screen?",
+      "options": ["Nokia", "Apple", "BlackBerry", "Samsung"],
+      "correctIndex": 1,
+      "explanation": "The original iPhone in 2007 set the template every phone still follows."
+    },
+    {
+      "id": "gk-04",
+      "category": "General",
+      "text": "What does 'HTTP' stand for?",
+      "options": [
+        "HyperText Transfer Protocol",
+        "High Transfer Text Protocol",
+        "Hyperlink Text Transport Process",
+        "Host Transfer Type Protocol"
+      ],
+      "correctIndex": 0,
+      "explanation": "HyperText Transfer Protocol is how browsers and servers exchange pages."
+    },
+    {
+      "id": "gk-05",
+      "category": "General",
+      "text": "How many colours are in a rainbow in the traditional seven-colour list?",
+      "options": ["5", "6", "7", "8"],
+      "correctIndex": 2,
+      "explanation": "Seven: red, orange, yellow, green, blue, indigo, violet. A rainbow is really a continuum."
+    },
+    {
+      "id": "gk-06",
+      "category": "General",
+      "text": "Which of these is NOT a JavaScript data type?",
+      "options": ["symbol", "bigint", "boolean", "integer"],
+      "correctIndex": 3,
+      "explanation": "JavaScript has `number`, not `integer` as a distinct type."
+    },
+    {
+      "id": "gk-07",
+      "category": "General",
+      "text": "What is the chemical symbol for gold?",
+      "options": ["Go", "Gd", "Au", "Ag"],
+      "correctIndex": 2,
+      "explanation": "Au comes from the Latin 'aurum'. Ag is silver."
+    },
+    {
+      "id": "gk-08",
+      "category": "General",
+      "text": "In a standard deck of cards, how many hearts are there?",
+      "options": ["12", "13", "14", "26"],
+      "correctIndex": 1,
+      "explanation": "Thirteen per suit — ace through king."
+    },
+    {
+      "id": "gk-09",
+      "category": "General",
+      "text": "Which ocean is the largest?",
+      "options": ["Atlantic", "Indian", "Pacific", "Arctic"],
+      "correctIndex": 2,
+      "explanation": "The Pacific covers about a third of Earth's surface."
+    },
+    {
+      "id": "gk-10",
+      "category": "General",
+      "text": "What does 'CPU' stand for?",
+      "options": [
+        "Central Processing Unit",
+        "Computer Power Unit",
+        "Core Program Utility",
+        "Central Program Unit"
+      ],
+      "correctIndex": 0,
+      "explanation": "Central Processing Unit — the chip that executes instructions."
+    },
+    {
+      "id": "wk-01",
+      "category": "Work",
+      "text": "In agile software teams, what does 'MVP' most often stand for?",
+      "options": [
+        "Most Valuable Player",
+        "Minimum Viable Product",
+        "Main Version Plan",
+        "Multi-Vector Protocol"
+      ],
+      "correctIndex": 1,
+      "explanation": "Minimum Viable Product: the smallest release that teaches you something."
+    },
+    {
+      "id": "wk-02",
+      "category": "Work",
+      "text": "What is the purpose of a 'stand-up' meeting?",
+      "options": [
+        "To assign blame",
+        "To share progress and blockers briefly",
+        "To write documentation",
+        "To plan the quarter"
+      ],
+      "correctIndex": 1,
+      "explanation": "A short daily sync on what was done, what's next and what's blocked."
+    },
+    {
+      "id": "wk-03",
+      "category": "Work",
+      "text": "In a code review, what does 'LGTM' usually mean?",
+      "options": [
+        "Let's Go To Meeting",
+        "Looks Good To Me",
+        "Long Gaps To Merge",
+        "Let's Get To Modernise"
+      ],
+      "correctIndex": 1,
+      "explanation": "Looks Good To Me — informal approval."
+    },
+    {
+      "id": "wk-04",
+      "category": "Work",
+      "text": "What does a 'retrospective' at the end of a sprint focus on?",
+      "options": [
+        "Estimating the next sprint",
+        "What went well and what to change",
+        "Demoing features to customers",
+        "Signing off the budget"
+      ],
+      "correctIndex": 1,
+      "explanation": "The retro is about the team's process, not the product demo."
+    },
+    {
+      "id": "wk-05",
+      "category": "Work",
+      "text": "Which of these is a common cause of 'Zoom fatigue'?",
+      "options": [
+        "Too many back-to-back video calls",
+        "Using a microphone",
+        "Taking notes",
+        "Muting yourself"
+      ],
+      "correctIndex": 0,
+      "explanation": "Back-to-back calls with no breaks is the most cited cause."
+    },
+    {
+      "id": "wk-06",
+      "category": "Work",
+      "text": "In project management, what does a 'critical path' describe?",
+      "options": [
+        "The shortest possible project",
+        "The sequence of tasks that determines the project length",
+        "The riskiest task",
+        "The most expensive task"
+      ],
+      "correctIndex": 1,
+      "explanation": "Any delay on the critical path delays the whole project."
+    },
+    {
+      "id": "wk-07",
+      "category": "Work",
+      "text": "What is a 'burn-down chart' used for?",
+      "options": [
+        "Tracking remaining work over time",
+        "Tracking team morale",
+        "Tracking server load",
+        "Tracking expenses"
+      ],
+      "correctIndex": 0,
+      "explanation": "It shows work remaining against time, ideal versus actual."
+    },
+    {
+      "id": "wk-08",
+      "category": "Work",
+      "text": "What does 'OKR' stand for in goal setting?",
+      "options": [
+        "Objectives and Key Results",
+        "Operational Key Requirements",
+        "Outcome KPI Review",
+        "Organised Key Results"
+      ],
+      "correctIndex": 0,
+      "explanation": "Objectives (the goal) and Key Results (how you measure it)."
+    },
+    {
+      "id": "wk-09",
+      "category": "Work",
+      "text": "In a typical office, what does the 'reply all' button most often cause?",
+      "options": ["Faster decisions", "An email storm", "Better documentation", "Fewer meetings"],
+      "correctIndex": 1,
+      "explanation": "A reply-all storm is a genuine corporate hazard."
+    },
+    {
+      "id": "wk-10",
+      "category": "Work",
+      "text": "What is 'technical debt'?",
+      "options": [
+        "Money owed to a software vendor",
+        "The future cost of shortcuts taken now",
+        "A licence fee",
+        "A hardware loan"
+      ],
+      "correctIndex": 1,
+      "explanation": "Shortcuts now cost more to fix later — that accumulated cost is the debt."
+    }
+  ]
+}

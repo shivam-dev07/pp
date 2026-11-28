@@ -19,6 +19,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PlayerList } from '../components/player-list';
+import { TriviaHost } from '../components/trivia-host';
 import { errorKey } from '../net/error-messages';
 import { loadName } from '../net/session';
 import { useResumeOnMount, useSession } from '../net/session-provider';
@@ -136,12 +137,33 @@ function HostLobby({
 }: HostLobbyProps) {
   const { t } = useTranslation();
   const session = useSession();
+  // Read the game straight from the store: it changes on every tick, so a prop would re-render the
+  // whole lobby tree on each timer update.
+  const game = useGameStore((s) => s.snapshot?.game ?? null);
   const room = snapshot.room;
   const players = room.players;
   const standings = useMemo(
     () => cumulativeStandings(room.gameResultsSummary),
     [room.gameResultsSummary],
   );
+
+  // An active game takes over the whole stage: the lobby chrome is not useful mid-question (P4).
+  if (game) {
+    return (
+      <HostStage>
+        <ConnectionBanner
+          state={
+            connection === 'connected'
+              ? 'connected'
+              : connection === 'offline'
+                ? 'offline'
+                : 'reconnecting'
+          }
+        />
+        <TriviaHost />
+      </HostStage>
+    );
+  }
 
   return (
     <HostStage
@@ -285,6 +307,7 @@ function GameQueuePanel({ queue, currentIndex }: { queue: string[]; currentIndex
   const { t } = useTranslation();
   const session = useSession();
   const [open, setOpen] = useState(false);
+  const [gameError, setGameError] = useState<string | null>(null);
 
   return (
     <Card
@@ -332,6 +355,12 @@ function GameQueuePanel({ queue, currentIndex }: { queue: string[]; currentIndex
         </ol>
       )}
 
+      {gameError ? (
+        <p role="alert" className="text-body font-semibold text-danger">
+          {t(gameError)}
+        </p>
+      ) : null}
+
       <Modal open={open} onOpenChange={setOpen} title={t('host.addGame')}>
         <ul className="flex flex-col gap-2">
           {GAME_IDS.map((gameId) => (
@@ -339,13 +368,16 @@ function GameQueuePanel({ queue, currentIndex }: { queue: string[]; currentIndex
               <Button
                 variant="secondary"
                 fullWidth
+                disabled={gameId !== 'trivia'}
                 onClick={() => {
-                  // Appends to the local view; P4 replaces this with a queue intent once the
-                  // game runner owns the queue.
-                  void session.intent('game.facilitator', {
-                    command: { cmd: 'start', target: gameId },
-                  });
+                  // Only trivia is playable so far (P5–P8 add the rest), so the other buttons are
+                  // disabled rather than starting a game that has no module behind it.
+                  if (gameId !== 'trivia') return;
+                  setGameError(null);
                   setOpen(false);
+                  void session.startGame(gameId).then((result) => {
+                    if (!result.ok) setGameError(errorKey(result.code));
+                  });
                 }}
               >
                 {t(`games.${gameId}`)}

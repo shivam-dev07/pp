@@ -74,6 +74,29 @@ Operational rules that matter when debugging:
 - If Redis is unreachable at boot the server logs a warning, runs in degraded mode
   (`/readyz` reports `degraded: "redis_unavailable"`) and keeps serving from memory.
 
+### Running a game (P4 onwards)
+
+1. Host opens `/host`, creates a room. The room code and QR are on screen.
+2. Players scan the QR (or open `/play` and type the code) and pick a name.
+3. The host picks a game in the queue and presses **Start**. That is an HTTP call —
+   `POST /api/rooms/:code/games` with the host's session token — and the resulting game view is
+   pushed to every seat over the socket, so the host screen switches without a navigation.
+4. Gameplay intents go over the socket as `game.intent`; facilitator controls (skip, +30 s, pause,
+   end) go as `game.facilitator`.
+
+Operator notes:
+
+- A player who reloads mid-game keeps their seat and their score: the session token restores the
+  seat and the next snapshot carries their current view.
+- `POST /api/rooms/:code/games` returns `409 GAME_IN_PROGRESS` while a game is running. End the
+  current game (or the room) rather than expecting a second start to interrupt it.
+- `400 INVALID_GAME_CONFIG` means the config disagreed with the game module's own schema (for trivia
+  the question timer is 5–60 s). The response never includes the schema detail, so check the game's
+  config module.
+- Late answers are rejected as `PHASE_MISMATCH` ("Answers are closed."), not as a permission error.
+  If a venue reports "everyone's answers are being refused", check the question timer against how
+  long the room actually takes to answer — not the players' permissions.
+
 ### Live smoke test
 
 Proves the built server behaves end-to-end (create → join → refresh → kick → lock):
@@ -124,7 +147,23 @@ tree on exit (including on failure). Nothing needs to be running beforehand.
 pnpm test:e2e          # 1 host + 20 players, refresh/resume, lock, kick, a11y audit   (~90 s)
 pnpm test:pwa          # manifest, icons, service worker, precache, offline reload    (~60 s)
 pnpm test:lighthouse   # throttled-mobile performance/a11y/best-practices gate         (~120 s)
-pnpm verify:acceptance # build + all three
+pnpm test:trivia       # 1 host + 30 players, 5 questions, scores recomputed independently  (~30 s)
+pnpm test:load         # 500 bots in one room, p95 < 50 ms, zero dropped answers       (~2 min)
+pnpm verify:acceptance # build + all three browser suites
+```
+
+`pnpm test:trivia` and `pnpm test:load` drive real Socket.IO clients instead of a browser, so they
+need no Chrome. Both start their own server on a dedicated port (4341 / 4351) and tear it down. Set
+`E2E_QUIET=1` to silence the child-process logs.
+
+The load run is deliberately noisy about what it measures: the pass criterion is the **server's own**
+`party_intent_duration_seconds` p95, read from `/metrics`. The client-side round-trip and the test
+process's event-loop lag are printed for context only — with 500 sockets on one event loop the
+harness is usually the slowest part (D-039).
+
+```bash
+# read the same numbers by hand while a room is live
+curl -s localhost:3001/metrics | grep party_intent_duration_seconds
 ```
 
 Artifacts land in `artifacts/` (`lighthouse/play-mobile.report.html`, `pwa/offline-shell.png`,

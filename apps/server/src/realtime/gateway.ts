@@ -5,6 +5,7 @@ import {
   makeEnvelope,
   parseClientMessage,
   type ClientMessageType,
+  type GameViewPayload,
 } from '@party/protocol';
 import { Server, type Socket } from 'socket.io';
 
@@ -15,7 +16,7 @@ import type { Room, RoomManager, RoomMember } from '../rooms/room-manager.js';
 import { DedupeStore } from './dedupe.js';
 import { RateLimiter } from './rate-limit.js';
 import { createRttState } from './rtt.js';
-import { diffRoomPayloads, isElevated, snapshotEnvelope, toRoomPayload } from './views.js';
+import { buildSnapshotMessage, diffRoomPayloads, isElevated, toRoomPayload } from './views.js';
 
 /**
  * Socket.IO gateway (P1 task 2).
@@ -65,13 +66,27 @@ export type GatewayOptions = {
   onRoomJoined?: (socket: GameSocket, room: Room, member: RoomMember, resumed: boolean) => void;
   /** Called on disconnect. */
   onRoomLeft?: (socket: GameSocket, room: Room, member: RoomMember) => void;
+  /**
+   * Resolves the game view for one observer (P4). `null` means "no game", and the snapshot then
+   * carries `game: null` so the client renders the lobby.
+   */
+  gameViewFor?: (room: Room, member: RoomMember) => GameViewPayload | null;
 };
 
 export type GameSocket = Socket & { ctx: SocketContext };
 
 const ROOM_CHANNEL = (code: string) => `room:${code}`;
 
-export function createGateway(opts: GatewayOptions): { io: Server; close: () => Promise<void> } {
+export type Gateway = {
+  io: Server;
+  /** Broadcasts a room change (lobby, roster, settings). */
+  broadcast: (room: Room) => void;
+  /** Broadcasts a game-only update to every seat in the room. */
+  broadcastGame: (room: Room) => void;
+  close: () => Promise<void>;
+};
+
+export function createGateway(opts: GatewayOptions): Gateway {
   const { manager, metrics, log, env } = opts;
 
   const io = new Server(opts.httpServer, {
@@ -462,7 +477,14 @@ export function createGateway(opts: GatewayOptions): { io: Server; close: () => 
   function emitSnapshotTo(socket: GameSocket, room: Room) {
     const playerId = socket.ctx.playerId;
     const member = playerId ? (room.members.get(playerId) ?? null) : null;
-    socket.emit('message', snapshotEnvelope(room, member, Date.now()));
+    const game = member && opts.gameViewFor ? opts.gameViewFor(room, member) : null;
+    socket.emit(
+      'message',
+      makeEnvelope(
+        'state.snapshot',
+        buildSnapshotMessage(room, member, { game, serverTs: Date.now() }),
+      ),
+    );
     socket.ctx.lastRoomVersion = room.stateVersion;
     socket.ctx.lastRoomPayload = toRoomPayload(room, isElevated(member));
   }
@@ -475,18 +497,49 @@ export function createGateway(opts: GatewayOptions): { io: Server; close: () => 
     const sockets = io.sockets.adapter.rooms.get(ROOM_CHANNEL(room.code));
     const serverTs = Date.now();
     if (!sockets) return;
+    // The projection depends on the member only through `isElevated`, so it has exactly two
+    // variants. Building it once per variant instead of once per socket turns a large-room
+    // broadcast from O(n²) work into O(n): at 500 seats the per-socket rebuild alone cost ~73 ms
+    // of JSON per broadcast, which starved the event loop for the whole join storm.
+    let playerPayload: ReturnType<typeof toRoomPayload> | null = null;
+    let elevatedPayload: ReturnType<typeof toRoomPayload> | null = null;
+    /** Memoised diffs for this broadcast, keyed by the prev/next variant pair. */
+    const patchCache = new Map<
+      string,
+      { patches: ReturnType<typeof diffRoomPayloads>; withinBudget: boolean }
+    >();
     for (const socketId of sockets) {
       const s = io.sockets.sockets.get(socketId) as GameSocket | undefined;
       if (!s?.ctx) continue;
       const playerId = s.ctx.playerId;
       const member = playerId ? (room.members.get(playerId) ?? null) : null;
       if (!member) continue;
-      const next = toRoomPayload(room, isElevated(member));
+      let next: ReturnType<typeof toRoomPayload>;
+      if (isElevated(member)) {
+        elevatedPayload ??= toRoomPayload(room, true);
+        next = elevatedPayload;
+      } else {
+        playerPayload ??= toRoomPayload(room, false);
+        next = playerPayload;
+      }
       const prev = s.ctx.lastRoomPayload;
       if (prev && s.ctx.lastRoomVersion !== null && room.stateVersion > s.ctx.lastRoomVersion) {
-        const patches = diffRoomPayloads(prev, next);
-        // Keep deltas under the frame budget; a big room churns into a snapshot instead.
-        if (patches.length > 0 && JSON.stringify(patches).length < 12_000) {
+        // `prev` is always one of the two cached projections (it was cached when it was sent), so
+        // the diff has only four possible inputs and can be memoised per broadcast for the same
+        // O(n²) -> O(n) reason as above.
+        const prevKey = prev === elevatedPayload ? 'e' : 'p';
+        const nextKey = next === elevatedPayload ? 'e' : 'p';
+        const key = `${prevKey}${nextKey}`;
+        let entry = patchCache.get(key);
+        if (entry === undefined) {
+          const patches = diffRoomPayloads(prev, next);
+          // Keep deltas under the frame budget; a big room churns into a snapshot instead. The
+          // size check is hoisted here so it runs once per variant pair, not once per socket.
+          entry = { patches, withinBudget: JSON.stringify(patches).length < 12_000 };
+          patchCache.set(key, entry);
+        }
+        const { patches } = entry;
+        if (patches.length > 0 && entry.withinBudget) {
           s.emit(
             'message',
             makeEnvelope('state.delta', {
@@ -500,9 +553,16 @@ export function createGateway(opts: GatewayOptions): { io: Server; close: () => 
           continue;
         }
       }
+      // A room change can also be the moment a game starts, so the snapshot must carry the current
+      // projection rather than assuming the lobby.
       s.emit(
         'message',
-        makeEnvelope('state.snapshot', { room: next, self: selfOf(member), game: null, serverTs }),
+        makeEnvelope('state.snapshot', {
+          room: next,
+          self: selfOf(member),
+          game: opts.gameViewFor ? opts.gameViewFor(room, member) : null,
+          serverTs,
+        }),
       );
       s.ctx.lastRoomVersion = room.stateVersion;
       s.ctx.lastRoomPayload = next;
@@ -520,8 +580,54 @@ export function createGateway(opts: GatewayOptions): { io: Server; close: () => 
     };
   }
 
+  /**
+   * Pushes only the game portion of the state to every seat (P4).
+   *
+   * Game views change on every tick (timers) and every answer, far more often than room state, and
+   * they are not patch-able: each player's view is a different projection of the same game. So they
+   * travel as a small `state.snapshot` carrying the room payload the socket already holds, which
+   * keeps the client's merge model unchanged (a snapshot always wins).
+   */
+  function broadcastGame(room: Room) {
+    if (!opts.gameViewFor) return;
+    const sockets = io.sockets.adapter.rooms.get(ROOM_CHANNEL(room.code));
+    if (!sockets) return;
+    const serverTs = Date.now();
+    // The room payload has only two variants (player/elevated), so build each at most once per
+    // broadcast. Rebuilding per socket made each answer cost O(n) work and each question O(n²),
+    // which is what starved a 500-seat room.
+    let playerPayload: ReturnType<typeof toRoomPayload> | null = null;
+    let elevatedPayload: ReturnType<typeof toRoomPayload> | null = null;
+    for (const socketId of sockets) {
+      const s = io.sockets.sockets.get(socketId) as GameSocket | undefined;
+      if (!s?.ctx) continue;
+      const member = s.ctx.playerId ? (room.members.get(s.ctx.playerId) ?? null) : null;
+      if (!member) continue;
+      // The game view is per-seat by design (role projection, own score), so it is not cached.
+      const game = opts.gameViewFor(room, member);
+      if (!game) continue;
+      s.emit(
+        'message',
+        makeEnvelope('state.snapshot', buildSnapshotMessage(room, member, { game, serverTs })),
+      );
+      // The room payload is unchanged by a game tick, so the delta baseline stays valid.
+      s.ctx.lastRoomVersion = room.stateVersion;
+      if (isElevated(member)) {
+        elevatedPayload ??= toRoomPayload(room, true);
+        s.ctx.lastRoomPayload = elevatedPayload;
+      } else {
+        playerPayload ??= toRoomPayload(room, false);
+        s.ctx.lastRoomPayload = playerPayload;
+      }
+    }
+  }
+
   return {
     io,
+    /** Broadcasts a room change (lobby, roster, settings). */
+    broadcast: broadcastSnapshot,
+    /** Broadcasts a game-only update to everyone seated in the room. */
+    broadcastGame,
     // Socket.IO 4's close() returns a promise when given no callback; awaiting that is enough.
     close: async () => {
       await io.close();
