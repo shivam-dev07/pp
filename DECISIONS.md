@@ -57,3 +57,45 @@ Append-only log. Newest last. Format: date — decision — reason — alternati
 **Decision:** Intents carry a client-generated UUID (or any 8–64 char `[A-Za-z0-9_-]`) `opId`; the server dedupes per seat.
 **Reason:** Short ids risk collisions across a 500-player room; url-safe charset keeps them safe in logs and keys.
 **Rejected:** No minimum (collision-prone), opaque server-generated ids (breaks client retry semantics).
+
+## D-010 — Revoked seat tokens are refused, not downgraded to a fresh join
+**Date:** 2026-11-28
+**Decision:** A valid, correctly-signed token for this room whose seat no longer exists is answered with `KICKED` (revoked) or `SESSION_EXPIRED` (otherwise) instead of silently creating a new identity under the requested name.
+**Reason:** A unit test showed a kicked player could otherwise re-enter immediately by replaying their token with a new display name — a moderation bypass.
+**Rejected:** Treating any invalid token as a fresh join (simple, but makes kick/ban advisory only).
+
+## D-011 — `state.delta` carries `room.stateVersion` as a patch
+**Date:** 2026-11-28
+**Decision:** Every delta includes a `replace` patch for `room.stateVersion` alongside the changed paths; clients treat a delta whose `fromVersion` does not match their held version as a gap and request a snapshot.
+**Reason:** Without the version in the patch set, a client that replayed deltas kept a stale version and could never detect a missed frame.
+**Rejected:** Relying on the envelope alone (the client applies patches generically), re-sending a full snapshot on every change (500-player rooms would flood the venue Wi-Fi).
+
+## D-012 — Large room deltas fall back to snapshots above 12 KB
+**Date:** 2026-11-28
+**Decision:** Per-room player lists are diffed as a whole-list replace; a delta larger than 12 KB is replaced by a full `state.snapshot` for that socket.
+**Reason:** At 500 players a full list is ~25 KB, and a delta is only worth it when it is meaningfully smaller than the snapshot.
+**Rejected:** Per-player fine-grained patches (index-shift bugs when players leave), never falling back (bandwidth blowup).
+
+## D-013 — Session secret: mandatory in production, random per-process in dev/test
+**Date:** 2026-11-28
+**Decision:** `JWT_SECRET` is required when `NODE_ENV=production`; otherwise the server generates a random secret and logs a warning.
+**Reason:** Boot must fail loudly in production, but a developer should not need a secret file to run the stack. The tradeoff (reconnects invalid after a dev restart) is acceptable and is documented in the log line.
+**Rejected:** Committing a default secret (leaks into the repo), making the variable mandatory everywhere (blocks `pnpm dev` out of the box).
+
+## D-014 — One metrics registry per app instance
+**Date:** 2026-11-28
+**Decision:** `createMetrics()` builds a `Registry` per `buildApp` call instead of registering on the prom-client global registry; event-loop lag is sampled via a gauge the app updates.
+**Reason:** Integration tests (and any process hosting two app instances) crashed with "metric already registered" — a real limitation for embedded/test usage.
+**Rejected:** A `resetMetrics()` test hook (fragile across parallel test files).
+
+## D-015 — Room snapshots persist dirty rooms only, and deletions are queued
+**Date:** 2026-11-28
+**Decision:** `flushNow()` writes only codes in the dirty set and clears exactly those codes; TTL eviction queues the code in `deletedRooms` so the next flush deletes the stored snapshot.
+**Reason:** Two test-caught bugs: clearing all dirty flags dropped concurrent rooms, and a removed room could be resurrected from a stale snapshot after a restart.
+**Rejected:** Writing every room on every flush (O(rooms) write amplification), TTL on the Redis key alone (a snapshot can outlive a deliberately ended room on the in-memory store).
+
+## D-016 — `state.requestSnapshot` acknowledges before answering
+**Date:** 2026-11-28
+**Decision:** The intent sends an ack, then the snapshot; `room.leave` also acks before clearing the seat.
+**Reason:** The opId dedupe record can only be written while the caller still has a seat, and clients await acks — both orderings were caught by integration tests hanging.
+**Rejected:** Acking after the state change (dedupe record lost), not acking at all (silent client stalls).

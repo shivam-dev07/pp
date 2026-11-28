@@ -33,7 +33,57 @@ pnpm --filter @party/web dev         # SPA on http://localhost:5173 (proxies /ap
 ```
 
 Useful endpoints: `GET /healthz`, `GET /readyz` (503 until ready), `GET /metrics`,
-`GET /api/public/config`.
+`GET /api/public/config`, `GET /api/rooms/:code` (read-only room lookup for the join screen).
+
+### Realtime protocol (P1)
+
+The Socket.IO endpoint is `/socket.io`. Every frame is a versioned envelope:
+
+```jsonc
+// client -> server
+{ "v": 1, "opId": "<8-64 url-safe chars>", "t": "room.join", "payload": { "code": "ABCD", "name": "Riya" } }
+// server -> client
+{ "v": 1, "t": "state.snapshot", "payload": { "room": {...}, "self": {...}, "game": null, "serverTs": 1700000000000 } }
+{ "v": 1, "t": "state.delta",    "payload": { "fromVersion": 7, "toVersion": 8, "patches": [...] } }
+{ "v": 1, "t": "error",          "payload": { "code": "ROOM_LOCKED", "message": "...", "fatal": false } }
+```
+
+Operational rules that matter when debugging:
+
+- **`opId` is the idempotency key.** Replaying a frame with the same `opId` returns the recorded
+  ack and performs nothing. Clients should keep using the same `opId` across retries.
+- **Deltas must chain.** A client must treat `fromVersion !== itsVersion` as a gap, then send
+  `state.requestSnapshot` with `{ knownVersion }`. Never apply a delta out of order.
+- **Every intent gets an ack or an error** (`ack` event with the same `opId`). If you see neither,
+  the frame was rejected at the envelope level before dispatch.
+- **`fatal: true`** on an error means the socket has been detached from the room (kick, ban,
+  version mismatch); the client should re-join from scratch.
+- Players never receive `settings.facilitatorPin`; only the host seat and PIN-verified
+  facilitators do.
+
+### Room lifecycle and persistence
+
+- Rooms live in memory (`RoomManager`) and are snapshotted to Redis when `REDIS_URL` is set,
+  otherwise to an in-memory store with identical semantics.
+- Flush cadence: every 5 s for dirty rooms, plus a final flush on `SIGINT`/`SIGTERM`.
+- On boot the server restores non-ended rooms. Restored players start **offline** and must
+  reconnect with their session token to reoccupy their seat.
+- Cleanup: idle rooms after `ROOM_IDLE_TTL_SECONDS`, ended rooms after
+  `ROOM_ENDED_TTL_SECONDS`; eviction also deletes the stored snapshot so a restart cannot
+  resurrect a dead room.
+- If Redis is unreachable at boot the server logs a warning, runs in degraded mode
+  (`/readyz` reports `degraded: "redis_unavailable"`) and keeps serving from memory.
+
+### Live smoke test
+
+Proves the built server behaves end-to-end (create → join → refresh → kick → lock):
+
+```bash
+pnpm --filter @party/server build
+NODE_ENV=development PORT=3999 JWT_SECRET=smoke-test-secret-0123456789abcdef \
+  node apps/server/dist/index.js &            # or: pnpm --filter @party/server start
+node apps/server/test/live-smoke.mjs http://127.0.0.1:3999
+```
 
 ### Full stack with Docker
 
@@ -108,6 +158,11 @@ scripts/         bots, seeds, load tests
 | `ERR_PNPM_IGNORED_BUILDS` | Approve the named package in `pnpm-workspace.yaml` → `allowBuilds`. Never use `--ignore-scripts`. |
 | `eslint: file was not found by the project service` | The file is outside the package's `tsconfig.json`. Add it to `include` (test files are already included; keep `rootDir: "."`). |
 | `/readyz` returns 503 | Server is still probing dependencies; readiness flips after boot completes. |
+| `/readyz` shows `degraded: "redis_unavailable"` | Redis was unreachable at boot; the server is running on in-memory snapshots (reconnects survive, full restarts do not). Start Redis and restart if persistence is required. |
+| Clients stop updating but stay connected | The client missed a delta. It must compare `fromVersion` with its held version and send `state.requestSnapshot`. Check the browser console for gap warnings. |
+| A player is stuck as "offline" after refreshing | The session token is expired (`SESSION_TOKEN_TTL_HOURS`) or was signed by a different `JWT_SECRET` (a dev restart regenerates it). Re-join by name. |
+| A kicked player claims they could rejoin | They must be resuming a **revoked** seat — that is refused with `KICKED`. If they joined with a new name, ban instead of kick (`player.ban`). |
+| `A metric with the name ... has already been registered` | Something is using the prom-client global registry. Use `createMetrics()` per app instance (DECISIONS D-014). |
 | Port in use | Set `PORT` / `SERVER_PORT` / `WEB_PORT` in `.env`. |
 
 ## Commit hygiene

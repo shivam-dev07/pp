@@ -1,0 +1,513 @@
+import type { Server as HttpServer } from 'node:http';
+
+import {
+  ErrorCode,
+  makeEnvelope,
+  parseClientMessage,
+  type ClientMessageType,
+} from '@party/protocol';
+import { Server, type Socket } from 'socket.io';
+
+import type { Logger } from '../config/logger.js';
+import type { Metrics } from '../lib/metrics.js';
+import type { Room, RoomManager, RoomMember } from '../rooms/room-manager.js';
+
+import { DedupeStore } from './dedupe.js';
+import { RateLimiter } from './rate-limit.js';
+import { createRttState } from './rtt.js';
+import { diffRoomPayloads, isElevated, snapshotEnvelope, toRoomPayload } from './views.js';
+
+/**
+ * Socket.IO gateway (P1 task 2).
+ *
+ * Responsibilities:
+ *  - version + origin checks before any handler runs;
+ *  - message size cap, per-socket rate limiting, per-IP join limiting;
+ *  - opId idempotency for intents;
+ *  - ping/pong RTT estimation and client clock-offset handshake;
+ *  - dispatching room mutations to the room manager and broadcasting views;
+ *  - never letting a malformed frame crash the process.
+ */
+
+export type SocketContext = {
+  socketId: string;
+  roomCode: string | null;
+  playerId: string | null;
+  rtt: ReturnType<typeof createRttState>;
+  connectedAt: number;
+  /** Clock offset measured from the handshake: serverTs - clientTs. */
+  clientClockOffsetMs: number | null;
+  /** Last room payload sent to this socket, for delta diffing. */
+  lastRoomVersion: number | null;
+  lastRoomPayload: ReturnType<typeof toRoomPayload> | null;
+};
+
+export type GatewayOptions = {
+  httpServer: HttpServer;
+  manager: RoomManager;
+  log: Logger;
+  metrics: Metrics;
+  env: {
+    CORS_ORIGINS: string[];
+    RATE_LIMIT_INTENTS_PER_SECOND: number;
+    RATE_LIMIT_JOINS_PER_MINUTE: number;
+    MAX_MESSAGE_BYTES: number;
+  };
+  /** Optional hook used by the game runner (P4) to route `game.intent` frames. */
+  onGameIntent?: (socket: GameSocket, gameId: string, intent: unknown) => void;
+  onGameFacilitator?: (socket: GameSocket, gameId: string | undefined, command: unknown) => void;
+  /** Called after a successful join so the caller can push a game snapshot. */
+  onRoomJoined?: (socket: GameSocket, room: Room, member: RoomMember, resumed: boolean) => void;
+  /** Called on disconnect. */
+  onRoomLeft?: (socket: GameSocket, room: Room, member: RoomMember) => void;
+};
+
+export type GameSocket = Socket & { ctx: SocketContext };
+
+const ROOM_CHANNEL = (code: string) => `room:${code}`;
+
+export function createGateway(opts: GatewayOptions): { io: Server; close: () => Promise<void> } {
+  const { manager, metrics, log, env } = opts;
+
+  const io = new Server(opts.httpServer, {
+    path: '/socket.io',
+    serveClient: false,
+    cors: { origin: env.CORS_ORIGINS, credentials: true },
+    // Venue Wi-Fi with flaky mobile radios: keep the upgrade path cheap, fail fast.
+    pingInterval: 10_000,
+    pingTimeout: 12_000,
+    maxHttpBufferSize: env.MAX_MESSAGE_BYTES,
+    transports: ['websocket', 'polling'],
+    // Reject unknown origins at the engine level (Section P11: WebSocket origin check).
+    allowRequest: (req, callback) => {
+      const origin = req.headers.origin;
+      if (!origin) return callback(null, true);
+      callback(null, env.CORS_ORIGINS.includes(origin));
+    },
+  });
+
+  const intentsLimiter = new RateLimiter({
+    ratePerSecond: env.RATE_LIMIT_INTENTS_PER_SECOND,
+    burst: env.RATE_LIMIT_INTENTS_PER_SECOND * 2,
+    maxKeys: 20_000,
+  });
+  const joinsLimiter = new RateLimiter({
+    ratePerSecond: env.RATE_LIMIT_JOINS_PER_MINUTE / 60,
+    burst: env.RATE_LIMIT_JOINS_PER_MINUTE,
+    maxKeys: 20_000,
+  });
+  const dedupe = new DedupeStore<Record<string, unknown>>(256);
+  /** snapshot listeners per room (game runner hooks in here in P4). */
+  const roomListeners = new Map<string, Set<() => void>>();
+
+  io.on('connection', (rawSocket) => {
+    const socket = rawSocket as GameSocket;
+    socket.ctx = {
+      socketId: socket.id,
+      roomCode: null,
+      playerId: null,
+      rtt: createRttState(),
+      connectedAt: Date.now(),
+      clientClockOffsetMs: null,
+      lastRoomVersion: null,
+      lastRoomPayload: null,
+    };
+    metrics.activeSockets.inc();
+    log.debug({ socketId: socket.id }, 'socket connected');
+
+    socket.on('message', (raw: unknown) => {
+      // Contain every failure: one bad intent must never take the room (or the process) down.
+      try {
+        handleFrame(socket, raw);
+      } catch (error) {
+        log.error({ err: error, socketId: socket.id }, 'intent handler threw');
+        sendError(socket, ErrorCode.INTERNAL, 'Something went wrong handling that action');
+      }
+    });
+
+    // Socket.IO's typed event path is unused on purpose: every frame goes through `message` so
+    // validation, metrics and rate limiting cannot be bypassed.
+    socket.on('disconnect', (reason) => {
+      metrics.activeSockets.dec();
+      const member = manager.disconnectSocket(socket.id);
+      if (member && socket.ctx.roomCode) {
+        const room = manager.get(socket.ctx.roomCode);
+        if (room) {
+          opts.onRoomLeft?.(socket, room, member);
+          broadcastSnapshot(room);
+        }
+      }
+      log.debug({ socketId: socket.id, reason }, 'socket disconnected');
+    });
+  });
+
+  function handleFrame(socket: GameSocket, raw: unknown) {
+    const started = process.hrtime.bigint();
+    const parsed = parseClientMessage(raw);
+
+    if (!parsed.ok) {
+      metrics.rejections.inc({ code: parsed.code });
+      if (parsed.code === ErrorCode.VERSION_UNSUPPORTED) {
+        sendError(socket, ErrorCode.VERSION_UNSUPPORTED, parsed.message, { fatal: true });
+        socket.disconnect(true);
+        return;
+      }
+      sendError(socket, parsed.code, parsed.message);
+      return;
+    }
+
+    const type = parsed.message.t;
+    metrics.intents.inc({ type });
+
+    // Per-socket budget (ping is free: it is the keepalive).
+    if (type !== 'ping') {
+      const lim = intentsLimiter.take(socket.id);
+      if (!lim.ok) {
+        metrics.rejections.inc({ code: ErrorCode.RATE_LIMITED });
+        sendError(socket, ErrorCode.RATE_LIMITED, 'Slow down a little');
+        return;
+      }
+    }
+
+    // Idempotency: replay the recorded ack for a duplicate opId.
+    const opId = parsed.message.opId;
+    if (opId && socket.ctx.playerId) {
+      const prior = dedupe.get(opId, socket.ctx.playerId);
+      if (prior) {
+        sendAck(socket, opId, prior.result);
+        return;
+      }
+    }
+
+    try {
+      dispatch(socket, type, parsed.message.payload as Record<string, unknown>, opId);
+    } finally {
+      const ms = Number(process.hrtime.bigint() - started) / 1e9;
+      metrics.intentLatency.observe({ type }, ms);
+    }
+  }
+
+  function dispatch(
+    socket: GameSocket,
+    type: ClientMessageType,
+    payload: Record<string, unknown>,
+    opId: string | undefined,
+  ) {
+    switch (type) {
+      case 'ping': {
+        const clientTs = payload.clientTs as number;
+        const serverTs = Date.now();
+        // RTT from the client's own send timestamp (no server-side state needed).
+        socket.emit(
+          'message',
+          makeEnvelope('pong', { seq: Math.floor(serverTs), clientTs, serverTs }),
+        );
+        return;
+      }
+
+      case 'room.create': {
+        const ip = socket.handshake.address;
+        const lim = joinsLimiter.take(ip);
+        if (!lim.ok)
+          return sendError(socket, ErrorCode.RATE_LIMITED, 'Too many rooms created from here');
+        const created = manager.create({
+          maxPlayers: payload.maxPlayers as number | undefined,
+          teamMode: payload.teamMode as boolean | undefined,
+          tenantSlug: (payload.tenantSlug as string | undefined) ?? null,
+          eventId: (payload.eventId as string | undefined) ?? null,
+          hostName: payload.hostName as string | undefined,
+        });
+        if (!created.ok) return sendError(socket, created.code, created.message);
+        // Bind the creating socket to the host seat.
+        manager.reclaimHost(created.room.code, socket.id, created.token);
+        void socket.join(ROOM_CHANNEL(created.room.code));
+        socket.ctx.roomCode = created.room.code;
+        socket.ctx.playerId = created.host.id;
+        sendAck(socket, opId, {
+          roomCode: created.room.code,
+          playerId: created.host.id,
+          sessionToken: created.token,
+          facilitatorPin: created.facilitatorPin,
+        });
+        emitSnapshotTo(socket, created.room);
+        return;
+      }
+
+      case 'room.join': {
+        const ip = socket.handshake.address;
+        // Reconnects with a valid token must not be rate-limited out of their own seat.
+        if (!payload.sessionToken) {
+          const lim = joinsLimiter.take(ip);
+          if (!lim.ok) return sendError(socket, ErrorCode.RATE_LIMITED, 'Too many join attempts');
+        }
+        const joined = manager.join({
+          code: payload.code as string,
+          name: payload.name as string,
+          socketId: socket.id,
+          sessionToken: payload.sessionToken as string | undefined,
+          role: payload.role as 'player' | 'facilitator' | undefined,
+          facilitatorPin: payload.facilitatorPin as string | undefined,
+          avatar: payload.avatar as string | undefined,
+        });
+        if (!joined.ok) return sendError(socket, joined.code, joined.message);
+        void socket.join(ROOM_CHANNEL(joined.room.code));
+        socket.ctx.roomCode = joined.room.code;
+        socket.ctx.playerId = joined.member.id;
+        sendAck(socket, opId, {
+          roomCode: joined.room.code,
+          playerId: joined.member.id,
+          sessionToken: joined.token,
+          resumed: joined.resumed,
+        });
+        emitSnapshotTo(socket, joined.room);
+        opts.onRoomJoined?.(socket, joined.room, joined.member, joined.resumed);
+        broadcastSnapshot(joined.room);
+        return;
+      }
+
+      case 'room.leave': {
+        const { room, member } = requireSeat(socket);
+        if (!room || !member) return;
+        // Ack (and record for dedupe) before clearing the seat.
+        sendAck(socket, opId, { left: true });
+        manager.leave(room.code, member.id);
+        void socket.leave(ROOM_CHANNEL(room.code));
+        socket.ctx.roomCode = null;
+        socket.ctx.playerId = null;
+        broadcastSnapshot(room);
+        return;
+      }
+
+      case 'room.lock': {
+        const room = requireElevated(socket);
+        if (!room) return;
+        manager.setLocked(room.code, payload.locked as boolean);
+        sendAck(socket, opId, { locked: payload.locked as boolean });
+        broadcastSnapshot(room);
+        return;
+      }
+
+      case 'player.kick': {
+        const room = requireElevated(socket);
+        if (!room) return;
+        const target = payload.playerId as string;
+        const res = manager.kick(room.code, target, { ban: false });
+        if (!res.ok) return sendError(socket, res.code, res.message);
+        notifyKicked(room, target, 'kicked');
+        sendAck(socket, opId, { kicked: target });
+        broadcastSnapshot(room);
+        return;
+      }
+
+      case 'player.ban': {
+        const room = requireElevated(socket);
+        if (!room) return;
+        const target = payload.playerId as string;
+        if (payload.banned === true) {
+          const res = manager.kick(room.code, target, { ban: true });
+          if (!res.ok) return sendError(socket, res.code, res.message);
+          notifyKicked(room, target, 'banned');
+          sendAck(socket, opId, { banned: target });
+        } else {
+          // Un-ban by name.
+          const target_ = room.members.get(target);
+          if (target_) room.banned.delete(target_.nameKey);
+          sendAck(socket, opId, { unbanned: target });
+        }
+        broadcastSnapshot(room);
+        return;
+      }
+
+      case 'player.mute': {
+        const room = requireElevated(socket);
+        if (!room) return;
+        const member = manager.setMuted(
+          room.code,
+          payload.playerId as string,
+          payload.muted as boolean,
+        );
+        if (!member) return sendError(socket, ErrorCode.NOT_FOUND, 'Player not found');
+        sendAck(socket, opId, { muted: payload.muted as boolean });
+        broadcastSnapshot(room);
+        return;
+      }
+
+      case 'state.requestSnapshot': {
+        const room = socket.ctx.roomCode ? manager.get(socket.ctx.roomCode) : undefined;
+        if (!room) return sendError(socket, ErrorCode.ROOM_NOT_FOUND, 'Not in a room');
+        // Acknowledge first: clients await the ack and would otherwise hang on this intent.
+        sendAck(socket, opId, { requested: true });
+        emitSnapshotTo(socket, room);
+        return;
+      }
+
+      case 'game.intent': {
+        const { room, member } = requireSeat(socket);
+        if (!room || !member) return;
+        if (member.muted) return sendError(socket, ErrorCode.NOT_ALLOWED, 'You are muted');
+        const gameId = payload.gameId as string;
+        opts.onGameIntent?.(socket, gameId, payload.intent);
+        sendAck(socket, opId, { received: true });
+        return;
+      }
+
+      case 'game.facilitator': {
+        const room = requireElevated(socket);
+        if (!room) return;
+        opts.onGameFacilitator?.(socket, payload.gameId as string | undefined, payload.command);
+        sendAck(socket, opId, { received: true });
+        return;
+      }
+
+      default: {
+        // Exhaustiveness guard: adding a message type forces a handler here.
+        const never: never = type;
+        log.warn({ type: never }, 'unhandled client message type');
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ helpers
+
+  function sendError(
+    socket: GameSocket,
+    code: ErrorCode,
+    message: string,
+    extra: { fatal?: boolean; opId?: string } = {},
+  ) {
+    metrics.rejections.inc({ code });
+    socket.emit('message', makeEnvelope('error', { code, message, ...extra }));
+  }
+
+  /**
+   * Sends an ack and records it for idempotent replay. Recording happens first: some intents
+   * (room.leave) clear the seat, which would otherwise make the record impossible.
+   */
+  function sendAck(
+    socket: GameSocket,
+    opId: string | undefined,
+    result: Record<string, unknown> | undefined,
+  ) {
+    if (!opId) return;
+    const payload = result ?? {};
+    const playerId = socket.ctx.playerId;
+    if (playerId) dedupe.record(opId, playerId, payload);
+    socket.emit('ack', { opId, ok: true, ...payload });
+  }
+
+  function requireSeat(socket: GameSocket): { room?: Room; member?: RoomMember } {
+    if (!socket.ctx.roomCode || !socket.ctx.playerId) {
+      sendError(socket, ErrorCode.NOT_ALLOWED, 'Join a room first');
+      return {};
+    }
+    const room = manager.get(socket.ctx.roomCode);
+    const member = room?.members.get(socket.ctx.playerId);
+    if (!room || !member) {
+      sendError(socket, ErrorCode.SESSION_EXPIRED, 'Your seat is no longer active');
+      return {};
+    }
+    return { room, member };
+  }
+
+  function requireElevated(socket: GameSocket): Room | undefined {
+    const { room, member } = requireSeat(socket);
+    if (!room || !member) return undefined;
+    if (!isElevated(member)) {
+      sendError(socket, ErrorCode.NOT_ALLOWED, 'Only the host or a facilitator can do that');
+      return undefined;
+    }
+    return room;
+  }
+
+  function notifyKicked(room: Room, playerId: string, reason: 'kicked' | 'banned') {
+    // Close over the room's member set: the socket may already be detached from the manager.
+    const channel = io.sockets.adapter.rooms.get(ROOM_CHANNEL(room.code));
+    if (!channel) return;
+    for (const socketId of channel) {
+      const gs = io.sockets.sockets.get(socketId) as GameSocket | undefined;
+      if (gs?.ctx.playerId !== playerId) continue;
+      gs.emit(
+        'message',
+        makeEnvelope('error', {
+          code: reason === 'kicked' ? ErrorCode.KICKED : ErrorCode.BANNED,
+          message:
+            reason === 'kicked' ? 'You were removed by the host' : 'You were banned by the host',
+          fatal: true,
+        }),
+      );
+      void gs.leave(ROOM_CHANNEL(room.code));
+      gs.ctx.roomCode = null;
+      gs.ctx.playerId = null;
+    }
+  }
+
+  /** Always a full snapshot: used on join, reconnect and explicit resync requests. */
+  function emitSnapshotTo(socket: GameSocket, room: Room) {
+    const playerId = socket.ctx.playerId;
+    const member = playerId ? (room.members.get(playerId) ?? null) : null;
+    socket.emit('message', snapshotEnvelope(room, member, Date.now()));
+    socket.ctx.lastRoomVersion = room.stateVersion;
+    socket.ctx.lastRoomPayload = toRoomPayload(room, isElevated(member));
+  }
+
+  /**
+   * Broadcasts room state to every socket in the room. Sends a delta when the viewer's previous
+   * payload is compatible, otherwise a full snapshot.
+   */
+  function broadcastSnapshot(room: Room) {
+    const sockets = io.sockets.adapter.rooms.get(ROOM_CHANNEL(room.code));
+    const serverTs = Date.now();
+    if (!sockets) return;
+    for (const socketId of sockets) {
+      const s = io.sockets.sockets.get(socketId) as GameSocket | undefined;
+      if (!s?.ctx) continue;
+      const playerId = s.ctx.playerId;
+      const member = playerId ? (room.members.get(playerId) ?? null) : null;
+      if (!member) continue;
+      const next = toRoomPayload(room, isElevated(member));
+      const prev = s.ctx.lastRoomPayload;
+      if (prev && s.ctx.lastRoomVersion !== null && room.stateVersion > s.ctx.lastRoomVersion) {
+        const patches = diffRoomPayloads(prev, next);
+        // Keep deltas under the frame budget; a big room churns into a snapshot instead.
+        if (patches.length > 0 && JSON.stringify(patches).length < 12_000) {
+          s.emit(
+            'message',
+            makeEnvelope('state.delta', {
+              fromVersion: s.ctx.lastRoomVersion,
+              toVersion: room.stateVersion,
+              patches,
+            }),
+          );
+          s.ctx.lastRoomVersion = room.stateVersion;
+          s.ctx.lastRoomPayload = next;
+          continue;
+        }
+      }
+      s.emit(
+        'message',
+        makeEnvelope('state.snapshot', { room: next, self: selfOf(member), game: null, serverTs }),
+      );
+      s.ctx.lastRoomVersion = room.stateVersion;
+      s.ctx.lastRoomPayload = next;
+    }
+
+    for (const listener of roomListeners.get(room.code) ?? []) listener();
+  }
+
+  function selfOf(member: RoomMember) {
+    return {
+      playerId: member.id,
+      role: member.seat === 0 ? 'host' : member.isFacilitator ? 'facilitator' : 'player',
+      name: member.name,
+      connected: member.connected,
+    };
+  }
+
+  return {
+    io,
+    // Socket.IO 4's close() returns a promise when given no callback; awaiting that is enough.
+    close: async () => {
+      await io.close();
+    },
+  };
+}

@@ -4,7 +4,7 @@ import { Counter, Gauge, Histogram, Registry, collectDefaultMetrics } from 'prom
  * Prometheus metrics registry (Section P10). Kept in one module so every subsystem increments
  * through typed helpers instead of ad-hoc strings.
  */
-export function createMetrics() {
+export function createMetrics(): Metrics {
   const registry = new Registry();
   collectDefaultMetrics({ register: registry, prefix: 'node_' });
 
@@ -72,19 +72,11 @@ export function createMetrics() {
   });
 
   // Event-loop lag sampled on demand by the /metrics route.
-  registry.registerMetric(
-    new Gauge({
-      name: 'party_event_loop_lag_seconds',
-      help: 'Event loop lag measured at scrape time',
-      collect() {
-        const start = process.hrtime.bigint();
-        setImmediate(() => {
-          const lag = Number(process.hrtime.bigint() - start) / 1e9;
-          this.set(lag);
-        });
-      },
-    }),
-  );
+  const eventLoopLag = new Gauge({
+    name: 'party_event_loop_lag_seconds',
+    help: 'Event loop lag measured by the sampler',
+    registers: [registry],
+  });
 
   return {
     registry,
@@ -99,6 +91,7 @@ export function createMetrics() {
     outboundDropped,
     redisHealthy,
     dbHealthy,
+    eventLoopLag,
   };
 }
 
@@ -115,4 +108,5 @@ export interface Metrics {
   outboundDropped: Counter;
   redisHealthy: Gauge;
   dbHealthy: Gauge;
+  eventLoopLag: Gauge;
 }

@@ -24,6 +24,9 @@ export default tseslint.config(
       '**/*.timestamp-*.mjs',
       '**/turbo-*.log',
       '**/eslint.config.mjs',
+      // Standalone operator scripts run with plain `node` (not compiled, not typechecked), kept as
+      // .mjs on purpose so they can be run against a deployed build without a toolchain.
+      '**/test/live-*.mjs',
     ],
   },
   js.configs.recommended,
