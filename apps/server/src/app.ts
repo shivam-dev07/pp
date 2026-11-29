@@ -9,6 +9,8 @@ import { ErrorCode, GAME_IDS, makeEnvelope, type GameId } from '@party/protocol'
 import Fastify from 'fastify';
 import { Redis } from 'ioredis';
 
+import { registerColleagueRoutes, type ColleagueApp } from './colleague/routes.js';
+import { createSubmissionStore, type SubmissionStore } from './colleague/submission-store.js';
 import type { Env } from './config/env.js';
 import { createLogger, type Logger } from './config/logger.js';
 import { toFacilitatorCmd } from './games/facilitator.js';
@@ -44,6 +46,10 @@ export interface BuildAppOptions {
   /** Injected for tests (deterministic clock, memory store). */
   manager?: RoomManager;
   snapshotStore?: SnapshotStore;
+  /** Injected for tests; otherwise a memory store is created. */
+  submissionStore?: SubmissionStore;
+  /** Clock override for the colleague routes. */
+  now?: () => number;
   startTimers?: boolean;
 }
 
@@ -493,6 +499,33 @@ export async function buildApp(opts: BuildAppOptions) {
     return session;
   }
 
+  /**
+   * Guess the Colleague submissions (P8).
+   *
+   * The store is created here rather than injected so the routes share one instance with the game
+   * adapter. `submissionStore` is exposed on the return value for tests that need to seed or inspect
+   * it; nothing in the game loop reaches into it directly.
+   */
+  const submissionStore = opts.submissionStore ?? createSubmissionStore({});
+
+  // The single cast in this file: see the note on ColleagueApp for why Fastify's logger generic
+  // will not unify structurally.
+  registerColleagueRoutes(app as unknown as ColleagueApp, {
+    store: submissionStore,
+    now: opts.now,
+    log,
+    findRoom: (code) => {
+      const room = manager.get(code);
+      return room ? { code: room.code, tenantSlug: room.tenantSlug, eventId: room.eventId } : null;
+    },
+    seatedMember: (request, roomCode) => {
+      const room = manager.get(roomCode);
+      if (!room) return null;
+      const seated = requireSeatedMember({ headers: request.headers, body: undefined }, room);
+      return seated.ok ? { id: seated.member.id, seat: seated.member.seat } : null;
+    },
+  });
+
   // Cleanup job: expired rooms + periodic snapshot flush.
   let cleanupTimer: NodeJS.Timeout | null = null;
   if (opts.startTimers !== false) {
@@ -526,5 +559,5 @@ export async function buildApp(opts: BuildAppOptions) {
     await app.close();
   };
 
-  return { app, ctx, close, gateway, manager };
+  return { app, ctx, close, gateway, manager, submissionStore };
 }
