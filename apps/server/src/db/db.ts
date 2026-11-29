@@ -44,7 +44,8 @@ export interface DbOptions {
 export class PgliteDb implements Db {
   private readonly client: PGlite;
   private closed = false;
-  private inTransaction = false;
+  /** Tail of the transaction queue; see the note on 	ransaction for why it exists. */
+  private txQueue: Promise<void> = Promise.resolve();
   private readonly log: Logger;
 
   constructor(opts: DbOptions) {
@@ -71,17 +72,19 @@ export class PgliteDb implements Db {
    * connection is held by the open transaction and the inner query waits on it forever. PGlite hands
    * the transaction its own handle, and every statement must go through that.
    *
-   * Nested calls would need savepoints to be correct, and no caller in this project uses them, so a
-   * nested call is refused rather than silently mishandled.
+   * PGlite has a single connection, so transactions cannot truly overlap. Rather than reject the
+   * second call (which made concurrent `finishSession` calls — the exact race this code exists to
+   * handle — throw instead of queueing), calls are serialised through a promise chain. The observable
+   * behaviour matches a pool: each transaction sees a consistent snapshot, and two callers racing to
+   * write the same row are ordered rather than interleaved.
+   *
+   * Nesting is still refused, via the handle's own `transaction`, because a nested call that appears
+   * to commit but does not is worse than a loud error.
    */
-  async transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T> {
+  transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T> {
     this.assertOpen();
-    if (this.inTransaction) {
-      throw new Error('nested transactions are not supported; use one level');
-    }
-    this.inTransaction = true;
-    try {
-      return await this.client.transaction(async (tx) => {
+    const run = async (): Promise<T> =>
+      this.client.transaction(async (tx) => {
         const handle: Db = {
           query: async <R>(sql: string, params: unknown[] = []) => {
             const result = await tx.query<R>(sql, params);
@@ -98,9 +101,14 @@ export class PgliteDb implements Db {
         };
         return fn(handle);
       });
-    } finally {
-      this.inTransaction = false;
-    }
+
+    // Chain onto the tail, keeping the chain alive even when a transaction rejects.
+    const result = this.txQueue.then(run, run);
+    this.txQueue = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
   }
 
   /** Applies any migrations this database has not seen, in order, and reports what it did. */
