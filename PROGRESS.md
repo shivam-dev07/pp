@@ -3,7 +3,7 @@
 > Maintained by the build harness. Status values: `todo / doing / done / blocked`.
 > **Next action** is always at the top of the phase table's first `doing` row.
 
-Last updated: 2026-11-29 (P10 complete: chaos 29/29, soak 9/9, six production defects found and fixed)
+Last updated: 2026-11-29 (P11 complete: XSS corpus 20/20, two input-handling defects fixed; deployed to a live host)
 
 ## Phase overview
 
@@ -20,12 +20,38 @@ Last updated: 2026-11-29 (P10 complete: chaos 29/29, soak 9/9, six production de
 | P8 | Game 5: Guess the Colleague | **done** |
 | P9 | Backend API, multi-tenancy, admin dashboard | **done** |
 | P10 | Robustness and observability pass | **done** |
-| P11 | Security hardening | todo |
+| P11 | Security hardening | **done** |
 | P12 | Testing suite consolidation and load tooling | todo |
 | P13 | Deployment and delivery | todo |
 | P14 | Karaoke (gated — awaiting client license confirmation) | blocked |
 
 **Next action:** P11 — security hardening. P10 made failure visible and survivable; P11 must make abuse expensive. The concrete work: a `docs/SECURITY.md` threat model, per-route rate limits reviewed against the now-configurable budgets (D-097), CSP and security headers on the web app behind the nginx config in `infra/`, dependency audit in CI, session/token lifetimes re-checked end to end, and a hostile-input pass over every socket intent and HTTP body. Start by reading D-079 to D-082 (auth) and D-085 (cross-tenant 404s) so the existing guarantees are not regressed.
+
+## P11 — Security hardening — done
+
+- [x] **XSS corpus** — scripts/xss.mjs, **20 checks**. 15 payloads through the player-name and host-name paths; every one refused with a protocol code or stored as data, none silently dropped. Plus a scan proving pps/web/src has no dangerouslySetInnerHTML, innerHTML or eval.
+- [x] **Security headers** — strict CSP (no inline scripts, no eval, object-src 'none', rame-ancestors 'self'), nosniff, referrer and permissions policies, served by scripts/serve.mjs and the nginx config; verified on the live URL.
+- [x] **Threat model and control inventory** — docs/SECURITY.md: transport, headers, auth, input handling, abuse limits, privacy, dependencies, and a residual-risk list ordered by importance.
+- [x] **Live deployment** — the product runs on a real host behind HTTPS, which is where the P10 numbers were finally shown at scale.
+
+### Bugs found and fixed while building P11
+
+1. **A rejected frame carried no opId.** handleFrame validated first and read the opId from the parsed result, which does not exist when validation fails. The client got an error frame it could not match to a pending intent, its promise never settled, and the UI spun forever on a name that was merely too long. Now lifted off the raw frame before validation.
+2. **displayNameSchema was never called on the join path.** 
+oom-manager checked only a minimum length, so the 20-character cap and the allowed character set — both defined in P1 — never applied. A 25-character script tag was accepted as a player name. Join and room creation now go through alidateDisplayName.
+
+### Deliberate gaps, recorded rather than hidden
+
+- **No data-retention enforcement.** Colleague submissions accumulate indefinitely. This is the largest open item in docs/SECURITY.md, because those are facts about real people.
+- **No HSTS** (would break local development until the deploy is genuinely TLS-only), **no pnpm audit/SBOM/Renovate** (there is no CI to run them in until P12), **no CAPTCHA adapter** (the rate limits bound the damage, and a CAPTCHA on a party join screen is worse than the abuse it prevents), **no admin MFA**.
+
+### Measured on the deployed host
+
+| Check | Result |
+|---|---|
+| pnpm test:chaos | **29/29** — 200 players return in **119 ms**, loop lag **27 ms** |
+| 300-bot soak, 8 min | lag p99 **8–37 ms** throughout, 300 sockets steady, rooms plateaued |
+| Both, on the laptop | chaos 28/29, lag 160–625 ms — the difference was the load generator sharing the machine |
 
 ## P10 — Robustness and observability pass — done
 

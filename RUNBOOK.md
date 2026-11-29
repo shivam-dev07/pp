@@ -593,6 +593,48 @@ hung until every client left, which under `docker stop` meant waiting out `SHUTD
 then being killed. If shutdown appears to hang, check that hook is still registered in
 `apps/server/src/app.ts`.
 
+## Security checks (P11)
+
+docs/SECURITY.md has the full inventory and the residual-risk list. The checks to run:
+
+`ash
+node scripts/xss.mjs     # 20 checks: the payload corpus, and the no-raw-HTML scan
+`
+
+Extend the corpus when a new user-visible text field appears. It is a list of payloads rather than a
+list of fields on purpose: a new field is covered by routing it through the same helper.
+
+### Deploying
+
+The product is deployed on a real host. Two processes and a tunnel:
+
+`ash
+sh /data/home/start.sh                     # game server on 4000, gateway on 8080
+tailscale funnel --bg 8080                 # public HTTPS in front of the gateway
+`
+
+scripts/serve.mjs is the gateway: it serves pps/web/dist and proxies /api/*, /socket.io/* and
+/metrics to the server, so everything is one origin. It applies the CSP and the other headers.
+Docker Compose uses nginx instead.
+
+Redeploying from a commit:
+
+`ash
+cd /data/home/app && git pull && pnpm build && sh /data/home/start.sh
+`
+
+### Reading the load numbers
+
+Run the load suites on the deployed host, not on a development machine. On a 4-core laptop the
+200-client storm and the 300-bot soak compete with the server for cores and report 3-20x worse
+numbers than the same code produces on a quiet host:
+
+| | Laptop | Deployed host |
+| --- | --- | --- |
+| 200 players return | 8,172 ms | **119 ms** |
+| Loop lag after the storm | 240 ms | **27 ms** |
+| 300-bot soak, lag p99 | 160-625 ms | **8-37 ms** |
+
 ## Troubleshooting
 
 | Symptom | Fix |

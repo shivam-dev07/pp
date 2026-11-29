@@ -631,3 +631,27 @@ Append-only log. Newest last. Format: date â€” decision â€” reason â�
 **Reason:** P10's brief asks for pino logs with correlation ids, and this was initially missed: `genReqId` existed for HTTP, but the socket path — which carries essentially all of a party's traffic — logged only `socketId`. A socket id changes on every reconnect, so it cannot tie a player's history together, and a stack trace from a room of 300 was untraceable to a person or an action. Echoing the request id means a user can quote something an operator can grep, and a client-side error report can be joined to the server log.
 **Rejected:** reusing `socketId` as the correlation id (changes on reconnect, which is exactly when you need to follow a player across events); a per-process counter (collides across restarts and across replicas); threading the id through every call signature (the context already travels with the socket).
 
+## D-106 — The opId is lifted off the raw frame before validation
+**Date:** 2026-11-29
+**Decision:** handleFrame reads `opId` from the raw incoming object before calling parseClientMessage, and attaches it to the error frame when validation fails.
+**Reason:** A schema rejection is still a rejection of a specific intent, and the client is awaiting that opId. Reading it after parsing meant a failed frame had no opId to attach, so the error frame carried no correlation, the client promise never settled, and the UI spun forever on a name that was merely too long. Found by the P11 XSS corpus, which pushed deliberately-invalid names and waited for a rejection that never arrived. The value is untrusted and is only ever echoed back to the same socket, never logged as trusted or used for routing.
+**Rejected:** omitting the opId on validation failures (the current behaviour, and the bug); timing out on the client (turns a clear error into a mystery).
+
+## D-107 — Every display name goes through validateDisplayName, including the host
+**Date:** 2026-11-29
+**Decision:** The fresh-join path and room creation both call `validateDisplayName` from `@party/protocol`, which applies the character set and the 20-character cap. Room creation falls back to "Host" rather than failing when the name is unacceptable.
+**Reason:** The schema was written in P1 and then never called: room-manager checked only a minimum length. A 25-character script tag was accepted as a player name, defeating the rule that existed specifically to keep the projector readable and to stop angle brackets and braces reaching a big screen. React escaped it, so nothing executed, but a control that is defined and not applied is worse than no control because it reads as protection. The fallback keeps room creation working for a client that sends nothing, which is a different question from whether a name it did send is acceptable.
+**Rejected:** rejecting the whole room creation (breaks a client that omits hostName, and the host can rename); trimming to 20 characters (silently changes the name the user chose).
+
+## D-108 — The chaos suite runs its server in a separate process
+**Date:** 2026-11-29
+**Decision:** scripts/chaos.mjs spawns apps/server/dist/index.js as a child process. Scenarios needing their own instance, or one whose snapshot store fails on demand (redis, restart), still build it themselves.
+**Reason:** Running the server in-process put it on the same event loop as the 200 Socket.IO clients of the storm scenario, so the client work was charged to the server. The storm measured 8.1 s for a return that takes 119 ms against a real server, and the loop-lag check failed at 240 ms where the real figure is 27 ms. The soak was already fixed this way (D-103); the chaos suite was not, and the in-process run is why the storm number never settled across repeated runs on the development machine.
+**Rejected (again):** running in-process for convenience (measures the test harness, not the server).
+
+## D-109 — A single-port Node gateway serves web and API together for this deployment
+**Date:** 2026-11-29
+**Decision:** scripts/serve.mjs serves apps/web/dist and proxies /api/*, /socket.io/* and /metrics to the game server, applying security headers to everything it serves. Docker Compose still uses nginx.
+**Reason:** The deployed host has no nginx, and one origin is what makes cookies, the CORS allow-list and the WebSocket upgrade simple: the browser never sees a second host. Path traversal is resolved and compared against the web root and answers 400; hashed assets are cached for a year while index.html, sw.js and the manifest revalidate, so a deploy actually reaches people.
+**Rejected:** installing nginx on the host (a second service to keep alive for one static directory); running vite preview (serves whatever is in dist with no security headers and no API proxy).
+
