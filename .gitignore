@@ -18,3 +18,6 @@ packages/*/turbo-*.log
 
 # E2E scratch data (submission store written by scripts/e2e-colleague.mjs)
 .e2e-colleague/
+
+# Local PGlite data directory (seed script and dev boots)
+.pglite/

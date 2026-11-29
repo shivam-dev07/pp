@@ -27,6 +27,7 @@
     "test:survey": "node scripts/e2e-survey.mjs",
     "test:draw": "node scripts/e2e-draw.mjs",
     "test:colleague": "node scripts/e2e-colleague.mjs",
+    "seed:demo": "node scripts/seed-demo.mjs",
     "test:load": "node scripts/load-500.mjs",
     "test:a11y:styleguide": "node scripts/screenshot-styleguide.mjs",
     "bundle": "node scripts/bundle-report.mjs",
