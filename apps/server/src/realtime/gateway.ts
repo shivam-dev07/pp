@@ -83,6 +83,15 @@ export type Gateway = {
   broadcast: (room: Room) => void;
   /** Broadcasts a game-only update to every seat in the room. */
   broadcastGame: (room: Room) => void;
+  /**
+   * Relays a drawing op to the seats that should see it (P7, D-058).
+   *
+   * Broadcast to everyone: whether a given client should *render* strokes is a matter for its own
+   * view (`receivesStrokes`), and the spec's default — guessers watch the board rather than their
+   * phone — is enforced by the controller UI, not by withholding data. This keeps one relay path
+   * instead of a per-recipient fan-out on the hottest message in the system.
+   */
+  broadcastStroke: (room: Room, frame: unknown) => void;
   close: () => Promise<void>;
 };
 
@@ -622,12 +631,24 @@ export function createGateway(opts: GatewayOptions): Gateway {
     }
   }
 
+  /**
+   * Relays a drawing op to every seat in the room (P7).
+   *
+   * This is the highest-frequency message in the system — a batch every ~50 ms per active drawer — so
+   * it is emitted once to the room channel rather than fanned out per socket. Unlike a game view it
+   * carries no per-recipient projection, so there is nothing to compute per seat.
+   */
+  function broadcastStroke(room: Room, frame: unknown) {
+    io.to(ROOM_CHANNEL(room.code)).emit('stroke', frame);
+  }
+
   return {
     io,
     /** Broadcasts a room change (lobby, roster, settings). */
     broadcast: broadcastSnapshot,
     /** Broadcasts a game-only update to everyone seated in the room. */
     broadcastGame,
+    broadcastStroke,
     // Socket.IO 4's close() returns a promise when given no callback; awaiting that is enough.
     close: async () => {
       await io.close();

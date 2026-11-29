@@ -181,13 +181,15 @@ pnpm test:lighthouse   # throttled-mobile performance/a11y/best-practices gate  
 pnpm test:trivia       # 1 host + 30 players, 5 questions, scores recomputed independently  (~30 s)
 pnpm test:bluff        # 1 host + 12 players, 2 rounds, anonymity + moderation + scores  (~25 s)
 pnpm test:survey       # 2 teams x 6 players, a full round with a steal, board secrecy  (~20 s)
+pnpm test:draw         # 1 drawer + 15 guessers, stroke fidelity, latency and bandwidth  (~25 s)
 pnpm test:load         # 500 bots in one room, p95 < 50 ms, zero dropped answers       (~2 min)
 pnpm verify:acceptance # build + every suite above
 ```
 
-`pnpm test:trivia`, `pnpm test:bluff`, `pnpm test:survey` and `pnpm test:load` drive real Socket.IO
-clients instead of a browser, so they need no Chrome. Each starts its own server on a dedicated port
-(trivia 4341, bluff 4342, survey 4343, load 4351) and tears it down. Set `E2E_QUIET=1` to silence the
+`pnpm test:trivia`, `pnpm test:bluff`, `pnpm test:survey`, `pnpm test:draw` and `pnpm test:load` drive
+real Socket.IO clients instead of a browser, so they need no Chrome. Each starts its own server on a
+dedicated port (trivia 4341, bluff 4342, survey 4343, draw 4344, load 4351) and tears it down. Set
+`E2E_QUIET=1` to silence the
 child-process logs.
 
 The load run is deliberately noisy about what it measures: the pass criterion is the **server's own**
@@ -256,6 +258,47 @@ Things worth knowing when debugging:
   strict, the facilitator has `override {action: "acceptAs", ...}` to hand the points over by hand.
 - **The host is not a contestant** (D-054): 12 players and a host is 6 v 6, not 7 v 6.
 - **Faceoff ties** rotate on tie wins, so the same captain cannot win every coin flip (D-051).
+
+## Running a Draw & Guess game
+
+Draw & Guess is a party drawing game: one player is handed three words and draws one on their phone,
+everyone else guesses from a masked hint, and both the drawer and the fastest guessers score.
+
+**From the UI:** open `/host`, pick **Draw & Guess**, set rounds and the drawing time, then start. The
+host screen shows the board; players join at `/play` and one of them is made the drawer automatically.
+
+**From the API** (what the acceptance suite does):
+
+```bash
+# 3. start the game
+curl -s -XPOST localhost:3001/api/rooms/ABCD/games \
+  -H "content-type: application/json" -H "x-session-token: <token>" \
+  -d '{"gameId":"draw","config":{"roundCount":3,"drawMs":90000,"wordChoices":3}}'
+
+# 4. the drawer picks a word, then streams strokes, then the host reveals
+#    intents: chooseWord | stroke | undo | clear | guess
+```
+
+Things worth knowing when debugging:
+
+- **The word pack is the server's, not the room's** (same reasoning as D-053). A `words` array sent in
+  the config is ignored; the server deals from `scripts/seeds/draw.json` (150 words, three tiers).
+  To add content edit the pack, or regenerate it with `node scripts/build-draw-seed.mjs`.
+- **Strokes do not travel in game state.** They are relayed on a separate `stroke` socket event and
+  kept in a capped log beside the module (D-058). If a drawing does not appear on the host, watch the
+  `stroke` event, not `state.snapshot` — the state deliberately carries only counts.
+- **A live stroke op carries only its own batch of points.** Renderers must *append* by `strokeId`,
+  not replace, or a stroke draws as several disconnected pieces. `undo` and `clear` arrive as
+  tombstones, so a replay from history lands on the same canvas.
+- **Coordinates are 0..1 on a 4:3 canvas** (D-057). Nothing is stored in device pixels, which is why a
+  reconnect on a different phone still reconstructs the drawing correctly.
+- **A correct guess is private.** Other players and the projector see `solvedCount` rise; `solvedNames`
+  only appears once the round has left `drawing` (D-060).
+- **"So close" is suppressed for words of 3 characters or fewer** (D-059). A one-letter miss on a short
+  word is most likely a different word, and a false "close" sends players hunting a fix that does not
+  exist. The seed pack also guarantees no two words are one edit apart.
+- **A drawer who draws nothing scores nothing.** `finishRound` pays the drawer only when the server's
+  own stroke tally says real ink reached the canvas.
 
 ## Build
 

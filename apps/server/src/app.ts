@@ -4,6 +4,7 @@ import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
+import type { DrawStrokeIntent } from '@party/game-engine/draw';
 import { ErrorCode, GAME_IDS, makeEnvelope, type GameId } from '@party/protocol';
 import Fastify from 'fastify';
 import { Redis } from 'ioredis';
@@ -339,6 +340,28 @@ export async function buildApp(opts: BuildAppOptions) {
         return;
       }
       session.syncSeats(seatsOf(seat.room));
+      // Drawing strokes take a side channel (D-058): they are high-frequency, they must not bump the
+      // state version, and the module only needs their counts. The stroke log is applied *before* the
+      // module sees the intent so both agree on what is on the canvas, and a refused stroke is
+      // reported back without waking the whole room.
+      if (isStrokeIntent(intent)) {
+        const accepted = session.recordStroke(intent.stroke);
+        if (!accepted) {
+          socket.emit(
+            'message',
+            makeEnvelope('error', {
+              code: ErrorCode.INVALID_PAYLOAD,
+              message: 'That drawing is too large for this round.',
+              ...(socket.ctx.inFlightOpId ? { opId: socket.ctx.inFlightOpId } : {}),
+            }),
+          );
+          return;
+        }
+      } else if (isCanvasIntent(intent)) {
+        // Undo and clear are tombstones in the same log, so a reconnecting host replays them too.
+        if (intent.type === 'undo') session.recordUndo(session.strokes.lastStrokeId());
+        else session.recordClear();
+      }
       const outcome = session.runner.intent(seat.member.id, intent, socket.ctx.rtt.ewmaMs ?? 0);
       if (!outcome.ok) {
         socket.emit(
@@ -418,6 +441,35 @@ export async function buildApp(opts: BuildAppOptions) {
       .map((m) => ({ id: m.id, name: m.name, team: m.team }));
   }
 
+  /**
+   * Narrows a game intent to a Draw & Guess stroke.
+   *
+   * The intent arrives typed as `{ type: string }` because the protocol does not know each game's
+   * vocabularies; the shape is checked here so a malformed stroke is ignored instead of reaching the
+   * stroke log and throwing.
+   */
+  function isStrokeIntent(intent: unknown): intent is { type: 'stroke'; stroke: DrawStrokeIntent } {
+    if (typeof intent !== 'object' || intent === null) return false;
+    const record = intent as Record<string, unknown>;
+    if (record.type !== 'stroke') return false;
+    const stroke = record.stroke;
+    if (typeof stroke !== 'object' || stroke === null) return false;
+    const s = stroke as Record<string, unknown>;
+    return (
+      typeof s.strokeId === 'string' &&
+      typeof s.color === 'string' &&
+      typeof s.size === 'number' &&
+      Array.isArray(s.points)
+    );
+  }
+
+  /** Undo and clear change the canvas without carrying stroke data. */
+  function isCanvasIntent(intent: unknown): intent is { type: 'undo' } | { type: 'clear' } {
+    if (typeof intent !== 'object' || intent === null) return false;
+    const type = (intent as Record<string, unknown>).type;
+    return type === 'undo' || type === 'clear';
+  }
+
   /** Lazily creates the session for a room and routes its broadcasts through the gateway. */
   function sessionFor(room: Room): GameSession {
     const existing = sessions.get(room.code);
@@ -428,6 +480,14 @@ export async function buildApp(opts: BuildAppOptions) {
         gateway.broadcastGame(room);
       },
       seats: () => seatsOf(room),
+      onStroke: (op) => {
+        gateway.broadcastStroke(room, {
+          v: 1,
+          t: 'draw.stroke',
+          serverTs: Date.now(),
+          payload: op,
+        });
+      },
     });
     sessions.set(room.code, session);
     return session;

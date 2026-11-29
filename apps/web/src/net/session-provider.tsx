@@ -68,6 +68,13 @@ export type SessionApi = {
   ) => Promise<{ ok: true } | { ok: false; code: string }>;
   /** Sends a facilitator command; rejected unless this seat is the host/facilitator. */
   sendFacilitator: (command: FacilitatorCommand, gameId?: GameId) => Promise<AckResult>;
+  /**
+   * Subscribes to drawing ops (P7).
+   *
+   * Strokes travel on their own event rather than as state deltas (D-058), so they need their own
+   * subscription. Returns an unsubscribe function; the caller owns cleanup.
+   */
+  onStroke: (handler: (op: unknown) => void) => () => void;
   session: StoredSession | null;
   /** True while a resume-in-progress reconnect is happening. */
   resuming: boolean;
@@ -279,6 +286,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   /**
+   * Subscribes to drawing ops.
+   *
+   * The socket is not exposed to components: strokes are a transport detail, and a component holding
+   * the raw socket would be free to emit arbitrary events. This narrow window is the whole surface.
+   */
+  const onStroke = useCallback<SessionApi['onStroke']>(
+    (handler) => socket.onStroke(handler),
+    [socket],
+  );
+
+  /**
    * Starts a game through the HTTP endpoint (P4).
    *
    * Starting a game is a one-off, authenticated host action rather than a gameplay message, so it is
@@ -312,6 +330,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       resuming,
       sendGameIntent,
       sendFacilitator,
+      onStroke,
       startGame,
     }),
     [
@@ -324,6 +343,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       resuming,
       sendGameIntent,
       sendFacilitator,
+      onStroke,
       startGame,
     ],
   );

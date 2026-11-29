@@ -110,6 +110,8 @@ export class SocketService {
   private socket: Socket | null = null;
   private handlers: InboundHandlers | null = null;
   private pending = new Map<string, Pending>();
+  /** Drawing-op subscribers (P7). A set, because the host canvas and a mirrored controller can both listen. */
+  private strokeHandlers = new Set<(op: unknown) => void>();
   private queue: {
     type: ClientMessageType;
     payload: unknown;
@@ -161,6 +163,19 @@ export class SocketService {
     this.openSocket();
   }
 
+  /**
+   * Subscribes to drawing ops (P7). Returns an unsubscribe function.
+   *
+   * Ops are broadcast to the room and carry no recipient information, so a subscriber gets every op
+   * including its own; the drawer's canvas ignores echoes of strokes it is already painting.
+   */
+  onStroke(handler: (op: unknown) => void): () => void {
+    this.strokeHandlers.add(handler);
+    return () => {
+      this.strokeHandlers.delete(handler);
+    };
+  }
+
   private openSocket(): void {
     this.setStatus(this.attempt === 0 ? 'connecting' : 'reconnecting', null);
 
@@ -194,6 +209,17 @@ export class SocketService {
 
     socket.on('message', (raw: unknown) => {
       this.handleInbound(raw);
+    });
+
+    // Drawing ops arrive on their own event (D-058): they are far too frequent to carry as state
+    // deltas, and they carry no per-recipient projection, so there is nothing to validate beyond the
+    // envelope. Subscribers filter for the game they are rendering.
+    socket.on('stroke', (raw: unknown) => {
+      const record = (raw ?? {}) as { t?: unknown; payload?: unknown };
+      if (typeof record.t === 'string' && record.t !== 'draw.stroke') return;
+      const op = record.payload;
+      if (typeof op !== 'object' || op === null) return;
+      for (const handler of this.strokeHandlers) handler(op);
     });
 
     socket.on('ack', (raw: unknown) => {

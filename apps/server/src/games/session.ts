@@ -1,8 +1,11 @@
+import type { DrawStrokeIntent } from '@party/game-engine/draw';
 import type { GameId } from '@party/protocol';
 
 import { createBluffAdapter } from './adapters/bluff.js';
+import { createDrawAdapter } from './adapters/draw.js';
 import { createSurveyAdapter } from './adapters/survey.js';
 import { createTriviaAdapter } from './adapters/trivia.js';
+import { StrokeLog, type StrokeOp } from './draw/stroke-log.js';
 import { GameRunner } from './runner.js';
 import type { Seat } from './types.js';
 
@@ -24,6 +27,12 @@ export type GameSessionOptions = {
   now?: () => number;
   /** Tick interval; game timers are coarse (seconds), so 200 ms is smooth without being hot. */
   tickMs?: number;
+  /**
+   * Called with each accepted drawing op. Strokes are relayed on their own channel rather than
+   * through the state broadcast: they change ~20 times a second per drawer, and folding them into the
+   * snapshot would bump the version and re-send the room for every 50 ms of drawing (D-058).
+   */
+  onStroke?: (op: StrokeOp) => void;
 };
 
 /** How often the loop runs by default. */
@@ -32,18 +41,32 @@ export const TICK_MS = 200;
 export class GameSession {
   readonly roomCode: string;
   readonly runner: GameRunner;
+  /**
+   * Stroke history for the current Draw & Guess round.
+   *
+   * Cleared when a round opens or the game ends. It lives here rather than in the module because the
+   * module is pure and JSON-serializable and a full stroke history is neither (D-058).
+   */
+  strokes = new StrokeLog();
   private timer: NodeJS.Timeout | null = null;
   private readonly onChange: () => void;
+  private readonly onStroke: ((op: StrokeOp) => void) | undefined;
   private readonly tickMs: number;
   private disposed = false;
 
   constructor(opts: GameSessionOptions) {
     this.roomCode = opts.roomCode;
     this.onChange = opts.onChange;
+    this.onStroke = opts.onStroke;
     this.tickMs = opts.tickMs ?? TICK_MS;
     this.runner = new GameRunner({
       ...(opts.now ? { now: opts.now } : {}),
-      adapters: [createTriviaAdapter(), createBluffAdapter(), createSurveyAdapter()],
+      adapters: [
+        createTriviaAdapter(),
+        createBluffAdapter(),
+        createSurveyAdapter(),
+        createDrawAdapter(),
+      ],
       onComplete: () => {
         // The room snapshot carries the summary; a broadcast is all the client needs.
         this.onChange();
@@ -65,7 +88,36 @@ export class GameSession {
 
   startGame(gameId: GameId, config: Record<string, unknown>, seats: Seat[]): void {
     const result = this.runner.start(gameId, config, seats);
-    if (result.ok) this.onChange();
+    if (result.ok) {
+      // A new game starts a new drawing, so nothing from a previous one may replay onto it.
+      this.strokes = new StrokeLog();
+      this.onChange();
+    }
+  }
+
+  /**
+   * Records a streamed stroke batch and relays it.
+   *
+   * Returns `false` when the log refused it (over a cap), in which case the caller should tell the
+   * drawer rather than silently dropping paint they can see on their own canvas.
+   */
+  recordStroke(batch: DrawStrokeIntent): boolean {
+    const result = this.strokes.append(batch);
+    if (!result.accepted) return false;
+    if (result.op && this.onStroke) this.onStroke(result.op);
+    return true;
+  }
+
+  /** Records an undo and relays the tombstone. */
+  recordUndo(strokeId: string | null): void {
+    const op = this.strokes.undo(strokeId);
+    if (op && this.onStroke) this.onStroke(op);
+  }
+
+  /** Records a clear and relays the tombstone. */
+  recordClear(): void {
+    const op = this.strokes.clear();
+    if (this.onStroke) this.onStroke(op);
   }
 
   /** Adds a seat if a game is running (late join). */

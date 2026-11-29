@@ -57,6 +57,21 @@
     --medal-3: #fbe4d6;
     --medal-3-ink: #8f3a10;
 
+    /* ---------- drawing palette (Draw & Guess, P7) ----------
+     * Eight ink colours for the canvas, plus the paper it draws on. These are deliberately saturated
+     * and far apart in hue: a projected board is viewed from the back of a room, and two similar
+     * colours make a drawing ambiguous rather than merely ugly.
+     */
+    --draw-ink-1: #111827;
+    --draw-ink-2: #6b7280;
+    --draw-ink-3: #ef4444;
+    --draw-ink-4: #f97316;
+    --draw-ink-5: #eab308;
+    --draw-ink-6: #22c55e;
+    --draw-ink-7: #3b82f6;
+    --draw-ink-8: #a855f7;
+    --draw-paper: #ffffff;
+
     /* ---------- focus ---------- */
     --ring: #4f2bff;
     --ring-offset: #ffffff;
@@ -146,6 +161,19 @@
     --medal-2-ink: #c3ccdd;
     --medal-3: #301d12;
     --medal-3-ink: #ffab7d;
+
+    /* Drawing palette in dark mode: the paper stays light because line art on a dark canvas reads as
+     * inverted to anyone who has ever drawn with a pen, and the inks are brightened so the darker
+     * ones stay visible against it. */
+    --draw-ink-1: #e5e7eb;
+    --draw-ink-2: #9ca3af;
+    --draw-ink-3: #f87171;
+    --draw-ink-4: #fb923c;
+    --draw-ink-5: #facc15;
+    --draw-ink-6: #4ade80;
+    --draw-ink-7: #60a5fa;
+    --draw-ink-8: #c084fc;
+    --draw-paper: #f8fafc;
 
     --ring: #8b6bff;
     --ring-offset: #0b0f1a;

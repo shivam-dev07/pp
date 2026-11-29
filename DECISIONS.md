@@ -339,4 +339,35 @@ Append-only log. Newest last. Format: date — decision — reason — alternati
 **Reason:** "Not allowed" and "not your turn" need different UI. A teammate who taps a guess should be told to wait for the captain, not shown an error that reads like a permissions or session failure. Collapsing them also made the acceptance test unable to distinguish a real authorization bug from correct turn enforcement — the first E2E run reported a correctly-rejected non-captain buzz as `NOT_ALLOWED` and it looked like auth was broken.
 **Rejected:** A free-form `message` only (untranslatable — clients map codes to localised strings), reusing `PHASE_MISMATCH` (it is not a timing problem), one code per engine result (five wire codes for two user-facing situations).
 
+## D-057 — The drawing surface is a 4:3 logical canvas with 0..1 normalized coordinates
+**Date:** 2026-11-29
+**Decision:** Every stroke point is stored and transmitted as `[x, y]` in 0..1 on both axes, clamped on arrival. The aspect ratio is fixed at 4:3 (`DRAW_ASPECT`), and brush sizes are stored in host pixels at a 1200-wide reference canvas, scaled to whatever surface is drawing.
+**Reason:** The drawer is on a phone held in portrait; the host is on a projector. If points were stored in device pixels, the same stroke would render at a completely different shape on the two surfaces, and a reconnect on a different screen size would silently redraw the picture wrong. Normalizing makes the recording independent of both screens, which is what lets the host render a stroke identically to how the drawer drew it. Clamping rather than rejecting out-of-range points is deliberate: a stray pixel outside the canvas is a client bug, and dropping the whole batch would visibly break a line the drawer can see on their own screen — the shape matters more than the coordinate being strictly legal.
+**Rejected:** Storing device pixels and scaling on render (a reconnect on a different device cannot then recover the original geometry), a square canvas (wastes the projector's width and makes drawings crop on phones), normalizing per-axis independently (a circle drawn on a 4:3 phone would become an oval on the 16:9 projector).
+
+## D-058 — Stroke data lives in a transport-side log, not in game state
+**Date:** 2026-11-29
+**Decision:** The `draw` module stores only *counts* (`strokeCount`, `pointCount`, `canvasCleared`) and the rules around them. The actual strokes live in a `StrokeLog` owned by the `GameSession`, relayed on a dedicated `stroke` socket event rather than through `state.snapshot`/`state.delta`.
+**Reason:** At 20 Hz a busy drawer sends roughly 1200 points a minute. Folding that into game state would make every tick's snapshot, every delta patch, and every reconnect carry the whole drawing, and each 50 ms batch would bump the room state version — re-sending the lobby to 500 sockets twenty times a second to deliver a line. Keeping the module pure and JSON-small also preserves the `GameRunner`'s erased-state contract (D-033). The trade-off is stated openly: drawing latency beats perfect history, so the log is capped by the same `DRAW_LIMITS` the module enforces, and `undo`/`clear` are recorded as tombstones rather than array surgery so a host that connects halfway through still replays to the same canvas.
+**Rejected:** Putting strokes in `DrawState` (makes snapshots O(canvas) and breaks the pure-module contract), a WebSocket per stroke (handshake and framing overhead for a 60-byte batch), sending absolute canvas snapshots periodically (enormous bandwidth, and it loses the incremental-draw feel), rewriting the log on undo (a late joiner would need the post-rewrite state rather than the event history, so the log stops being the single source of truth).
+
+## D-059 — `close` is never reported for words of 3 characters or fewer
+**Date:** 2026-11-29
+**Decision:** `judgeGuess` returns `close` only when both the guess and the secret are at least 4 characters and are exactly one edit apart. Below that it returns `wrong`.
+**Reason:** A false "so close" is worse than no feedback. With a 3-letter secret, `cat` and `car` and `cap` are all one substitution apart, so telling a player they are close sends them hunting for a spelling fix that does not exist and which, if they find it, still is not the answer. The seed pack is also checked for any two words within one edit of each other, so a "close" is only ever the intended near-miss and never a trap the pack itself planted.
+**Rejected:** Always reporting `close` at distance 1 (noisy and misleading for short words), reporting the edit distance to the player (turns the round into a solver rather than a guessing game), a dictionary-wide "did you mean" list (leaks the answer's neighbourhood).
+
+## D-060 — Correct guesses are private; the room sees a count, never a name, until the round ends
+**Date:** 2026-11-29
+**Decision:** A correct guess marks the solver in their own view only. Other players see `solvedCount` rise; the host sees `solvedCount` too and receives `solvedNames` **only once the phase has left `drawing`**.
+**Reason:** The host view is projected on a shared screen, so anything in it is public. Naming who solved it mid-round tells the whole room that the solver's guess — often announced out loud — was right, which ends the round for everyone else without them solving anything. The original implementation did leak names while live; the engine's own comment said counts-not-names but the host view contradicted it, and only the E2E caught the discrepancy because the unit test had been written to assert the leaky behaviour.
+**Rejected:** Showing names to the host only (the host view is the most public surface in the system), hiding the count too (players need to know the round is progressing), showing "someone" anonymously (a count already conveys that).
+
+## D-061 — Guessers are paid at the moment they guess, not at the reveal
+**Date:** 2026-11-29
+**Decision:** `onGuess` adds the speed-weighted points to the solver's score immediately and records the solve in `solved`; `finishRound` pays only the drawer.
+**Reason:** The first implementation accumulated solve points in `finishRound`, so a correct guess showed a score of 0 for the remainder of the round. To a player that reads as "my answer did not count", and it invited a second, pointless guess at an already-solved word. Paying at the guess also makes the score in the controller a live, meaningful number rather than something that appears only after the reveal. `finishRound` must not re-add the points, or every solve double-counts.
+**Rejected:** Keeping the deferred payment and showing a preview score (two sources of truth for one number), paying the drawer per solver at reveal but guessers immediately (asymmetric and confusing to explain on the board).
+
+
 

@@ -15,6 +15,14 @@ export {
   type AnswerButtonProps,
 } from './components/answer-button.js';
 export { Avatar, initialsOf, nameHash, type AvatarProps } from './components/avatar.js';
+export {
+  CANVAS_ASPECT,
+  drawStroke,
+  renderStrokes,
+  sizeToPixels,
+  toPixels,
+  type RenderStroke,
+} from './components/draw-canvas.js';
 export { Badge, type BadgeProps, type BadgeTone } from './components/badge.js';
 export {
   Button,
