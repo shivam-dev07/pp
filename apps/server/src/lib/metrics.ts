@@ -60,6 +60,11 @@ export function createMetrics(): Metrics {
     help: 'Deltas dropped because a socket buffer was saturated',
     registers: [registry],
   });
+  const outboundCoalesced = new Counter({
+    name: 'party_outbound_coalesced_total',
+    help: 'Stale room-state frames replaced by a newer one before being written',
+    registers: [registry],
+  });
   const redisHealthy = new Gauge({
     name: 'party_redis_healthy',
     help: '1 when the Redis snapshot store is reachable',
@@ -71,12 +76,22 @@ export function createMetrics(): Metrics {
     registers: [registry],
   });
 
-  // Event-loop lag sampled on demand by the /metrics route.
-  const eventLoopLag = new Gauge({
-    name: 'party_event_loop_lag_seconds',
-    help: 'Event loop lag measured by the sampler',
-    registers: [registry],
-  });
+  // Event-loop lag, published from the sampler in `event-loop-lag.ts` each time /metrics is scraped.
+  // Percentiles matter more than the mean: a p99 blowing out while p50 is flat is a different incident
+  // from a uniform slowdown, and only the former is worth paging someone for.
+  const makeLag = (label: string): Gauge =>
+    new Gauge({
+      name: `party_event_loop_lag_${label}_seconds`,
+      help: `Event loop lag ${label} over the rolling sampling window`,
+      registers: [registry],
+    });
+  const lag = {
+    mean: makeLag('mean'),
+    p50: makeLag('p50'),
+    p90: makeLag('p90'),
+    p99: makeLag('p99'),
+    max: makeLag('max'),
+  };
 
   return {
     registry,
@@ -89,9 +104,10 @@ export function createMetrics(): Metrics {
     rtt,
     snapshotDuration,
     outboundDropped,
+    outboundCoalesced,
     redisHealthy,
     dbHealthy,
-    eventLoopLag,
+    lag,
   };
 }
 
@@ -106,7 +122,26 @@ export interface Metrics {
   rtt: Histogram;
   snapshotDuration: Histogram<'target'>;
   outboundDropped: Counter;
+  outboundCoalesced: Counter;
   redisHealthy: Gauge;
   dbHealthy: Gauge;
-  eventLoopLag: Gauge;
+  /** Event-loop lag gauges, written by `publishLag` on each scrape. */
+  lag: LagGauges;
+}
+
+export type LagGauges = Record<'mean' | 'p50' | 'p90' | 'p99' | 'max', Gauge>;
+
+/**
+ * Copies a lag summary into the gauges. Called from the /metrics handler so the numbers are no staler
+ * than the scrape that contains them.
+ */
+export function publishLag(
+  metrics: Metrics,
+  summary: { meanMs: number; p50Ms: number; p90Ms: number; p99Ms: number; maxMs: number },
+): void {
+  metrics.lag.mean.set(summary.meanMs / 1000);
+  metrics.lag.p50.set(summary.p50Ms / 1000);
+  metrics.lag.p90.set(summary.p90Ms / 1000);
+  metrics.lag.p99.set(summary.p99Ms / 1000);
+  metrics.lag.max.set(summary.maxMs / 1000);
 }

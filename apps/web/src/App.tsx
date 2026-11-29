@@ -4,6 +4,7 @@ import { Link, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { AdminShell } from './admin/admin-shell';
 import { AuthProvider, useAuth } from './admin/auth-context';
 import { LoginScreen } from './admin/login-screen';
+import { ErrorBoundary } from './components/error-boundary';
 import { HomePage } from './routes/home';
 import { HostPage } from './routes/host';
 import { PlayPage } from './routes/play';
@@ -106,27 +107,59 @@ function EventWizardRoute() {
 export function App() {
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/host" element={<HostPage />} />
-      <Route path="/play" element={<PlayPage />} />
+      <Route
+        path="/"
+        element={
+          <ErrorBoundary label="home">
+            <HomePage />
+          </ErrorBoundary>
+        }
+      />
+      <Route
+        path="/host"
+        element={
+          <ErrorBoundary label="host">
+            <HostPage />
+          </ErrorBoundary>
+        }
+      />
+      <Route
+        path="/play"
+        element={
+          <ErrorBoundary label="player">
+            <PlayPage />
+          </ErrorBoundary>
+        }
+      />
       <Route
         path="/admin/*"
         element={
-          <AuthProvider>
-            <AdminRoutes />
-          </AuthProvider>
+          <ErrorBoundary label="admin">
+            <AuthProvider>
+              <AdminRoutes />
+            </AuthProvider>
+          </ErrorBoundary>
         }
       />
       {/* Colleague fun-fact form. The token in the path is the only credential it needs. */}
-      <Route path="/submit/:token" element={<SubmitPage />} />
+      <Route
+        path="/submit/:token"
+        element={
+          <ErrorBoundary label="submission">
+            <SubmitPage />
+          </ErrorBoundary>
+        }
+      />
       <Route
         path="/styleguide"
         element={
-          <Suspense
-            fallback={<p className="p-8 text-body text-text-muted">Loading the design system…</p>}
-          >
-            <StyleguidePage />
-          </Suspense>
+          <ErrorBoundary label="styleguide">
+            <Suspense
+              fallback={<p className="p-8 text-body text-text-muted">Loading the design system…</p>}
+            >
+              <StyleguidePage />
+            </Suspense>
+          </ErrorBoundary>
         }
       />
       <Route path="*" element={<NotFound />} />

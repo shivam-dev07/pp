@@ -3,7 +3,7 @@
 > Maintained by the build harness. Status values: `todo / doing / done / blocked`.
 > **Next action** is always at the top of the phase table's first `doing` row.
 
-Last updated: 2026-11-29 (P9 complete: multi-tenant backend, admin dashboard, 25/25 API acceptance and 21/21 browser checks)
+Last updated: 2026-11-29 (P10 complete: chaos 29/29, soak 9/9, six production defects found and fixed)
 
 ## Phase overview
 
@@ -19,13 +19,60 @@ Last updated: 2026-11-29 (P9 complete: multi-tenant backend, admin dashboard, 25
 | P7 | Game 4: Draw & Guess | **done** |
 | P8 | Game 5: Guess the Colleague | **done** |
 | P9 | Backend API, multi-tenancy, admin dashboard | **done** |
-| P10 | Robustness and observability pass | todo |
+| P10 | Robustness and observability pass | **done** |
 | P11 | Security hardening | todo |
 | P12 | Testing suite consolidation and load tooling | todo |
 | P13 | Deployment and delivery | todo |
 | P14 | Karaoke (gated — awaiting client license confirmation) | blocked |
 
-**Next action:** P10 — robustness and observability. The groundwork exists (pino with redaction, prom-client metrics, snapshot flush on shutdown), but nothing has been *tested against failure*: no chaos suite for a dropped Redis, a killed socket mid-game, a stalled database or a full disk. P10 should make each of those a test that runs, and add the dashboards and alerts that would tell an operator it happened.
+**Next action:** P11 — security hardening. P10 made failure visible and survivable; P11 must make abuse expensive. The concrete work: a `docs/SECURITY.md` threat model, per-route rate limits reviewed against the now-configurable budgets (D-097), CSP and security headers on the web app behind the nginx config in `infra/`, dependency audit in CI, session/token lifetimes re-checked end to end, and a hostile-input pass over every socket intent and HTTP body. Start by reading D-079 to D-082 (auth) and D-085 (cross-tenant 404s) so the existing guarantees are not regressed.
+
+## P10 — Robustness and observability pass — done
+
+Goal: make failure boring. Every scenario below is a script that runs, not a claim.
+
+- [x] **Event-loop lag sampler** — `apps/server/src/lib/event-loop-lag.ts`, **8 tests**. A self-re-arming timer, because `monitorEventLoopDelay` coalesces missed firings and reported a deliberately blocked 120 ms loop as a max of 16.1 ms (D-094).
+- [x] **Metrics wired and honest** — lag now published at scrape time from the rolling window; the previously dead `eventLoopLag`, `dbHealthy` and `outboundDropped` gauges are live; rooms/sockets/players read at scrape time rather than from a 30 s timer that reported zero (D-098).
+- [x] **Backpressure** — `realtime/outbound-sender.ts`, **8 tests**. A per-socket high-water mark; room-state frames are replaced rather than queued, discrete frames are never dropped (D-095). New counters `party_outbound_coalesced_total` / `party_outbound_dropped_total`.
+- [x] **Graceful degradation, database** — `admin/retry-queue.ts`, **9 tests**, plus `test/results-recorder-degradation.test.ts`, **3 tests**. A finished game's write is queued in memory with exponential backoff and drains when Postgres returns; the queue is capped and logs at error level if it must drop.
+- [x] **Graceful degradation, Redis** — `/api/public/config` reports `degraded`, the host screen polls it every 30 s and shows a warning strip (`net/server-status.ts`, `components/degradation-notice.tsx`, **3 tests**).
+- [x] **Error boundaries and error reporting** — `components/error-boundary.tsx` wraps every route with recovery actions (try again / reload / home); `lib/error-reporting.ts` is a pluggable hook, **off by default**, that never transmits route query strings or hashes, **8 tests**.
+- [x] **Chaos suite** — `pnpm test:chaos` (`scripts/chaos.mjs`), **29/29 checks**: drop/reconnect mid-game, 200-player storm, 800 ms/10 % loss on 30 % of bots, host refresh mid-question, Redis outage and recovery, server kill and restart. Process-level handlers fail the run on any unhandled rejection or uncaught exception.
+- [x] **Soak suite** — `pnpm test:soak` (`scripts/soak.mjs`), **9/9 checks**. Spawns the server as a child process so lag is measured on the server alone (D-103); cycles every config-driven game; shortens room TTLs so cleanup is exercised rather than deferred (D-104).
+- [x] **Grafana dashboard** — `infra/grafana/dashboard.json`, 20 panels covering every metric the phase lists.
+- [x] **Config hardening** — every limit is an environment variable with a documented default; `ROOM_CLEANUP_INTERVAL_SECONDS`, `RATE_LIMIT_ROOMS_PER_MINUTE` and `RATE_LIMIT_GAME_STARTS_PER_MINUTE` were hard-coded and are now configurable. All defaults are tabulated in `RUNBOOK.md`.
+- [x] **Evidence** — `docs/RELIABILITY.md`: expected behaviour per failure mode, both suites' output, the metric list, the defects found, and the limits of the evidence.
+
+| Check | Result |
+|---|---|
+| `pnpm verify` | green (format, typecheck, lint, tokens, test, build) |
+| Server tests | **580** (was 552 at the end of P9) |
+| Engine coverage | statements **99.67 %**, branches **95.17 %** (gate: 95/95) |
+| `pnpm test:chaos` | **29/29** |
+| `pnpm test:soak` | **9/9** (120 bots, 4 min: 20,203 games, lag p99 26 ms, heap floor +6 MB, 0 errors) |
+| Soak at 300 bots, 28 min | heap floor **flat**, sockets **no leak**, but lag p99 **28–625 ms** — above the 100 ms criterion on this 4-core laptop because the 300-bot load generator shares the machine and burns 704 s of CPU against the server's 930 s. Stated as a limitation, not explained away. |
+
+### Bugs found and fixed while building P10
+
+Six production defects and one usability defect. The value of the phase is this list, not the green ticks.
+
+1. **`app.close()` hung whenever any client was connected.** Fastify waits for open connections to drain and a live WebSocket never drains, so `docker stop` mid-event would have waited out the grace period and then been killed, losing whatever shutdown wanted to flush. Fixed from a `preClose` hook (D-096). An `onClose` hook is *not* sufficient — measured, Fastify has already begun waiting by then.
+2. **Join rate limit keyed on IP alone, at 30/min.** The 31st guest behind one venue NAT was rejected. Every real party is one NAT. Now keyed per (IP, room) at 600/min, with room creation and game starts on their own budgets (D-097).
+3. **Three metrics read zero forever.** `party_rooms_active`, `party_sockets_active` and `party_players_connected` were written by a 30 s timer, or never written at all, so the dashboard showed 0 rooms and 0 players while 201 sockets were connected (D-098).
+4. **A mass disconnect stalled the event loop for 2.5 s.** Each socket's disconnect handler broadcast the full room state synchronously; 200 simultaneous drops meant 200 full-roster broadcasts in one tick, which every connected player experienced as a freeze. Coalesced per tick, the stall fell to 42 ms (D-099).
+5. **Every join projected the room twice** — once for the snapshot, once again to seed the delta baseline. That doubled join cost and was the dominant remaining cost of a 200-player return (163 ms peak) (D-100).
+6. **Survey Showdown had no `endGame`.** A host ending a Survey game was told the command was unavailable and the room stayed locked in `in_game` — no other game could ever be started in it. Found only because the soak cycles every game through one room (D-101).
+7. **A rejected game config returned `INVALID_GAME_CONFIG` with no reason**, making it impossible to diagnose from outside. The runner's message is now included (D-102).
+
+### Deliberate limitations, carried forward
+
+- **No Docker, no Postgres, no Redis in this environment** (D-006). The Redis and database chaos scenarios use in-process fakes that fail and recover on demand. They prove the server's behaviour under those failures, not the drivers' behaviour under a real network partition.
+- **The retry queue is in memory.** If the process dies with results queued, they are lost. Capped and logged at error level when it drops; a durable outbox is the correct long-term answer and is not built.
+- **Only `finish` writes are queued**, not `start` — a start may need a row that does not exist yet, so queueing it risks a foreign-key failure on drain.
+- **The 300-bot lag criterion is unproven on this hardware.** Demonstrated at 120 bots (p99 26 ms). Confirming 300 needs the load generator on a separate machine; P12's k6/artillery work is the natural place.
+- **The 500-seat lobby join storm is still ~60 s** in absolute terms. It is bounded, and no longer quadratic in broadcasts, but a faster path would batch lobby rosters.
+- **Guess the Colleague is excluded from the soak cycle** by design — it refuses host-supplied rosters, and its E2E suite covers the approval path.
+- Carried over from P9: PGlite stands in for Postgres; the colleague roster cache is per-process; photos live in an in-process `WeakMap`; logo upload is still a URL field; live session monitoring with a kick action is still not built; there is no web component-test harness (DOM logic is tested by stubbing `window`).
 
 ## P9 — Backend API, multi-tenancy and admin dashboard — done
 

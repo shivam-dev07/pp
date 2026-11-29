@@ -5,9 +5,14 @@ import { BrowserRouter } from 'react-router-dom';
 import { registerSW } from 'virtual:pwa-register';
 
 import { App } from './App';
+import { installGlobalErrorHandlers } from './lib/error-reporting';
 import { SessionProvider } from './net/session-provider';
 import './i18n';
 import './styles.css';
+
+// Catches what a render boundary cannot: errors thrown in event handlers, timers and unawaited
+// promises. Reporting is off by default — nothing leaves the browser until a reporter is installed.
+installGlobalErrorHandlers();
 
 // Registers the offline shell. autoUpdate keeps a long-lived party on the newest build after a
 // refresh, which matters more than avoiding one extra reload.

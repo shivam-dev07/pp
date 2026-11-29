@@ -76,6 +76,11 @@ export default tseslint.config(
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
       '@typescript-eslint/unbound-method': 'off',
+      // Test doubles implement an async interface without awaiting anything. A fake database that
+      // returns a fixed array is *supposed* to be synchronous inside an `async` signature; forcing an
+      // `await Promise.resolve()` into every stub would add noise to make a lint rule happy without
+      // making the test any better. Production code keeps the rule.
+      '@typescript-eslint/require-await': 'off',
     },
   },
 );

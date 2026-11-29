@@ -66,7 +66,11 @@ export function isElevated(member: RoomMember | null | undefined): boolean {
 export function buildSnapshotMessage(
   room: Room,
   member: RoomMember | null,
-  opts: { game?: StateSnapshotMessage['game']; serverTs?: number } = {},
+  opts: {
+    game?: StateSnapshotMessage['game'];
+    serverTs?: number;
+    roomPayload?: RoomSnapshotPayload;
+  } = {},
 ): StateSnapshotMessage {
   const elevated = isElevated(member);
   const self: SelfView | null = member
@@ -78,7 +82,10 @@ export function buildSnapshotMessage(
       }
     : null;
   return {
-    room: toRoomPayload(room, elevated),
+    // Callers that have already projected the room pass it in. The gateway does, because it also needs
+    // the same projection to seed the delta baseline for that socket — projecting it twice made every
+    // join twice as expensive, which dominated the 200-player reconnect storm (D-100).
+    room: opts.roomPayload ?? toRoomPayload(room, elevated),
     self,
     game: opts.game ?? null,
     serverTs: opts.serverTs ?? Date.now(),

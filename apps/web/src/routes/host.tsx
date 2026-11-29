@@ -19,6 +19,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ColleagueSubmissions } from '../components/colleague-submissions';
+import { DegradationNotice } from '../components/degradation-notice';
 import { GameStage } from '../components/game-stage';
 import { PlayerList } from '../components/player-list';
 import { errorKey } from '../net/error-messages';
@@ -78,6 +79,7 @@ export function HostPage() {
                 : 'reconnecting'
           }
         />
+        <DegradationNotice />
         <Card title={t('host.createTitle')} description={t('app.tagline')} padding="lg">
           <div className="flex flex-col gap-4">
             <Input

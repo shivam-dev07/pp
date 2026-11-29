@@ -596,6 +596,26 @@ describe('survey: facilitator override', () => {
   });
 });
 
+describe('survey: facilitator can end the game', () => {
+  /**
+   * Regression: Survey was the only game with no `endGame` case, so a host ending it was told the
+   * command was unavailable and the room stayed locked in `in_game` — no other game could start there.
+   * The P10 soak found this by cycling every game through one room.
+   */
+  it('ends the game and reports the finished phase', () => {
+    const state = started();
+    const ended = unwrap(surveyModule.onFacilitator(state, { type: 'endGame' }));
+    expect(ended.phase).toBe('finished');
+    expect(ended.deadline).toBeNull();
+  });
+
+  it('ends even from a mid-round phase', () => {
+    const { state } = inPlay(config());
+    const ended = unwrap(surveyModule.onFacilitator(state, { type: 'endGame' }));
+    expect(ended.phase).toBe('finished');
+  });
+});
+
 describe('survey: pause, resume and round multipliers', () => {
   it('pauses and resumes like trivia', () => {
     const state = started();

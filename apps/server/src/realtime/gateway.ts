@@ -14,6 +14,7 @@ import type { Metrics } from '../lib/metrics.js';
 import type { Room, RoomManager, RoomMember } from '../rooms/room-manager.js';
 
 import { DedupeStore } from './dedupe.js';
+import { createOutboundSender } from './outbound-sender.js';
 import { RateLimiter } from './rate-limit.js';
 import { createRttState } from './rtt.js';
 import { buildSnapshotMessage, diffRoomPayloads, isElevated, toRoomPayload } from './views.js';
@@ -57,7 +58,11 @@ export type GatewayOptions = {
     CORS_ORIGINS: string[];
     RATE_LIMIT_INTENTS_PER_SECOND: number;
     RATE_LIMIT_JOINS_PER_MINUTE: number;
+    /** Separate budget for `room.create`, which is a different operation from joining (D-097). */
+    RATE_LIMIT_ROOMS_PER_MINUTE: number;
     MAX_MESSAGE_BYTES: number;
+    /** Per-socket buffer size above which room-state frames coalesce (P10). */
+    OUTBOUND_HIGH_WATER_BYTES: number;
   };
   /** Optional hook used by the game runner (P4) to route `game.intent` frames. */
   onGameIntent?: (socket: GameSocket, gameId: string, intent: unknown) => void;
@@ -125,6 +130,30 @@ export function createGateway(opts: GatewayOptions): Gateway {
     burst: env.RATE_LIMIT_JOINS_PER_MINUTE,
     maxKeys: 20_000,
   });
+  /**
+   * Room creation has its own budget, separate from joins (D-097).
+   *
+   * Sharing the join limiter tied two unrelated things together: a venue wifi behind one address — or a
+   * soak running 300 bots from localhost — burned its join budget creating rooms. Creation is also the
+   * expensive, abusable operation (it allocates a room and a code), so it deserves a limit that is
+   * deliberately tighter than joins in rate but not so tight that an office testing the product trips it.
+   */
+  const createLimiter = new RateLimiter({
+    ratePerSecond: env.RATE_LIMIT_ROOMS_PER_MINUTE / 60,
+    burst: env.RATE_LIMIT_ROOMS_PER_MINUTE,
+    maxKeys: 20_000,
+  });
+  // Room-state frames coalesce per socket instead of queueing without bound (D-095). Discrete frames
+  // (acks, errors, game events) are never touched, so ordering guarantees are unchanged.
+  const outbound = createOutboundSender({
+    highWaterBytes: env.OUTBOUND_HIGH_WATER_BYTES,
+    onDrop: () => {
+      metrics.outboundDropped.inc();
+    },
+    onCoalesce: () => {
+      metrics.outboundCoalesced.inc();
+    },
+  });
   const dedupe = new DedupeStore<Record<string, unknown>>(256);
   /** snapshot listeners per room (game runner hooks in here in P4). */
   const roomListeners = new Map<string, Set<() => void>>();
@@ -164,7 +193,14 @@ export function createGateway(opts: GatewayOptions): Gateway {
         const room = manager.get(socket.ctx.roomCode);
         if (room) {
           opts.onRoomLeft?.(socket, room, member);
-          broadcastSnapshot(room);
+          // Scheduled, not immediate (D-099).
+          //
+          // When a room empties at once — wifi drops, a laptop lid closes, a venue loses power — this
+          // handler fires once per socket in the same tick. Broadcasting synchronously serialised the
+          // full roster per drop: measured at 200 simultaneous drops, a 2.5 s event-loop stall, which
+          // every connected player experienced as the app freezing. Coalescing makes it one broadcast
+          // of the final roster.
+          scheduleBroadcast(room);
         }
       }
       log.debug({ socketId: socket.id, reason }, 'socket disconnected');
@@ -242,7 +278,7 @@ export function createGateway(opts: GatewayOptions): Gateway {
 
       case 'room.create': {
         const ip = socket.handshake.address;
-        const lim = joinsLimiter.take(ip);
+        const lim = createLimiter.take(ip);
         if (!lim.ok)
           return sendError(socket, ErrorCode.RATE_LIMITED, 'Too many rooms created from here');
         const created = manager.create({
@@ -272,7 +308,17 @@ export function createGateway(opts: GatewayOptions): Gateway {
         const ip = socket.handshake.address;
         // Reconnects with a valid token must not be rate-limited out of their own seat.
         if (!payload.sessionToken) {
-          const lim = joinsLimiter.take(ip);
+          // Keyed per (IP, room), not per IP alone (D-097).
+          //
+          // A party is the one situation where hundreds of people share a single public address: the
+          // venue wifi NATs all of them, as does a home router or an office. Keying the join limiter on
+          // the IP alone meant the 31st guest to scan the QR code was rejected — found by the P10
+          // reconnect-storm scenario, which failed with RATE_LIMITED on the way back in.
+          //
+          // The limiter still caps how fast one address can hammer one *room*, which is what stops a
+          // join flood, while someone cannot dodge it by rotating room codes because creating a room is
+          // separately limited below.
+          const lim = joinsLimiter.take(`${ip}|${String(payload.code)}`);
           if (!lim.ok) return sendError(socket, ErrorCode.RATE_LIMITED, 'Too many join attempts');
         }
         const joined = manager.join({
@@ -296,7 +342,7 @@ export function createGateway(opts: GatewayOptions): Gateway {
         });
         emitSnapshotTo(socket, joined.room);
         opts.onRoomJoined?.(socket, joined.room, joined.member, joined.resumed);
-        broadcastSnapshot(joined.room);
+        scheduleBroadcast(joined.room);
         return;
       }
 
@@ -487,15 +533,47 @@ export function createGateway(opts: GatewayOptions): Gateway {
     const playerId = socket.ctx.playerId;
     const member = playerId ? (room.members.get(playerId) ?? null) : null;
     const game = member && opts.gameViewFor ? opts.gameViewFor(room, member) : null;
+    const view = toRoomPayload(room, isElevated(member));
     socket.emit(
       'message',
       makeEnvelope(
         'state.snapshot',
-        buildSnapshotMessage(room, member, { game, serverTs: Date.now() }),
+        buildSnapshotMessage(room, member, { game, roomPayload: view, serverTs: Date.now() }),
       ),
     );
     socket.ctx.lastRoomVersion = room.stateVersion;
-    socket.ctx.lastRoomPayload = toRoomPayload(room, isElevated(member));
+    // Reuse the projection the snapshot was just built from, rather than rebuilding it (D-100).
+    //
+    // This line used to call `toRoomPayload` a second time for the sole purpose of seeding the delta
+    // baseline. That doubled the cost of every join and, during a 200-player return, meant 200 joins
+    // each projecting a growing 200-seat roster twice — the dominant remaining cost in the storm, which
+    // showed up as a 163 ms event-loop peak.
+    socket.ctx.lastRoomPayload = view;
+  }
+
+  /**
+   * Rooms with a broadcast already scheduled for the next tick.
+   *
+   * A join storm is N joins each wanting to tell N members, which is O(n²) payload builds: measured at
+   * 200 players returning to one room, it took 21 s to get everyone back inside a 5 s target. Every one
+   * of those broadcasts described an intermediate roster that nobody would ever look at — by the time
+   * the frame was serialised another player had already joined.
+   *
+   * Collapsing them to at most one broadcast per room per tick turns the storm back into O(n) frames of
+   * the *final* roster, which is both less work and more useful to the client. It is the same argument
+   * as the outbound sender (D-095) applied one level up: state is a coalescing stream.
+   */
+  const pendingBroadcast = new Set<string>();
+
+  function scheduleBroadcast(room: Room) {
+    if (pendingBroadcast.has(room.code)) return;
+    pendingBroadcast.add(room.code);
+    setImmediate(() => {
+      pendingBroadcast.delete(room.code);
+      // The room may have ended between scheduling and running.
+      const current = manager.get(room.code);
+      if (current) broadcastSnapshot(current);
+    });
   }
 
   /**
@@ -549,7 +627,8 @@ export function createGateway(opts: GatewayOptions): Gateway {
         }
         const { patches } = entry;
         if (patches.length > 0 && entry.withinBudget) {
-          s.emit(
+          outbound.send(
+            s,
             'message',
             makeEnvelope('state.delta', {
               fromVersion: s.ctx.lastRoomVersion,
@@ -564,7 +643,8 @@ export function createGateway(opts: GatewayOptions): Gateway {
       }
       // A room change can also be the moment a game starts, so the snapshot must carry the current
       // projection rather than assuming the lobby.
-      s.emit(
+      outbound.send(
+        s,
         'message',
         makeEnvelope('state.snapshot', {
           room: next,
@@ -649,8 +729,21 @@ export function createGateway(opts: GatewayOptions): Gateway {
     /** Broadcasts a game-only update to everyone seated in the room. */
     broadcastGame,
     broadcastStroke,
-    // Socket.IO 4's close() returns a promise when given no callback; awaiting that is enough.
+    /**
+     * Shuts the gateway down.
+     *
+     * `io.close()` alone is not enough. It stops accepting connections and closes the Engine.IO server,
+     * but sockets that are *already* connected keep their underlying transports open, and Fastify's
+     * `app.close()` waits for open connections to drain — so a shutdown with one player still on the
+     * page hangs until that player leaves. Found by the P10 restart scenario, which timed out; without
+     * a forced disconnect, a `docker stop` mid-event would have waited out the grace period and then
+     * been killed, losing whatever the shutdown hook wanted to flush.
+     *
+     * Disconnecting explicitly makes the order deterministic: clients are told, their transports are
+     * closed, and then the server closes.
+     */
     close: async () => {
+      io.disconnectSockets(true);
       await io.close();
     },
   };

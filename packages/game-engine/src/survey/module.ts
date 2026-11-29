@@ -323,6 +323,16 @@ export const surveyModule = {
         return ok({ ...state, leaderboardVisible: true });
       case 'hideLeaderboard':
         return ok({ ...state, leaderboardVisible: false });
+      /**
+       * Ending a game is part of the facilitator contract, not a game-specific extra.
+       *
+       * Survey was the one game that never implemented it, so a host who ended a Survey Showdown got
+       * "That command is not available in this game" and the room stayed locked in `in_game` forever —
+       * no other game could be started in it. Found by the P10 soak, which cycles every game in one
+       * room and therefore could not get past Survey.
+       */
+      case 'endGame':
+        return ok({ ...state, phase: 'finished', deadline: null });
       case 'override':
         return onOverride(state, cmd.data);
       default:

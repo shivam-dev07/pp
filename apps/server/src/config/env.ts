@@ -44,7 +44,17 @@ export const envSchema = z.object({
   HOST_RECLAIM_GRACE_SECONDS: z.coerce.number().int().min(1).default(60),
   SESSION_TOKEN_TTL_HOURS: z.coerce.number().int().min(1).default(12),
   RATE_LIMIT_INTENTS_PER_SECOND: z.coerce.number().int().min(1).default(20),
-  RATE_LIMIT_JOINS_PER_MINUTE: z.coerce.number().int().min(1).default(30),
+  RATE_LIMIT_JOINS_PER_MINUTE: z.coerce.number().int().min(1).default(600),
+  /**
+   * Room creations allowed per minute per source address.
+   *
+   * Separate from joins (D-097) because they are different operations with different legitimate rates:
+   * one host creates one room, while hundreds of guests join it from the same venue address. 120 is
+   * generous for a human filling in a form and still stops scripted room-spam.
+   */
+  RATE_LIMIT_ROOMS_PER_MINUTE: z.coerce.number().int().min(1).default(120),
+  /** Game-start HTTP requests allowed per minute per address (see D-097). */
+  RATE_LIMIT_GAME_STARTS_PER_MINUTE: z.coerce.number().int().min(1).default(300),
   MAX_MESSAGE_BYTES: z.coerce
     .number()
     .int()
@@ -59,6 +69,30 @@ export const envSchema = z.object({
    */
   COLLEAGUE_DATA_DIR: z.string().min(1).optional(),
   EMAIL_ADAPTER: z.enum(['console', 'memory']).default('console'),
+
+  // ---- P10: reliability limits. Every one of these is configurable because the right value depends
+  // on the deployment (a single small VPS and a 32-core host want very different numbers), and the
+  // defaults below are what RUNBOOK documents.
+
+  /** Bytes queued for one socket before room-state frames start being coalesced. */
+  OUTBOUND_HIGH_WATER_BYTES: z.coerce
+    .number()
+    .int()
+    .min(4096)
+    .default(256 * 1024),
+  /**
+   * How often the expired-room sweep runs, in seconds.
+   *
+   * Configurable because it is the only thing that reclaims idle rooms, so it is both a memory-safety
+   * knob and the one to shorten when verifying that cleanup works at all.
+   */
+  ROOM_CLEANUP_INTERVAL_SECONDS: z.coerce.number().int().min(1).default(30),
+  /** How long to wait for a clean shutdown before exiting anyway, in seconds. */
+  SHUTDOWN_GRACE_SECONDS: z.coerce.number().int().min(1).default(15),
+  /** Failed result writes held in memory while the database is unavailable. */
+  RESULT_RETRY_QUEUE_MAX: z.coerce.number().int().min(1).default(1000),
+  RESULT_RETRY_BASE_DELAY_MS: z.coerce.number().int().min(50).default(500),
+  RESULT_RETRY_MAX_DELAY_MS: z.coerce.number().int().min(1000).default(30_000),
 });
 
 export type Env = z.infer<typeof envSchema>;

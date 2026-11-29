@@ -508,6 +508,91 @@ applyTenantTheme(
 `primaryColor` is corrected automatically so button labels stay legible — a bright yellow tenant
 gets a darkened brand plus a dark foreground rather than unreadable white-on-yellow text.
 
+## Reliability, observability and limits (P10)
+
+Evidence for everything in this section — including the expected behaviour under each failure and the
+measured numbers — lives in [`docs/RELIABILITY.md`](docs/RELIABILITY.md).
+
+### Running the reliability suites
+
+```bash
+pnpm verify:reliability   # build, then chaos and soak
+pnpm test:chaos           # ~4 min, 29 checks
+pnpm test:soak            # 30 min, 300 bots
+```
+
+Both are also runnable individually and take a filter or overrides:
+
+```bash
+node scripts/chaos.mjs reconnect host-refresh   # only scenarios whose names match
+SOAK_MINUTES=2 SOAK_BOTS=20 SOAK_ROUND_MINUTES=0.05 SOAK_SAMPLE_SECONDS=12 node scripts/soak.mjs
+```
+
+The soak spawns the server as a **child process** rather than running it in-process. That is
+deliberate: when the chaos suite runs the server in-process with 200 client sockets, the event-loop lag
+sampler measures the test's own work as well as the server's, and the server looks like it is stalling
+when it is idle.
+
+Never shorten `SOAK_MINUTES` below about 5 and call it evidence of flat memory — there are too few
+post-warm-up samples to distinguish a trend from noise. Short runs are for smoke-testing the script.
+
+### Metrics and the dashboard
+
+`GET /metrics` (Prometheus format). The ready-made dashboard is `infra/grafana/dashboard.json`; import
+it into Grafana 10+ and point it at a Prometheus scraping the server. See
+[`docs/RELIABILITY.md`](docs/RELIABILITY.md) §4 for the full metric list.
+
+Two things worth knowing when reading it:
+
+- **`party_players_connected` vs `party_sockets_active`** should track each other. A widening gap means
+  sockets are connected but not seated.
+- **`party_outbound_coalesced_total`** counts room-state frames *replaced* because a socket's buffer was
+  over its high-water mark. A brief non-zero value is a slow client and is healthy; a sustained one
+  means the server is producing state faster than the network can carry.
+
+### Configurable limits
+
+Every limit is an environment variable. Defaults are chosen for a single-room party and are safe to
+leave alone; change them when the deployment differs.
+
+| Variable | Default | What it controls |
+| --- | --- | --- |
+| `ROOM_MAX_PLAYERS` | `500` | Seats per room. |
+| `ROOM_IDLE_TTL_SECONDS` | `10800` (3 h) | How long a quiet room survives. This is what lets a player rejoin after a wifi drop. |
+| `ROOM_ENDED_TTL_SECONDS` | `1800` (30 min) | How long a finished room survives. |
+| `ROOM_CLEANUP_INTERVAL_SECONDS` | `30` | How often the expired-room sweep runs. Shorten to verify cleanup. |
+| `RATE_LIMIT_INTENTS_PER_SECOND` | `20` | Per-socket intent budget. |
+| `RATE_LIMIT_JOINS_PER_MINUTE` | `600` | Joins per **room** per source address. Deliberately high: a venue NATs hundreds of guests to one address. |
+| `RATE_LIMIT_ROOMS_PER_MINUTE` | `120` | Room creations per source address. Separate from joins because one host creates one room. |
+| `RATE_LIMIT_GAME_STARTS_PER_MINUTE` | `300` | `POST /api/rooms/:code/games` per source address. |
+| `MAX_MESSAGE_BYTES` | `262144` | Largest accepted client frame. |
+| `OUTBOUND_HIGH_WATER_BYTES` | `262144` | Per-socket buffer above which room-state frames are coalesced instead of queued. |
+| `SHUTDOWN_GRACE_SECONDS` | `15` | Time allowed for a clean shutdown. |
+| `RESULT_RETRY_QUEUE_MAX` | `1000` | Failed result writes held in memory while the database is down. |
+| `RESULT_RETRY_BASE_DELAY_MS` | `500` | First retry delay for a queued result write. |
+| `RESULT_RETRY_MAX_DELAY_MS` | `30000` | Backoff ceiling for a queued result write. |
+
+The rate limits are per source **address** as reported by Fastify (`request.ip`). Behind a reverse
+proxy this is the proxy's address unless forwarded headers are trusted, so a proxy deployment must
+configure that or every client shares one budget — see `infra/nginx/default.conf`.
+
+### What happens when a dependency is down
+
+- **Redis / snapshot store down.** Rooms run in memory. `/readyz` and `/api/public/config` report
+  `degraded: "redis_unavailable"`, and the host screen polls that endpoint to show a visible warning.
+  Games continue; a *process restart* while Redis is down loses the rooms.
+- **Postgres down.** Games continue. A finished game's result is queued in memory and retried with
+  exponential backoff; it is written when the database returns. The queue is capped and logs at error
+  level if it has to drop. If the process dies while writes are queued, they are lost — there is no
+  durable outbox.
+
+### Shutdown
+
+`app.close()` disconnects clients and closes idle connections from a `preClose` hook. Without that it
+hung until every client left, which under `docker stop` meant waiting out `SHUTDOWN_GRACE_SECONDS` and
+then being killed. If shutdown appears to hang, check that hook is still registered in
+`apps/server/src/app.ts`.
+
 ## Troubleshooting
 
 | Symptom | Fix |

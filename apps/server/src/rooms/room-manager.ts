@@ -149,6 +149,23 @@ export class RoomManager {
     return this.rooms.size;
   }
 
+  /**
+   * Players with a live connection, across every room.
+   *
+   * Distinct from `size()` (rooms) and from a total seat count (seats persist across a disconnect):
+   * this is the number an operator actually wants on a dashboard, because it is what falls when
+   * something is wrong.
+   */
+  connectedPlayerCount(): number {
+    let connected = 0;
+    for (const room of this.rooms.values()) {
+      for (const member of room.members.values()) {
+        if (member.connected) connected += 1;
+      }
+    }
+    return connected;
+  }
+
   all(): Room[] {
     return [...this.rooms.values()];
   }

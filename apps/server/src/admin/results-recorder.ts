@@ -4,6 +4,8 @@ import { finishSession, startSession } from '../db/results.js';
 import type { TenantId } from '../db/tenants.js';
 import type { ResultsRecorder } from '../games/session.js';
 
+import type { RetryQueue } from './retry-queue.js';
+
 /**
  * Connects the game engine to results persistence (P9).
  *
@@ -31,6 +33,13 @@ export type RecorderOptions = {
    * without constructing a session (the recorder is a plain object).
    */
   onError?: (error: unknown) => void;
+  /**
+   * Holds a failed `finish` so it is written when the database comes back (P10).
+   *
+   * Without it a database outage silently loses the results of every game that finished during it,
+   * which is the one piece of state an event organiser cannot reconstruct by playing again.
+   */
+  retryQueue?: RetryQueue;
 };
 
 export function createResultsRecorder(
@@ -50,10 +59,24 @@ export function createResultsRecorder(
     },
 
     async finished({ sessionId, finishedAt, standings }) {
-      await finishSession(db, opts.room.tenantId, {
-        sessionId,
-        finishedAt: new Date(finishedAt),
-        results: standings.map(toResultEntry),
+      const write = async (): Promise<void> => {
+        await finishSession(db, opts.room.tenantId, {
+          sessionId,
+          finishedAt: new Date(finishedAt),
+          results: standings.map(toResultEntry),
+        });
+      };
+
+      if (!opts.retryQueue) {
+        await write();
+        return;
+      }
+
+      // `attempt` never rejects: a database that is down queues the write instead of interrupting a
+      // game in progress, and the queue drains on its own schedule once the database returns.
+      await opts.retryQueue.attempt({
+        label: `finish:${opts.room.roomCode}:${sessionId}`,
+        run: write,
       });
     },
   };

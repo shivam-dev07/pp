@@ -560,3 +560,68 @@ Append-only log. Newest last. Format: date â€” decision â€” reason â�
 **Decision:** `/admin/*` is a separate route subtree wrapped in `AuthProvider`, with every screen lazily imported. Nothing inside renders until the session state is known.
 **Reason:** A player on hotel wifi should not download the CSV importer, the contrast maths and five screens before the room code appears; the admin chunks come out at 1.8–7.8 kB each and are never fetched by a player. Gating before render means a signed-out visitor never sees a flash of the dashboard and a signed-in one never sees the login form.
 **Rejected:** eager imports (a heavier player bundle); rendering the shell and gating inside it (the flash); a separate admin build (a second deployment and a second set of env for one product).
+## D-094 — Event-loop lag is measured with a self-re-arming timer, not monitorEventLoopDelay
+**Date:** 2026-11-29
+**Decision:** The sampler schedules one timer per resolution interval and compares each firing against when it was expected, keeping a 10 s rolling window of samples. The first tick only establishes a baseline.
+**Reason:** perf_hooks.monitorEventLoopDelay was the obvious choice and was tried first. It coalesces missed timer firings, so a deliberately blocked 120 ms loop was reported as a max of 16.1 ms. It reports repeated short stalls correctly (eight 25 ms blocks gave p90 40.4 ms), which is exactly the jitter that does not page anyone, while hiding the long block that does. An alert built on it stays quiet through the incident it exists to detect. The startup guard exists because the seeded expectation charged process-startup time to the loop and reported an idle server as spiking to 738 ms.
+**Rejected:** monitorEventLoopDelay (silently under-reports long stalls, which is the failure mode that matters); measuring only max (a single hitch pins the metric forever, so the rolling window is kept).
+
+## D-095 — Only room-state frames coalesce under backpressure; discrete frames are never dropped
+**Date:** 2026-11-29
+**Decision:** When a socket's outbound buffer exceeds OUTBOUND_HIGH_WATER_BYTES, a pending state.snapshot / state.delta / stroke frame for that socket is replaced rather than queued. Acks, error frames and game events are always sent.
+**Reason:** Room state is a coalescing stream: if two states are pending, the newer one is strictly more useful and the older one describes a world that no longer exists. An ack or an error is not; dropping one leaves the client waiting forever or unaware it was refused. Replacement is bounded by construction (one pending frame per socket per event), so the buffer cannot grow without limit.
+**Rejected:** Dropping everything under pressure (loses acks and errors); unbounded queueing (the memory blow-up this exists to prevent); a fixed send-rate cap (adds latency to frames that are not the problem).
+
+## D-096 — app.close() disconnects clients from a preClose hook
+**Date:** 2026-11-29
+**Decision:** A Fastify preClose hook calls closeIdleConnections, closes the gateway (which disconnects sockets), and then destroys remaining connections after a short delay.
+**Reason:** Fastify's close() stops accepting connections and then waits for open ones to drain. A live WebSocket never drains on its own, so closing a server with anyone still on the page hung indefinitely. Measured, not theorised: docker stop mid-event would have waited out SHUTDOWN_GRACE_SECONDS and then been killed, losing whatever the shutdown hook wanted to flush. Disconnecting from an onClose hook is not sufficient: measured directly, Fastify has already begun waiting by the time onClose runs, so the hook's work lands too late.
+**Rejected:** Relying on the shutdown grace timer (turns every stop into a kill); calling gateway.close() from the exported close() helper only (anyone holding the Fastify instance can call app.close()).
+
+## D-097 — Rate limits are keyed per (address, room), and room creation and game starts have their own budgets
+**Date:** 2026-11-29
+**Decision:** Joins are limited per (IP, room code) at 600/min; room.create has a separate 120/min per IP; game starts have their own configurable per-IP budget (default 300/min).
+**Reason:** A party is the one situation where hundreds of people share a single public address: the venue wifi NATs all of them, as does a home router or an office. Keying the join limiter on the IP alone meant the 31st guest to scan the QR code was rejected. The same flaw made room creation and game starts (originally 10/min) collide with joins for no reason. Changing the budget also proves the limits are genuinely configurable, which is the phase requirement.
+**Rejected:** Per-IP limits with a higher constant (still a single bucket for the whole venue, and no protection per room); no limits at all (a curl loop can exhaust the process).
+
+## D-098 — Room, socket and player counts are read at scrape time, not written by a timer
+**Date:** 2026-11-29
+**Decision:** The /metrics handler reads manager.size(), the gateway's socket count and the connected-player count directly. The 30 s cleanup timer no longer writes activeRooms.
+**Reason:** The gauges had been written by the cleanup timer, and two of them were never written at all, so a dashboard displayed 0 rooms and 0 players while 201 sockets were connected. A monitoring surface that silently reports zero is worse than no monitoring surface, because it is believed. Reading at scrape time is exact and cannot go stale.
+**Rejected:** Keeping the timer and adding the missing writes (still up to 30 s stale, and still easy to forget again); computing on a shorter interval (steady tick cost for no accuracy gain).
+
+## D-099 — Room broadcasts are coalesced to at most one per room per tick
+**Date:** 2026-11-29
+**Decision:** Joins and disconnects call scheduleBroadcast(room), which sets a pending flag and emits on the next setImmediate. The room is re-fetched inside the callback so a room that ended in between is not broadcast.
+**Reason:** A join storm is N joins each wanting to tell N members. Every one of those broadcasts described an intermediate roster nobody would ever look at: by the time the frame was serialised another player had joined. Measured at 200 players dropping simultaneously, disconnecting broadcast synchronously per socket and produced a 2.5 s event-loop stall that every connected player experienced as a freeze. Coalescing turned that into one broadcast of the final roster (42 ms max lag).
+**Rejected:** Broadcasting synchronously (the stall); a fixed debounce timer (adds latency to the first join in a quiet room, which is the common case).
+
+## D-100 — A join projects the room once, and the snapshot and the delta baseline share it
+**Date:** 2026-11-29
+**Decision:** emitSnapshotTo builds the room projection once and passes it to buildSnapshotMessage as roomPayload, then stores the same object as the socket's delta baseline. buildSnapshotMessage's roomPayload option is what makes this possible; without it the caller would project twice.
+**Reason:** Every join used to call toRoomPayload twice: once inside the snapshot and again for the delta baseline. That doubled the cost of every join and was the dominant remaining cost of a 200-player return (163 ms peak). The two projections were always identical, so the second was pure waste.
+**Rejected:** Caching projections in the manager keyed by stateVersion (a cache to invalidate, for one call site that already has the value in hand).
+
+## D-101 — Every game module implements endGame, and Survey Showdown was missing it
+**Date:** 2026-11-29
+**Decision:** Survey gained case 'endGame' returning phase 'finished' with a null deadline, plus a regression test asserting the transition from the start phase and from mid-round.
+**Reason:** Survey was the only game with no endGame case, so a host ending a Survey game was told the command was unavailable and the room stayed locked in in_game forever: no other game could be started in it. The P10 soak found it by cycling every game through one room, which is a path no per-game suite exercises.
+**Rejected:** Handling endGame centrally in the runner by forcing the module state (each module owns what finishing means, and several do bookkeeping on the way out); leaving it to each game's own suite (which is exactly what missed it).
+
+## D-102 — A rejected game config returns the runner's message, not just the code
+**Date:** 2026-11-29
+**Decision:** The 400 for INVALID_GAME_CONFIG includes the message the module produced.
+**Reason:** The runner already captured which field was wrong, and the route discarded it, so a host got INVALID_GAME_CONFIG and nothing else. It cost real debugging time during P10: the actual reason ('No approved submissions yet') was invisible from outside. The text is host-supplied validation output and never contains server internals.
+**Rejected:** Returning only the code (unactionable for the host); returning the raw ZodError (leaks schema paths and is not stable across versions).
+
+## D-103 — The soak spawns the server as a child process instead of running it in-process
+**Date:** 2026-11-29
+**Decision:** scripts/soak.mjs spawns apps/server/dist/index.js and reads lag from its /metrics; the test process only runs bots.
+**Reason:** When the chaos suite ran the server in-process with 200 client sockets, the lag sampler measured the test's own work as well as the server's. Constructing and tearing down Socket.IO clients dominated the loop, and the server looked like it was stalling while it was idle. A 30-minute soak with 300 bots would have been meaningless that way.
+**Rejected:** Running in-process for simplicity (measured the wrong thing); an external load tool (not available here, and P12 covers k6/artillery).
+
+## D-104 — The soak shortens room TTLs so cleanup is exercised, and excludes Guess the Colleague
+**Date:** 2026-11-29
+**Decision:** The soak sets ROOM_IDLE_TTL_SECONDS=120, ROOM_ENDED_TTL_SECONDS=60 and ROOM_CLEANUP_INTERVAL_SECONDS=10, then asserts the room count plateaus rather than climbing. Guess the Colleague is out of the cycle because it refuses host-supplied entries; the per-game assertion makes that exclusion explicit.
+**Reason:** With production defaults (idle 3 h, ended 30 min) a 30-minute soak retains every room it ever created by design, so heap measured 'how many rooms does this run create' rather than 'does anything leak'. The defaults are the right production choice because players come back after a wifi drop, so they are overridden in the harness rather than changed. Guess the Colleague refuses invented colleagues by design, and its E2E suite covers the approval path end to end.
+**Rejected:** Changing the production defaults (breaks rejoin-after-drop); asserting room count without a shortened TTL (fails for the correct behaviour, as an early version did).

@@ -13,6 +13,7 @@ import Fastify from 'fastify';
 import { Redis } from 'ioredis';
 
 import { createResultsRecorder } from './admin/results-recorder.js';
+import { createRetryQueue, type RetryQueue } from './admin/retry-queue.js';
 import { registerAdminRoutes, type AdminContextWithReset } from './admin/routes.js';
 import type { AdminApp } from './admin/types.js';
 import { ConsoleEmailAdapter, ResetService, type EmailAdapter } from './auth/reset.js';
@@ -27,7 +28,8 @@ import { asTenantId, findTenantBySlug, type TenantId } from './db/tenants.js';
 import { toFacilitatorCmd } from './games/facilitator.js';
 import { GameSession, type ResultsRecorder } from './games/session.js';
 import type { Seat } from './games/types.js';
-import { createMetrics, type Metrics } from './lib/metrics.js';
+import { startLagSampler } from './lib/event-loop-lag.js';
+import { createMetrics, publishLag, type Metrics } from './lib/metrics.js';
 import { createGateway, type GameSocket } from './realtime/gateway.js';
 import { isElevated } from './realtime/views.js';
 import { RoomManager, type Room, type RoomMember } from './rooms/room-manager.js';
@@ -78,6 +80,19 @@ export async function buildApp(opts: BuildAppOptions) {
   // Held in a local so closures below narrow once rather than re-testing opts.db everywhere.
   const db = opts.db;
   const metrics = createMetrics();
+  // Event-loop lag is sampled for the life of the app and stopped on close; the acceptance criterion
+  // for P10 is phrased in terms of this number, so it has to be measured rather than assumed.
+  const lagSampler = startLagSampler();
+  // Result writes that fail reach this queue rather than the player (P10 graceful degradation). Only
+  // built when a database is configured, since without one there is nothing to retry against.
+  const resultQueue: RetryQueue | null = db
+    ? createRetryQueue({
+        logger: log,
+        maxEntries: opts.env.RESULT_RETRY_QUEUE_MAX,
+        baseDelayMs: opts.env.RESULT_RETRY_BASE_DELAY_MS,
+        maxDelayMs: opts.env.RESULT_RETRY_MAX_DELAY_MS,
+      })
+    : null;
 
   // Session tokens must be signed with a stable secret. In production it is mandatory; in dev/test
   // a random per-process secret is generated and logged as a warning so the failure mode is loud.
@@ -195,6 +210,44 @@ export async function buildApp(opts: BuildAppOptions) {
     done();
   });
 
+  // The lag sampler owns a timer; releasing it makes `app.close()` fully idempotent and keeps tests
+  // from accumulating timers across the many apps they build.
+  app.addHook('onClose', (_instance, done) => {
+    lagSampler.stop();
+    const abandoned = resultQueue?.close() ?? 0;
+    if (abandoned > 0) {
+      log.error({ abandoned }, 'result writes abandoned at shutdown; database never recovered');
+    }
+    done();
+  });
+
+  /**
+   * Make `app.close()` terminate even with clients connected (D-096).
+   *
+   * Fastify's `close()` stops accepting connections and then waits for open ones to drain. A live
+   * WebSocket never drains on its own, so closing a server with anyone still on the page hung until
+   * they left — measured, not theorised, by the P10 restart scenario and then by a standalone probe.
+   *
+   * Disconnecting from an `onClose` hook is not sufficient: measured directly, Fastify has already
+   * begun waiting by the time the hook runs, so the hook's work lands too late and the wait never
+   * ends. The only reliable place is the HTTP server itself, which `app.server` exposes. Socket.IO
+   * sends each client a proper disconnect first, then the transports are destroyed, so clients see a
+   * clean close rather than a reset.
+   */
+  app.addHook('preClose', (done) => {
+    app.server.closeIdleConnections();
+    gateway.close().catch((error: unknown) => {
+      log.warn({ err: error }, 'gateway close during shutdown failed');
+    });
+    // `closeAllConnections` destroys sockets outright; combined with the disconnect above this is
+    // what turns a hang into a bounded shutdown. The short delay lets the disconnect frames from the
+    // line above actually leave the socket before it is destroyed.
+    setTimeout(() => {
+      app.server.closeAllConnections();
+    }, 50).unref();
+    done();
+  });
+
   app.get('/healthz', (_request, _reply) => ({
     status: 'ok',
     uptime: Math.round(process.uptime()),
@@ -211,6 +264,18 @@ export async function buildApp(opts: BuildAppOptions) {
   });
 
   app.get('/metrics', async (_request, reply) => {
+    // Fresh as the scrape: the lag gauges are written from the sampler's rolling window here rather
+    // than on a timer, so what Prometheus reads is what the process was doing a moment ago.
+    publishLag(metrics, lagSampler.read());
+    metrics.redisHealthy.set(snapshotStore.healthy() ? 1 : 0);
+    metrics.dbHealthy.set(db ? 1 : 0);
+    // Room and connection counts are read here, not written by a timer. The 30 s cleanup timer only
+    // ever refreshed `activeRooms`, so `sockets` and `players` read zero forever — a dashboard saying
+    // "0 rooms, 0 players" while 201 sockets were connected, which is worse than no dashboard. Reading
+    // at scrape time is exact and cannot go stale (D-098).
+    metrics.activeRooms.set(manager.size());
+    metrics.activeSockets.set(gateway.io.sockets.sockets.size);
+    metrics.playersOnline.set(manager.connectedPlayerCount());
     reply.header('content-type', metrics.registry.contentType);
     return metrics.registry.metrics();
   });
@@ -220,6 +285,14 @@ export async function buildApp(opts: BuildAppOptions) {
     maxPlayers: ctx.env.ROOM_MAX_PLAYERS,
     webUrl: ctx.env.PUBLIC_WEB_URL,
     socketUrl: ctx.env.PUBLIC_API_URL ?? ctx.env.PUBLIC_WEB_URL,
+    /**
+     * Non-null when the server is running without something it wanted (P10).
+     *
+     * The host panel surfaces this: a facilitator whose events would not survive a restart deserves to
+     * know before the party, not when the server is recycled mid-event. It is public because the host
+     * screen has no credentials and the fact is not sensitive.
+     */
+    degraded: ctx.degradedReason,
   }));
 
   /** Read-only room lookup used by the join screen to fail fast on a bad code. */
@@ -270,7 +343,13 @@ export async function buildApp(opts: BuildAppOptions) {
   app.post<{ Params: { code: string }; Body: { gameId?: string; config?: unknown } }>(
     '/api/rooms/:code/games',
     {
-      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+      // Keyed per IP by @fastify/rate-limit, so a whole venue behind one address shares this budget —
+      // 10/min locked out a party the moment several hosts started games at once, and the soak hit it
+      // immediately. Games per room are already bounded by the one-live-game rule, so this only needs to
+      // stop scripted abuse rather than count legitimate hosts (D-097).
+      config: {
+        rateLimit: { max: ctx.env.RATE_LIMIT_GAME_STARTS_PER_MINUTE, timeWindow: '1 minute' },
+      },
       schema: {
         body: {
           type: 'object',
@@ -312,8 +391,12 @@ export async function buildApp(opts: BuildAppOptions) {
       if (!started.ok) {
         // A bad config is the host's own input, so it is a 400 with the code the runner reported;
         // anything else (game already running) is a conflict.
+        //
+        // The runner's message says *which* field was wrong ("entries: Required"), and dropping it made
+        // a rejected config impossible to diagnose from outside — the P10 soak hit `INVALID_GAME_CONFIG`
+        // with nothing to act on. It is host-supplied and never contains server internals.
         const status = started.code === 'INVALID_GAME_CONFIG' ? 400 : 409;
-        return reply.code(status).send({ ok: false, code: started.code });
+        return reply.code(status).send({ ok: false, code: started.code, message: started.message });
       }
       room.status = 'in_game';
       room.phase = 'intro';
@@ -356,7 +439,9 @@ export async function buildApp(opts: BuildAppOptions) {
       CORS_ORIGINS: ctx.env.CORS_ORIGINS,
       RATE_LIMIT_INTENTS_PER_SECOND: ctx.env.RATE_LIMIT_INTENTS_PER_SECOND,
       RATE_LIMIT_JOINS_PER_MINUTE: ctx.env.RATE_LIMIT_JOINS_PER_MINUTE,
+      RATE_LIMIT_ROOMS_PER_MINUTE: ctx.env.RATE_LIMIT_ROOMS_PER_MINUTE,
       MAX_MESSAGE_BYTES: ctx.env.MAX_MESSAGE_BYTES,
+      OUTBOUND_HIGH_WATER_BYTES: ctx.env.OUTBOUND_HIGH_WATER_BYTES,
     },
     // Every snapshot and game frame is projected per observer, so a player never receives the host
     // view and the host never receives a player's option list.
@@ -551,6 +636,7 @@ export async function buildApp(opts: BuildAppOptions) {
       if (!tenantId) return null;
       return createResultsRecorder(db, {
         room: { tenantId, eventId: room.eventId, roomCode: room.code },
+        ...(resultQueue ? { retryQueue: resultQueue } : {}),
       });
     };
     return {
@@ -676,7 +762,7 @@ export async function buildApp(opts: BuildAppOptions) {
         sessions.delete(code);
       }
       metrics.activeRooms.set(manager.size());
-    }, 30_000);
+    }, ctx.env.ROOM_CLEANUP_INTERVAL_SECONDS * 1000);
     cleanupTimer.unref();
   }
 
@@ -690,6 +776,8 @@ export async function buildApp(opts: BuildAppOptions) {
     await snapshots
       .flushNow()
       .catch((error: unknown) => log.error({ err: error }, 'final flush failed'));
+    // Closing the gateway is handled by the onClose hook, which runs whichever way `app.close()` is
+    // reached. It is idempotent, so calling it here too costs nothing and keeps the order explicit.
     await gateway.close();
     await snapshotStore.close();
     redis?.disconnect();
