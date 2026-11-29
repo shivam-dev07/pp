@@ -33,6 +33,7 @@
     "test:load": "node scripts/load-500.mjs",
     "test:chaos": "node scripts/chaos.mjs",
     "test:xss": "node scripts/xss.mjs",
+    "test:load": "node scripts/load.mjs",
     "test:soak": "node scripts/soak.mjs",
     "test:a11y:styleguide": "node scripts/screenshot-styleguide.mjs",
     "bundle": "node scripts/bundle-report.mjs",
