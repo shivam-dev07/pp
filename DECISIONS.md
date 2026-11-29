@@ -1,373 +1,448 @@
 # DECISIONS
 
-Append-only log. Newest last. Format: date — decision — reason — alternatives rejected.
+Append-only log. Newest last. Format: date â€” decision â€” reason â€” alternatives rejected.
 
 ---
 
-## D-001 — English codebase and documentation; Hindi only as a UI language
+## D-001 â€” English codebase and documentation; Hindi only as a UI language
 **Date:** 2026-11-28
 **Decision:** All code, comments, docs and commit messages are English. Hindi ships as an i18n resource file (P2), not as a second codebase language.
 **Reason:** Keeps diffs reviewable and matches the locked stack (react-i18next, EN + HI).
 **Rejected:** Bilingual comments (noise in review), per-locale docs (drift risk).
 
-## D-002 — Local environment has no Docker, Postgres or Redis
+## D-002 â€” Local environment has no Docker, Postgres or Redis
 **Date:** 2026-11-28
 **Decision:** Every subsystem ships an in-memory fallback that is the default in `NODE_ENV=development/test`; Postgres and Redis become optional until P9 (persistence) and are required in production. The docker-compose stack is authored but its acceptance check is deferred to a Docker-capable host.
 **Reason:** The build machine has Node/pnpm/git only. Fake-passing a Docker check is forbidden (Section 0), so it is recorded as unverified rather than claimed.
 **Rejected:** Installing Docker/Postgres on this machine (out of scope, needs admin); skipping the compose file entirely (needed for P13).
 
-## D-003 — pnpm 12 build approvals live in `pnpm-workspace.yaml`
+## D-003 â€” pnpm 12 build approvals live in `pnpm-workspace.yaml`
 **Date:** 2026-11-28
 **Decision:** Native build scripts (`esbuild`, `argon2`, `sharp`, `unrs-resolver`) are approved via the `allowBuilds` map in `pnpm-workspace.yaml`; `@parcel/watcher` is denied.
 **Reason:** pnpm 12 no longer reads `pnpm.onlyBuiltDependencies` from `package.json` and fails the install on unreviewed build scripts.
 **Rejected:** `--ignore-scripts` (breaks esbuild/Vite), per-command `pnpm approve-builds` (not reproducible in CI).
 
-## D-004 — Two TypeScript programs per package: `tsconfig.json` (noEmit) + `tsconfig.build.json`
+## D-004 â€” Two TypeScript programs per package: `tsconfig.json` (noEmit) + `tsconfig.build.json`
 **Date:** 2026-11-28
 **Decision:** Each package's `tsconfig.json` type-checks sources **and** tests with `noEmit` and `rootDir: "."`; `tsconfig.build.json` narrows to `src` and emits to `dist`. `pnpm typecheck` runs the former; `pnpm build` runs the latter.
 **Reason:** The typescript-eslint project service attaches each linted file to a single program; a separate `tsconfig.test.json` made `pnpm lint` fail with "file was not found by the project service". One program per package keeps lint, typecheck and tests consistent.
 **Rejected:** `projectService.allowDefaultProject` (silently capped), disabling type-aware linting for tests (loses real checks), `rootDir: "."` everywhere (changes published `dist` layout).
 
-## D-005 — `packages/ui` consumes Tailwind as a peer dependency
+## D-005 â€” `packages/ui` consumes Tailwind as a peer dependency
 **Date:** 2026-11-28
 **Decision:** `tailwindcss` is a peer + dev dependency of `@party/ui`; the preset compiles to `dist/tailwind-preset.js` and is exported as `@party/ui/tailwind-preset`.
 **Reason:** The preset's types come from `tailwindcss`, and apps must control the Tailwind version so utility classes line up with the preset.
 **Rejected:** Shipping a `.js` preset without types (no type safety), bundling Tailwind inside `ui` (duplicate runtime).
 
-## D-006 — Compose/nginx/Dockerfiles authored in P0, verified later
+## D-006 â€” Compose/nginx/Dockerfiles authored in P0, verified later
 **Date:** 2026-11-28
 **Decision:** `infra/docker-compose.yml`, `Dockerfile.server`, `Dockerfile.web` and `infra/nginx/default.conf` are part of P0, but the "`docker compose up` brings services up" acceptance check is marked **unverified** and re-run in P13 on a Docker-capable host.
 **Reason:** See D-002. The compose topology (healthchecks, dependency ordering, WebSocket upgrade, SPA fallback) is complete so P13 only needs verification and hardening.
 **Rejected:** Declaring P0 fully accepted without the check (would be a fake pass).
 
-## D-007 — Display names use Unicode letters + marks, not `\p{L}\p{N}` only
+## D-007 â€” Display names use Unicode letters + marks, not `\p{L}\p{N}` only
 **Date:** 2026-11-28
 **Decision:** The name allow-list is `[\p{L}\p{M}\p{N} '._-]`. Combining marks are allowed and duplicate detection folds diacritics.
-**Reason:** A test caught that Devanagari names (`राहुल`) were rejected because their vowel signs are combining marks — unacceptable for an India-first launch.
+**Reason:** A test caught that Devanagari names (`à¤°à¤¾à¤¹à¥à¤²`) were rejected because their vowel signs are combining marks â€” unacceptable for an India-first launch.
 **Rejected:** ASCII-only names (excludes most of the target market), free-form names (XSS/homoglyph/impersonation risk on a shared big screen).
 
-## D-008 — `rankStandings` uses competition ranking with a time tie-break
+## D-008 â€” `rankStandings` uses competition ranking with a time tie-break
 **Date:** 2026-11-28
 **Decision:** Equal scores share a rank (1, 1, 3) and are ordered by cumulative answer time, then player id, so ordering is deterministic.
 **Reason:** The spec makes "earlier cumulative answer time" the tie-break; sharing the rank keeps the displayed number honest while the ordering stays stable for animation.
-**Rejected:** Dense ranking (1, 2) — hides that two players are level; ordering by name (unfair).
+**Rejected:** Dense ranking (1, 2) â€” hides that two players are level; ordering by name (unfair).
 
-## D-009 — Validation of `opId` requires 8–64 url-safe chars
+## D-009 â€” Validation of `opId` requires 8â€“64 url-safe chars
 **Date:** 2026-11-28
-**Decision:** Intents carry a client-generated UUID (or any 8–64 char `[A-Za-z0-9_-]`) `opId`; the server dedupes per seat.
+**Decision:** Intents carry a client-generated UUID (or any 8â€“64 char `[A-Za-z0-9_-]`) `opId`; the server dedupes per seat.
 **Reason:** Short ids risk collisions across a 500-player room; url-safe charset keeps them safe in logs and keys.
 **Rejected:** No minimum (collision-prone), opaque server-generated ids (breaks client retry semantics).
 
-## D-010 — Revoked seat tokens are refused, not downgraded to a fresh join
+## D-010 â€” Revoked seat tokens are refused, not downgraded to a fresh join
 **Date:** 2026-11-28
 **Decision:** A valid, correctly-signed token for this room whose seat no longer exists is answered with `KICKED` (revoked) or `SESSION_EXPIRED` (otherwise) instead of silently creating a new identity under the requested name.
-**Reason:** A unit test showed a kicked player could otherwise re-enter immediately by replaying their token with a new display name — a moderation bypass.
+**Reason:** A unit test showed a kicked player could otherwise re-enter immediately by replaying their token with a new display name â€” a moderation bypass.
 **Rejected:** Treating any invalid token as a fresh join (simple, but makes kick/ban advisory only).
 
-## D-011 — `state.delta` carries `room.stateVersion` as a patch
+## D-011 â€” `state.delta` carries `room.stateVersion` as a patch
 **Date:** 2026-11-28
 **Decision:** Every delta includes a `replace` patch for `room.stateVersion` alongside the changed paths; clients treat a delta whose `fromVersion` does not match their held version as a gap and request a snapshot.
 **Reason:** Without the version in the patch set, a client that replayed deltas kept a stale version and could never detect a missed frame.
 **Rejected:** Relying on the envelope alone (the client applies patches generically), re-sending a full snapshot on every change (500-player rooms would flood the venue Wi-Fi).
 
-## D-012 — Large room deltas fall back to snapshots above 12 KB
+## D-012 â€” Large room deltas fall back to snapshots above 12 KB
 **Date:** 2026-11-28
 **Decision:** Per-room player lists are diffed as a whole-list replace; a delta larger than 12 KB is replaced by a full `state.snapshot` for that socket.
 **Reason:** At 500 players a full list is ~25 KB, and a delta is only worth it when it is meaningfully smaller than the snapshot.
 **Rejected:** Per-player fine-grained patches (index-shift bugs when players leave), never falling back (bandwidth blowup).
 
-## D-013 — Session secret: mandatory in production, random per-process in dev/test
+## D-013 â€” Session secret: mandatory in production, random per-process in dev/test
 **Date:** 2026-11-28
 **Decision:** `JWT_SECRET` is required when `NODE_ENV=production`; otherwise the server generates a random secret and logs a warning.
 **Reason:** Boot must fail loudly in production, but a developer should not need a secret file to run the stack. The tradeoff (reconnects invalid after a dev restart) is acceptable and is documented in the log line.
 **Rejected:** Committing a default secret (leaks into the repo), making the variable mandatory everywhere (blocks `pnpm dev` out of the box).
 
-## D-014 — One metrics registry per app instance
+## D-014 â€” One metrics registry per app instance
 **Date:** 2026-11-28
 **Decision:** `createMetrics()` builds a `Registry` per `buildApp` call instead of registering on the prom-client global registry; event-loop lag is sampled via a gauge the app updates.
-**Reason:** Integration tests (and any process hosting two app instances) crashed with "metric already registered" — a real limitation for embedded/test usage.
+**Reason:** Integration tests (and any process hosting two app instances) crashed with "metric already registered" â€” a real limitation for embedded/test usage.
 **Rejected:** A `resetMetrics()` test hook (fragile across parallel test files).
 
-## D-015 — Room snapshots persist dirty rooms only, and deletions are queued
+## D-015 â€” Room snapshots persist dirty rooms only, and deletions are queued
 **Date:** 2026-11-28
 **Decision:** `flushNow()` writes only codes in the dirty set and clears exactly those codes; TTL eviction queues the code in `deletedRooms` so the next flush deletes the stored snapshot.
 **Reason:** Two test-caught bugs: clearing all dirty flags dropped concurrent rooms, and a removed room could be resurrected from a stale snapshot after a restart.
 **Rejected:** Writing every room on every flush (O(rooms) write amplification), TTL on the Redis key alone (a snapshot can outlive a deliberately ended room on the in-memory store).
 
-## D-016 — `state.requestSnapshot` acknowledges before answering
+## D-016 â€” `state.requestSnapshot` acknowledges before answering
 **Date:** 2026-11-28
 **Decision:** The intent sends an ack, then the snapshot; `room.leave` also acks before clearing the seat.
-**Reason:** The opId dedupe record can only be written while the caller still has a seat, and clients await acks — both orderings were caught by integration tests hanging.
+**Reason:** The opId dedupe record can only be written while the caller still has a seat, and clients await acks â€” both orderings were caught by integration tests hanging.
 **Rejected:** Acking after the state change (dedupe record lost), not acking at all (silent client stalls).
 
-## D-017 — Design direction: Vibrant & Block-based
+## D-017 â€” Design direction: Vibrant & Block-based
 **Date:** 2026-11-28
 **Decision:** Adopt the "Vibrant & Block-based" style: bold geometric blocks, high-chroma brand with white contrast, large type, minimal ornament. Recorded with rationale in `design-system/MASTER.md`.
 **Reason:** The product is played on a projector at the front of a room, so legibility at distance and instant recognition of answer slots matter more than novelty. Block-based cards also scale cleanly from a 360 px phone to a 1920 px screen.
 **Rejected:** 3D/hyperrealism (motion-sickness risk, heavy assets, poor projector contrast), Claymorphism (pastel palette fails contrast on cheap projectors).
 
-## D-018 — All colour lives in a CSS-variable token layer
+## D-018 â€” All colour lives in a CSS-variable token layer
 **Date:** 2026-11-28
 **Decision:** `packages/ui/src/tokens.css` is the only place raw hex values are allowed; the Tailwind preset maps names to `var(--token)`. `scripts/check-tokens.mjs` fails the build on any hex elsewhere (CI step added).
 **Reason:** Tenant theming and light/dark must both work at runtime with no rebuild. A lint-level guarantee is the only way to stop drift as five games get built on top.
 **Rejected:** A JS theme object compiled into Tailwind (needs a rebuild per tenant), runtime inline styles everywhere (defeats Tailwind's familiar utility classes).
 
-## D-019 — Derived "ink" tokens for text on tinted surfaces
+## D-019 â€” Derived "ink" tokens for text on tinted surfaces
 **Date:** 2026-11-28
 **Decision:** Every tint pair has an explicit ink token: `--brand-ink` on `--brand-soft`, `--answer-{a..d}-ink` on their soft tints, and opaque `--medal-{1..3}` tints. Tenant themes derive `--brand-ink` via `inkOn()`.
 **Reason:** The Playwright audit measured real failures the code review missed: `text-brand` on `bg-brand-soft` was 4.24:1, avatar initials 4.4:1, and `color-mix` rank badges 2.68:1. AA is a stated acceptance criterion, so tints may not be generated ad hoc.
 **Rejected:** Lowering the audit threshold to the measured values, using `color-mix` with alpha (non-deterministic contrast against whatever sits behind it).
 
-## D-020 — Tenant brand colours are contrast-corrected at resolve time
+## D-020 â€” Tenant brand colours are contrast-corrected at resolve time
 **Date:** 2026-11-28
 **Decision:** `resolveTenantTheme()` darkens a light brand until white text reaches 4.5:1 (light mode) or lifts it toward white against the dark surface (dark mode), then picks black/white as the foreground by relative luminance. Invalid input falls back to the default brand.
 **Reason:** Tenants supply arbitrary brand colours (a corporate yellow is a realistic case). Without correction the primary CTA becomes unreadable, and a colour picker bug should never be able to inject a non-colour.
 **Rejected:** Trusting tenant input as-is, refusing brand colours that fail contrast (a support burden for every customer).
 
-## D-021 — Answer choices are colour + shape + letter
+## D-021 â€” Answer choices are colour + shape + letter
 **Date:** 2026-11-28
 **Decision:** `AnswerButton` always renders a shape glyph and the letter, not only a colour fill.
 **Reason:** WCAG 1.4.1 requires a non-colour channel; a significant minority of corporate players are colour-blind and projector colour rendition is unpredictable.
 **Rejected:** Colour-only slots (fails 1.4.1), letter-only slots (slower to scan from a distance).
 
-## D-022 — Radix primitives over hand-written dialogs and toasts
+## D-022 â€” Radix primitives over hand-written dialogs and toasts
 **Date:** 2026-11-28
 **Decision:** `Modal` wraps `@radix-ui/react-dialog`; `Toast` wraps `@radix-ui/react-toast`.
 **Reason:** Focus trapping, `Esc`, scroll locking, aria wiring and announcement are exactly the things hand-rolled versions get wrong, and they are the highest-value accessibility wins per line of code.
 **Rejected:** Hand-written modal (repeated focus bugs), a larger component library such as MUI/Chakra (theme conflicts with the token layer and a much bigger bundle).
 
-## D-023 — The styleguide is lazy-loaded
+## D-023 â€” The styleguide is lazy-loaded
 **Date:** 2026-11-28
 **Decision:** `/styleguide` is a `lazy()` route, excluded from the entry bundle.
 **Reason:** It pulled the entry bundle to 111 kB gzip, which matters on the phones and venue wi-fi the product targets. Splitting restored 90.50 kB for players, and the styleguide still ships for design review.
 **Rejected:** Bundling it in the entry (worse mobile load time), building it only in dev (stale in production previews and screenshots).
 
-## D-024 — Fonts load from the Google Fonts CSS API via `<link>`
+## D-024 â€” Fonts load from the Google Fonts CSS API via `<link>`
 **Date:** 2026-11-28
 **Decision:** `index.html` links `Inter`, `JetBrains Mono` and `Noto Sans Devanagari`; no hand-written `@font-face` URLs.
 **Reason:** Hand-authored `fonts.gstatic.com` URLs 404'd during the audit. The CSS API negotiates WOFF2 and serves the Devanagari subset for Hindi automatically.
 **Rejected:** Self-hosting the woff2 files now (better for venue networks with no internet, but adds a build step and licence review; revisit in P13 as a documented improvement), `@fontsource` packages (three more dependencies to keep in sync).
 
-## D-025 — Playwright `css.postcss` owns the Tailwind pipeline
+## D-025 â€” Playwright `css.postcss` owns the Tailwind pipeline
 **Date:** 2026-11-28
 **Decision:** Configure Tailwind + autoprefixer in `vite.config.ts` under `css.postcss`, and set `content` to scan `packages/ui/src` as well as the app.
-**Reason:** A Vite plugin built by spreading the tailwind PostCSS plugin object silently did nothing — the build emitted `@tailwind` directives verbatim and zero utilities, which nothing caught until CSS was inspected by hand. A named CI-visible pipeline plus a build-size check is the durable fix.
+**Reason:** A Vite plugin built by spreading the tailwind PostCSS plugin object silently did nothing â€” the build emitted `@tailwind` directives verbatim and zero utilities, which nothing caught until CSS was inspected by hand. A named CI-visible pipeline plus a build-size check is the durable fix.
 **Rejected:** A separate `postcss.config.mjs` (a second source of truth for the preset), a Vite plugin wrapper (this is the exact failure that was hit).
 
-## D-026 — Screenshot/audit script gates P2, Playwright project lands in P12
+## D-026 â€” Screenshot/audit script gates P2, Playwright project lands in P12
 **Date:** 2026-11-28
-**Decision:** `scripts/screenshot-styleguide.mjs` captures 4 theme variants at 360×800 and 1920×1080 and runs a focused audit (accessible names, 44 px targets, horizontal overflow, WCAG contrast, failed requests). It is run manually in P2 and promoted to a Playwright project with axe in P12.
+**Decision:** `scripts/screenshot-styleguide.mjs` captures 4 theme variants at 360Ã—800 and 1920Ã—1080 and runs a focused audit (accessible names, 44 px targets, horizontal overflow, WCAG contrast, failed requests). It is run manually in P2 and promoted to a Playwright project with axe in P12.
 **Reason:** Page load, token wiring and contrast were all wrong at P2 and no unit test could see it. A script is cheap now and becomes the E2E foundation later.
 **Rejected:** Deferring all visual verification to P12 (would have shipped a blank app for six phases), eyeballing screenshots (not reproducible, and the agent cannot view images).
 
-## D-027 — Failed intents are correlated server-side via the socket context
+## D-027 â€” Failed intents are correlated server-side via the socket context
 **Date:** 2026-11-29
 **Decision:** The gateway records the in-flight `opId` on the socket context before dispatch and `sendError` copies it onto every `error` frame automatically. No handler passes `opId` by hand.
 **Reason:** Every rejected intent (locked room, kick, name clash) was silently timing out on the client because `error` frames carried no `opId`, so the 10 s timeout was the first thing the user saw ("the server took too long"). Centralising it means a new handler cannot reintroduce the bug.
 **Rejected:** Passing `opId` explicitly at each of the ~18 `sendError` call sites (easy to forget, and the parse/rate-limit paths reject before any handler runs), acking failures on the `ack` channel (breaks the "ack means applied" invariant the idempotency replay depends on).
 
-## D-028 — The browser client does not run the Zod protocol schemas
+## D-028 â€” The browser client does not run the Zod protocol schemas
 **Date:** 2026-11-29
 **Decision:** Add a Zod-free `@party/protocol/runtime` entry (plus Zod-free `message-types.ts` and `envelope.ts`). The client validates inbound frames with a cheap `isServerMessageType` type guard instead of `parseServerMessage`. The server keeps full Zod validation on every intent.
 **Reason:** The schema graph cost 146 kB in the browser bundle (entry 449 kB raw / 142 kB gzip) to validate data from a server the client already trusts, and Lighthouse performance sat at 89 against a 90 floor. Moving to the runtime entry cut the entry to 392 kB raw / 129 kB gzip and lifted performance to 92. Untrusted input still originates only at the server, where validation remains mandatory.
 **Rejected:** Bundling Zod and raising the Lighthouse floor (accepts ~13 kB gzip of dead weight on every controller), lazy-loading the validator (the first snapshot would still wait on a second chunk), dropping the inbound check entirely (a malformed frame should surface as an error, not a crash).
 
-## D-029 — `localhost` is banned in proxy targets and test probes
+## D-029 â€” `localhost` is banned in proxy targets and test probes
 **Date:** 2026-11-29
 **Decision:** Vite proxy targets and Node `fetch` probes use `127.0.0.1` / the resolved hostname explicitly; browser-facing test URLs use `localhost`.
 **Reason:** On Windows `localhost` resolves to `::1` first while the API binds `0.0.0.0`, so the preview proxy returned 500 on every WebSocket upgrade and Node's `fetch` refused connections to a server that was demonstrably up. Both cost significant debugging time.
 **Rejected:** Binding the API to `::` (changes deployment behaviour to satisfy a dev-only quirk), `dns.setDefaultResultOrder('ipv4first')` (a process-global side effect in tests).
 
-## D-030 — E2E suites own their builds, ports and teardown
+## D-030 â€” E2E suites own their builds, ports and teardown
 **Date:** 2026-11-29
 **Decision:** Every scripted suite (`e2e-lobby`, `e2e-pwa`, `lighthouse`) rebuilds the web bundle first, runs on dedicated high ports, and kills child **process trees** via `taskkill /T /F` on Windows. `scripts/e2e-stack.mjs` is the shared helper.
 **Reason:** Three separate false diagnoses came from stale artifacts: a preview serving an old `dist` made a font fix look ineffective, and orphaned previews held ports so a fresh one silently never bound. The suites must prove they are testing current code.
 **Rejected:** Relying on `pnpm build` being run beforehand (it was not, repeatedly), a single shared E2E port (parallel suites collide), `child.kill()` alone (it kills the shell, not the node process, leaving orphans).
 
-## D-031 — Lighthouse 12 has no `pwa` category; installability is asserted by Playwright
+## D-031 â€” Lighthouse 12 has no `pwa` category; installability is asserted by Playwright
 **Date:** 2026-11-29
 **Decision:** `scripts/lighthouse.mjs` gates performance/accessibility/best-practices only. PWA acceptance is proved by `scripts/e2e-pwa.mjs`, which checks the manifest, real PNG icons, service-worker activation, precache contents, `/api` + `/socket.io` exclusion and an offline reload.
 **Reason:** Lighthouse 12 removed the PWA category entirely (it scored 0 and the audits were absent), so a `pwa` threshold would silently pass or fail on nothing. The Playwright suite tests the same properties against real browser behaviour, which is stronger evidence than a Lighthouse score.
 **Rejected:** Pinning Lighthouse 11 for its PWA category (older engine, and the checks would still be indirect), shipping a custom PWA audit aggregation (reinvents the Playwright checks already written).
 
-## D-032 — Fonts load non-blocking
+## D-032 â€” Fonts load non-blocking
 **Date:** 2026-11-29
 **Decision:** The Google Fonts stylesheet is requested with `media="print"` and flipped to `all` on load, with a `<noscript>` fallback. The system font stack remains the fallback.
 **Reason:** The stylesheet was the single largest render-blocking resource on throttled mobile (855 ms wasted). Non-blocking load lets first paint happen immediately and the webfont swap in.
 **Rejected:** Self-hosting (deferred to P13, see D-024), `font-display: optional` (would often never show the brand font on a cold venue connection).
 
-## D-033 — One generic game runner, with the module's state type erased at the boundary
+## D-033 â€” One generic game runner, with the module's state type erased at the boundary
 **Date:** 2026-11-29
 **Decision:** `GameRunner` owns start/tick/intent/facilitator/views/standings for every game, and holds the game module's state as `unknown` through an internal `ErasedModule` interface. Each game ships a thin adapter (`games/adapters/<game>.ts`) that casts the module once, at that boundary, and is the only place the concrete state type appears.
-**Reason:** Five games with five bespoke runners would duplicate the reconnect-safe tick loop, RTT compensation, dedupe and view projection — the parts most likely to harbour subtle bugs. Erasing the state in one audited place keeps the runner genuinely reusable while still being strictly typed at every public method. The alternative, generics parameterised over the state type, pushed a type parameter through the whole server for no runtime benefit.
+**Reason:** Five games with five bespoke runners would duplicate the reconnect-safe tick loop, RTT compensation, dedupe and view projection â€” the parts most likely to harbour subtle bugs. Erasing the state in one audited place keeps the runner genuinely reusable while still being strictly typed at every public method. The alternative, generics parameterised over the state type, pushed a type parameter through the whole server for no runtime benefit.
 **Rejected:** A generic `GameRunner<S>` (viral type parameter, and the session map would need a union or an existential anyway), per-game runner classes (duplication), storing state as untyped JSON at the module level (would have weakened the engine's own contract).
 
-## D-034 — Starting a game is an HTTP call, not a socket intent
+## D-034 â€” Starting a game is an HTTP call, not a socket intent
 **Date:** 2026-11-29
 **Decision:** `POST /api/rooms/:code/games` starts a game, authenticated with the host's `x-session-token`. The socket carries only gameplay intents and facilitator commands.
 **Reason:** Starting a game is a one-off, idempotency-sensitive administrative act, not a high-frequency input; HTTP gives clean status codes (401/403/404/409), a natural place for the Fastify body schema, and a plain rate limit. It also keeps the socket protocol smaller, and the room broadcast that follows distributes the result to everyone including the host.
 **Rejected:** A `game.start` intent (would need the same auth logic inside the gateway and loses HTTP semantics), letting the facilitator command double as start (conflates starting with controlling, and the game must exist before it can be controlled).
 
-## D-035 — Acks are a separate `ack` event, not a socket.io callback
+## D-035 â€” Acks are a separate `ack` event, not a socket.io callback
 **Date:** 2026-11-29
 **Decision:** The client emits `message` envelopes and the server replies by emitting an `ack` event carrying the same `opId`; failures arrive as `message` frames with `t: 'error'` and the same `opId`.
 **Reason:** A socket.io ack callback cannot be replayed for a duplicate `opId` without keeping the callback alive across reconnects, and it cannot be recorded for idempotent replay at all. A first-class `ack` event makes dedupe/replay trivial (the recorded ack is simply re-emitted) and survives a reconnect, because the client matches on `opId` rather than on a local callback identity.
 **Rejected:** socket.io callbacks (not replayable, so a reconnect mid-intent either double-applies or hangs), a correlation id inside the payload with no callback (functionally the same as the chosen design but needs an extra envelope field).
 
-## D-036 — A bad game config is a 400, never a 500
+## D-036 â€” A bad game config is a 400, never a 500
 **Date:** 2026-11-29
 **Decision:** The start-game route wraps `runner.start` in a try/catch and returns `400 INVALID_GAME_CONFIG` when the module's own Zod validation throws.
 **Reason:** Found by the P4 acceptance run: `questionTimerSec: 4` violated the module's documented 5 s minimum and the client received a `500` with a Zod stack trace, which reads as a server fault. A caller's invalid input must never be reported as an internal error, and the game module should not have to know about HTTP status codes.
 **Rejected:** Duplicating every game's config schema in the route (guaranteed to drift from the module), letting the module return a `Result` from `start` (changes the contract for every game and still needs HTTP mapping here).
 
-## D-037 — One payload build and one diff per broadcast; answer bursts coalesced
+## D-037 â€” One payload build and one diff per broadcast; answer bursts coalesced
 **Date:** 2026-11-29
 **Decision:** `broadcastSnapshot`/`broadcastGame` build the room payload at most once per role variant (player / elevated) and memoise the delta diff for the four possible (prev, next) variant pairs. Answer intents coalesce into one `broadcastGame` per room per event-loop turn via `setImmediate`; phase transitions still broadcast immediately.
-**Reason:** Measured, not assumed. The room projection was rebuilt **per socket**, making a broadcast O(n) work and a 500-seat join storm O(n²): 500 joins took 143 s, and 200 simultaneous answers could not all be acked. Serialising a 500-name roster costs ~73 ms per rebuild. After the change: 500 joins 143 s → 62 s, 100 answers 1838 ms → 102 ms, 400 answers (timing out) → 1504 ms, and 500 bots × 3 questions answered with **zero drops** at a server-side p95 of 10 ms.
-**Rejected:** Dropping the per-socket delta baseline and always sending full snapshots (much more bandwidth per frame, worse on phones), debouncing answers on a timer (adds latency to the *last* answer of a burst; `setImmediate` coalesces the burst and costs ~0 ms for a lone answer), moving the fan-out to a worker thread (premature — the coalesced fan-out now fits the budget).
+**Reason:** Measured, not assumed. The room projection was rebuilt **per socket**, making a broadcast O(n) work and a 500-seat join storm O(nÂ²): 500 joins took 143 s, and 200 simultaneous answers could not all be acked. Serialising a 500-name roster costs ~73 ms per rebuild. After the change: 500 joins 143 s â†’ 62 s, 100 answers 1838 ms â†’ 102 ms, 400 answers (timing out) â†’ 1504 ms, and 500 bots Ã— 3 questions answered with **zero drops** at a server-side p95 of 10 ms.
+**Rejected:** Dropping the per-socket delta baseline and always sending full snapshots (much more bandwidth per frame, worse on phones), debouncing answers on a timer (adds latency to the *last* answer of a burst; `setImmediate` coalesces the burst and costs ~0 ms for a lone answer), moving the fan-out to a worker thread (premature â€” the coalesced fan-out now fits the budget).
 
-## D-038 — Game-view secrets are revealed by phase, and the timer denominator ships in the view
+## D-038 â€” Game-view secrets are revealed by phase, and the timer denominator ships in the view
 **Date:** 2026-11-29
 **Decision:** Player views carry `correctIndex: null` and no `explanation` until the reveal phase, and `timeRemainingMs` only after reveal. Both views include `windowMs` so client timers have an honest denominator.
 **Reason:** A player's device is untrusted, so anything sent early is available to a modified client. `windowMs` is not a secret (the countdown already exposes the remaining time) and without it every client would have to hard-code a duration the config can change. Exposing `timeRemainingMs` only after reveal lets the P4 acceptance test recompute the awarded points from the wire, which is what proves the scoring is honest.
 **Rejected:** Sending the full question including the answer and relying on the UI not to render it (trivially bypassed), omitting `windowMs` and deriving the bar's scale from the first observed deadline (wrong whenever the timer is extended).
 
-## D-039 — The 500-bot load run measures the server, not the harness
+## D-039 â€” The 500-bot load run measures the server, not the harness
 **Date:** 2026-11-29
 **Decision:** `scripts/load-500.mjs` drives 500 real Socket.IO clients from one process at concurrency 10 and asserts the acceptance criterion against the server's own `party_intent_duration_seconds` histogram p95 (< 50 ms). Harness-side round-trip and event-loop lag are printed for context but never asserted.
-**Reason:** With 500 bots on one event loop the test process becomes the bottleneck, so client-observed latency mostly describes the harness. Measured: 100 joins take ~1 s at concurrency 10 (p95 146 ms) and also ~1 s at concurrency 100, but the p95 rises to 850 ms — more concurrency bought no throughput, only noise, because both runs are limited by the single process. Asserting harness numbers would have made a healthy server look broken and an overloaded one look fine.
+**Reason:** With 500 bots on one event loop the test process becomes the bottleneck, so client-observed latency mostly describes the harness. Measured: 100 joins take ~1 s at concurrency 10 (p95 146 ms) and also ~1 s at concurrency 100, but the p95 rises to 850 ms â€” more concurrency bought no throughput, only noise, because both runs are limited by the single process. Asserting harness numbers would have made a healthy server look broken and an overloaded one look fine.
 **Rejected:** A k6/artillery profile (needs a real load-generator binary; deferred to P12), many bot processes (defensible, but the server-side histogram is the criterion either way and one process keeps the script dependency-free), asserting client-side p95 (measures the wrong thing).
 
-## D-040 — A late answer is `PHASE_MISMATCH`, not `NOT_ALLOWED`
+## D-040 â€” A late answer is `PHASE_MISMATCH`, not `NOT_ALLOWED`
 **Date:** 2026-11-29
 **Decision:** When a game module rejects an intent for timing reasons (`WRONG_PHASE`, `PAUSED`), the server maps it to `PHASE_MISMATCH`. Other module rejections keep `NOT_ALLOWED`.
 **Reason:** The load run surfaced hundreds of "late answer" errors as `NOT_ALLOWED`, which reads as an authorisation failure and sent the diagnosis down an auth path that was entirely correct. The client also needs to distinguish "you were too slow / it is not open yet" (retryable, show a gentle message) from "you may not do that" (show a permission error).
 **Rejected:** Passing the module's own string codes straight onto the wire (leaks internal vocabulary and widens the client's error surface), a single generic error code (loses the distinction that both the UI and the diagnosis depend on).
 
-## D-041 — The trivia acceptance test allows a one-point drift only at a rounding boundary
+## D-041 â€” The trivia acceptance test allows a one-point drift only at a rounding boundary
 **Date:** 2026-11-29
-**Decision:** `scripts/e2e-trivia.mjs` recomputes every score from the wire, and accepts a per-question gain if it matches either exactly or within a `±25 ms` band around the reported timing, capped at one point of total drift per affected question. The total is still the sum of the *recomputed* points, never the server's own gains.
-**Reason:** The server scores with `effectiveTs`, which credits back the player's estimated one-way latency, so the timing it scores with differs from the `timeRemainingMs` it reports by the half-RTT. When the speed term lands exactly on `x.5` (e.g. `947.5 × 1.1 = 1042.25`), a few milliseconds of that difference flips the rounded result by one point. The check failed intermittently for exactly that reason. Verified that the band cannot mask a real bug: with the streak multiplier removed, the recomputation is `948` against the server's `1042`, far outside any band the timing can explain.
+**Decision:** `scripts/e2e-trivia.mjs` recomputes every score from the wire, and accepts a per-question gain if it matches either exactly or within a `Â±25 ms` band around the reported timing, capped at one point of total drift per affected question. The total is still the sum of the *recomputed* points, never the server's own gains.
+**Reason:** The server scores with `effectiveTs`, which credits back the player's estimated one-way latency, so the timing it scores with differs from the `timeRemainingMs` it reports by the half-RTT. When the speed term lands exactly on `x.5` (e.g. `947.5 Ã— 1.1 = 1042.25`), a few milliseconds of that difference flips the rounded result by one point. The check failed intermittently for exactly that reason. Verified that the band cannot mask a real bug: with the streak multiplier removed, the recomputation is `948` against the server's `1042`, far outside any band the timing can explain.
 **Rejected:** Comparing only the total (loses per-question evidence), dropping the scoring recomputation to a smoke check (it is the main thing that proves the game is honest), widening to a percentage tolerance (a percentage of a large score can hide a whole missing multiplier).
-## D-042 — Bluff keeps authorship out of the data, not behind a flag
+## D-042 â€” Bluff keeps authorship out of the data, not behind a flag
 **Date:** 2026-11-29
 **Decision:** Pre-reveal Bluff views contain no `authorId`, no author name and no `isTruth` marker at all. The host screen sees an anonymous `{ optionId, text }[]`; attribution exists only in `revealedAnswers()`, which is only ever called for `reveal`/`scores`/`finished`. Option ids are opaque and allocated from a monotonic per-round counter.
 **Reason:** The spec requires that anonymity be "enforced server-side", not by the UI choosing not to render a field. A `hidden: true` flag is a promise the next contributor can break by accident; an absent field is a fact the test can assert. Counter-derived ids (rather than the player id or the array index) also avoid the subtler leak where an id's ordering or shape encodes submission order.
 **Rejected:** Including `authorId` with a `hidden` flag (one careless render away from a leak), deriving the option id from the player id (trivially reversible), hashing the author id with a per-game salt (still a stable per-author identifier, so two rounds could be correlated).
 
-## D-043 — Auto-fill happens at lock time, not at round build
+## D-043 â€” Auto-fill happens at lock time, not at round build
 **Date:** 2026-11-29
 **Decision:** `buildRound(..., autoFill: false)` places only the truth when writing opens; the `autoFill: true` path runs at lock (writing timer expiry or skip) and fills anyone who did not submit. Option ids already issued are preserved across that rebuild, and new ids are allocated past the highest existing suffix.
-**Reason:** Pre-filling at open time made every real submission fail the "already answered" guard — a bug the anonymity tests caught immediately. The first design also derived ids from the submission count, which collided with the truth already occupying slot 0, so a player's `vote` could target the truth's id. Both are cases where the *test*, not the code review, found the defect.
+**Reason:** Pre-filling at open time made every real submission fail the "already answered" guard â€” a bug the anonymity tests caught immediately. The first design also derived ids from the submission count, which collided with the truth already occupying slot 0, so a player's `vote` could target the truth's id. Both are cases where the *test*, not the code review, found the defect.
 **Rejected:** Editing a player's placeholder in place on submit (works, but would let a player overwrite an auto-fill after seeing others' answers if ordering were ever wrong), rebuilding ids wholesale at lock (invalidates a vote already in flight).
 
-## D-044 — The Bluff pack is validated as content, including placeholder safety
+## D-044 â€” The Bluff pack is validated as content, including placeholder safety
 **Date:** 2026-11-29
-**Decision:** `test/bluff-seeds.test.ts` requires ≥20 prompts, unique ids and truths, the `___` blank marker, known categories, corporate-safety regexes, and that **no placeholder is near-duplicate of its truth**.
+**Decision:** `test/bluff-seeds.test.ts` requires â‰¥20 prompts, unique ids and truths, the `___` blank marker, known categories, corporate-safety regexes, and that **no placeholder is near-duplicate of its truth**.
 **Reason:** The placeholder check caught a real content bug: prompt `bluff-017` had truth "Monday" with placeholder "Sunday", one edit apart, which the near-duplicate rule rejects as "too close to the truth". A silent player would have been auto-filled with an answer the server itself considers invalid. Fixing the *content* rather than loosening the rule keeps the filter honest for real players.
 **Rejected:** Exempting auto-filled answers from validation (they would then be the one path that can inject a near-truth, which is exactly what the rule exists to stop).
 
-## D-045 — The abuse filter matches whole words and enumerates ambiguous leetspeak
+## D-045 â€” The abuse filter matches whole words and enumerates ambiguous leetspeak
 **Date:** 2026-11-29
-**Decision:** `moderation.ts` folds text to a comparison key, matches only whole words, and expands ambiguous leetspeak characters (`4` → `a`|`u`, `1` → `i`|`l`) into every reading rather than picking one. Masking is applied per original token, so `$hit` and `f4ck` are starred without the folded form ever reaching a player.
-**Reason:** A substring filter rejects "Scunthorpe", "assassin" and "cocktail" — 20 such innocent strings are asserted never to block, because in a workplace game a false positive is worse than a mild word reaching the board. Folding to one leetspeak reading lets a player deliberately choose the reading the filter did not pick. Masking per original token preserves the player's casing and the string's length, so the layout does not jump.
+**Decision:** `moderation.ts` folds text to a comparison key, matches only whole words, and expands ambiguous leetspeak characters (`4` â†’ `a`|`u`, `1` â†’ `i`|`l`) into every reading rather than picking one. Masking is applied per original token, so `$hit` and `f4ck` are starred without the folded form ever reaching a player.
+**Reason:** A substring filter rejects "Scunthorpe", "assassin" and "cocktail" â€” 20 such innocent strings are asserted never to block, because in a workplace game a false positive is worse than a mild word reaching the board. Folding to one leetspeak reading lets a player deliberately choose the reading the filter did not pick. Masking per original token preserves the player's casing and the string's length, so the layout does not jump.
 **Rejected:** A library blocklist (larger, mostly English, and the Hinglish set is what this audience actually writes), deleting the whole submission on any hit in `mask` mode (destroys play for a single careless word, and the moderator can still remove it from the queue).
 
-## D-046 — Game-specific facilitator actions travel as one generic `override` command
+## D-046 â€” Game-specific facilitator actions travel as one generic `override` command
 **Date:** 2026-11-29
-**Decision:** `facilitatorCommandSchema` gains a single `override` variant `{ cmd, action, target?, text? }` with `action` a short module-defined verb (max 32 chars), `target` max 64, `text` max 240. `toFacilitatorCmd(wire, gameId)` translates it to `{ type: 'override', data: {...} }` and validates `action` against a **per-game allow-list**, keyed on the game the *server* is running — never on a `gameId` the client sent.
+**Decision:** `facilitatorCommandSchema` gains a single `override` variant `{ cmd, action, target?, text? }` with `action` a short module-defined verb (max 32 chars), `target` max 64, `text` max 240. `toFacilitatorCmd(wire, gameId)` translates it to `{ type: 'override', data: {...} }` and validates `action` against a **per-game allow-list**, keyed on the game the *server* is running â€” never on a `gameId` the client sent.
 **Reason:** Three phases need facilitator actions beyond the generic transport commands: Bluff's moderation queue (approve/replace/remove) and reveal driving, Survey Showdown's "accept as X" (spec line 380), and Draw & Guess's admin approve/remove. Adding a wire variant per game would make every game a protocol change and force clients to version against each other. One generic verb keeps the wire stable. The allow-list is the security boundary: `override` data reaches module code, so an unknown verb must be rejected at the edge rather than forwarded. Keying it on the server's running game means a client cannot claim a game it is not playing to unlock another game's verbs.
 **Rejected:** A per-game discriminated union on the wire (correct but turns each new game into a protocol/versioning change and bloats the client bundle with every game's command names), passing `override` straight through to the module (lets arbitrary strings reach module internals and makes "nothing happened" indistinguishable from "not allowed"), a generic `facilitator` event per game (the existing `game.facilitator` already carries `gameId`; a second route would need its own auth, dedupe and rate limiting).
 
-## D-047 — The round is built when the prompt beat opens, and `openWriting` is the only way into writing
+## D-047 â€” The round is built when the prompt beat opens, and `openWriting` is the only way into writing
 **Date:** 2026-11-29
-**Decision:** `nextRoundOrScores` builds round *n+1* when the announcement beat starts. All three routes into writing — `start`, `skip` from `prompt`, and the beat timeout — delegate to one `openWriting(state, now)` helper that builds the round only if it is missing.
-**Reason:** The E2E found a room-wedging bug that no unit test had covered. Rounds were built lazily when writing opened, so a host tapping "open writing" during the announcement ran `openVoting` against a non-existent round, got `NO_ROUND`, and the game could never advance again — a dead room, not an error message. `skip` from `prompt` also fell through to `openVoting`, discarding the round's entire writing time and auto-filling every answer. Both defects were consequences of three callers each holding their own copy of "enter writing". Building the round at the beat also guarantees the prompt the host announces is the same object players write against.
-**Rejected:** Building lazily and making `openVoting` create a round on demand (papers over the wedge but leaves three inconsistent entry points and auto-fills silently), guarding `prompt`-skip with `NO_ROUND` (turns a wedged room into a wedge with a nicer message — the host has no other control that advances the round).
+**Decision:** `nextRoundOrScores` builds round *n+1* when the announcement beat starts. All three routes into writing â€” `start`, `skip` from `prompt`, and the beat timeout â€” delegate to one `openWriting(state, now)` helper that builds the round only if it is missing.
+**Reason:** The E2E found a room-wedging bug that no unit test had covered. Rounds were built lazily when writing opened, so a host tapping "open writing" during the announcement ran `openVoting` against a non-existent round, got `NO_ROUND`, and the game could never advance again â€” a dead room, not an error message. `skip` from `prompt` also fell through to `openVoting`, discarding the round's entire writing time and auto-filling every answer. Both defects were consequences of three callers each holding their own copy of "enter writing". Building the round at the beat also guarantees the prompt the host announces is the same object players write against.
+**Rejected:** Building lazily and making `openVoting` create a round on demand (papers over the wedge but leaves three inconsistent entry points and auto-fills silently), guarding `prompt`-skip with `NO_ROUND` (turns a wedged room into a wedge with a nicer message â€” the host has no other control that advances the round).
 
-## D-048 — Facilitator review decisions survive the voting lock
+## D-048 â€” Facilitator review decisions survive the voting lock
 **Date:** 2026-11-29
 **Decision:** When `openVoting` rebuilds the submission list to add auto-filled answers, it copies each surviving submission's `optionId`, `review`, `text` and `moderated` from the previous list rather than re-deriving them.
-**Reason:** The rebuild reset `review` to `pending`, so every approve/remove/replace a moderator made during writing was silently undone at the moment voting opened — the exact moment the review queue's work has to hold. The regression test asserts a removed answer stays absent and cannot be voted for, and that an approved one is approved.
+**Reason:** The rebuild reset `review` to `pending`, so every approve/remove/replace a moderator made during writing was silently undone at the moment voting opened â€” the exact moment the review queue's work has to hold. The regression test asserts a removed answer stays absent and cannot be voted for, and that an approved one is approved.
 **Rejected:** Freezing the submission list entirely once any review has happened (a moderator who clears the queue before the last player submits would block legitimate auto-fill), separate per-option review state keyed outside the round (breaks the "state is JSON-serializable and self-contained" contract the runner relies on).
 
-## D-049 — `runner.start` reports config rejection instead of throwing
+## D-049 â€” `runner.start` reports config rejection instead of throwing
 **Date:** 2026-11-29
 **Decision:** `GameRunner.start` catches an adapter's `create` throwing (a `ZodError` from config validation) and returns `{ ok: false, code: 'INVALID_GAME_CONFIG' }`. `app.ts` maps that code to HTTP 400 and every other failure code to 409.
-**Reason:** `start` declares a `Result` union, but a bad config escaped as an exception — so a caller that correctly checked `ok` could still crash, and the type was lying. The unit test that was supposed to prove rejection passed only because it expected a throw, which is how the mismatch survived. Catching in the runner also guarantees a failed start leaves `this.run` untouched, so a room cannot be half-opened into a game.
+**Reason:** `start` declares a `Result` union, but a bad config escaped as an exception â€” so a caller that correctly checked `ok` could still crash, and the type was lying. The unit test that was supposed to prove rejection passed only because it expected a throw, which is how the mismatch survived. Catching in the runner also guarantees a failed start leaves `this.run` untouched, so a room cannot be half-opened into a game.
 **Rejected:** Keeping the throw and documenting it (leaves a `Result` type that must not be trusted), validating config in `app.ts` before calling `start` (duplicates each game's schema at the HTTP layer, and the runner would stay unsafe for any other caller).
 
-## D-050 — The abuse filter's parsers are bounded against expansion attacks
+## D-050 â€” The abuse filter's parsers are bounded against expansion attacks
 **Date:** 2026-11-29
 **Decision:** `foldVariants` caps enumeration at 32 variants, and the character-class normalisation uses `\p{L}` rather than an explicit Devanagari range.
-**Reason:** Every ambiguous leetspeak character doubles the variant count, so an answer of sixty `4`s would be 2^60 strings — a one-line denial of service against the event loop, reachable by any player. A test asserts the count stays ≤32 and that a maximally ambiguous 60-character answer screens in well under 100 ms. The old `\u0900-\u097F` range also swallowed combining marks, which lint flagged as a misleading class because a mark can attach to the preceding character; `\p{L}` is both clearer and correct for every script.
-**Rejected:** Removing the enumeration and folding each ambiguous character to one candidate (lets a player choose the reading the filter did not pick — the original bug), rejecting long answers before screening (limit is 60 characters by design, and the bound must hold at the maximum legal length).
+**Reason:** Every ambiguous leetspeak character doubles the variant count, so an answer of sixty `4`s would be 2^60 strings â€” a one-line denial of service against the event loop, reachable by any player. A test asserts the count stays â‰¤32 and that a maximally ambiguous 60-character answer screens in well under 100 ms. The old `\u0900-\u097F` range also swallowed combining marks, which lint flagged as a misleading class because a mark can attach to the preceding character; `\p{L}` is both clearer and correct for every script.
+**Rejected:** Removing the enumeration and folding each ambiguous character to one candidate (lets a player choose the reading the filter did not pick â€” the original bug), rejecting long answers before screening (limit is 60 characters by design, and the bound must hold at the maximum legal length).
 
-## D-051 — Survey buzzer ties rotate on tie **wins**, not losses
+## D-051 â€” Survey buzzer ties rotate on tie **wins**, not losses
 **Date:** 2026-11-29
 **Decision:** A face-off is a tie when the top two RTT-compensated times are within `TIE_WINDOW_MS = 5`. The tie goes to the team with the fewest tie **wins**, rotating by the number of ties decided so far; `tieStreaks` is therefore a per-team count of ties won.
-**Reason:** The spec asks for a tie-break that is both deterministic and fair. Counting *losses* satisfies determinism and quietly violates fairness: the team that has never won also has never lost, so it stays at zero losses and wins every subsequent tie forever — exactly the outcome the requirement exists to prevent. A test of 30 consecutive ties across three teams proves each wins exactly a third. The whole arbitration depends only on compensated times and on state the module persists, so no `Math.random` or ambient clock is involved and a replay reaches the same board.
+**Reason:** The spec asks for a tie-break that is both deterministic and fair. Counting *losses* satisfies determinism and quietly violates fairness: the team that has never won also has never lost, so it stays at zero losses and wins every subsequent tie forever â€” exactly the outcome the requirement exists to prevent. A test of 30 consecutive ties across three teams proves each wins exactly a third. The whole arbitration depends only on compensated times and on state the module persists, so no `Math.random` or ambient clock is involved and a replay reaches the same board.
 **Rejected:** Raw server arrival time (rewards whoever's packet landed first, not whoever pressed first, which is why RTT compensation exists), a random tie-break (not deterministic, so a reconnect or replay could change the result), always giving the tie to the faster-typing team (a permanent advantage for the same two captains across a whole game).
 
-## D-052 — Pause is a boolean flag, not a sentinel deadline
+## D-052 â€” Pause is a boolean flag, not a sentinel deadline
 **Date:** 2026-11-29
 **Decision:** `SurveyState` carries `paused: boolean` and `pausedRemainingMs: number | null` instead of reusing `pausedAt`. `pause` stores `null` for a phase with no deadline; `resume` restores it as a fresh deadline.
-**Reason:** The first implementation stored the absolute deadline in `pausedAt` and treated non-null as "paused". Any phase without a deadline (`finished`, or a round whose clock was already cleared) could therefore never be paused — `pause` was refused as "already paused" because `null` read as the not-paused value it was also being used for. One field cannot mean both "is paused" and "which moment the clock stopped at". The new shape also removes `pauseOffset`, which existed only to correct a deadline that had already been overwritten.
+**Reason:** The first implementation stored the absolute deadline in `pausedAt` and treated non-null as "paused". Any phase without a deadline (`finished`, or a round whose clock was already cleared) could therefore never be paused â€” `pause` was refused as "already paused" because `null` read as the not-paused value it was also being used for. One field cannot mean both "is paused" and "which moment the clock stopped at". The new shape also removes `pauseOffset`, which existed only to correct a deadline that had already been overwritten.
 **Rejected:** Adding a separate `pausedFlag` while keeping `pausedAt` (two sources of truth that can disagree, which is the bug in a new outfit), pausing with a far-future sentinel deadline (a paused game would look like it had a year-long timer in every view and on every reconnect).
 
-## D-053 — Survey questions are dealt by the server and never accepted from a room config
+## D-053 â€” Survey questions are dealt by the server and never accepted from a room config
 **Date:** 2026-11-29
 **Decision:** `surveySettingsSchema` (team count, rounds, timers, strikes) validates what a host sends; the question pack is loaded from `scripts/seeds/survey.json` server-side and dealt with the game's RNG. Any `questions` key a client sends is ignored.
-**Reason:** A client-supplied board is a client-supplied answer key: a host (or anyone who could reach the start endpoint) could write a board whose answers they already know, or one with one answer worth 1000 points. It also makes the game's content unauditable. Splitting the schema was also forced by Zod — `surveyConfigSchema` carries a `superRefine` content check, so it is a `ZodEffects` and has no `.omit`; the settings object has to exist separately to be partial-validated by the server.
+**Reason:** A client-supplied board is a client-supplied answer key: a host (or anyone who could reach the start endpoint) could write a board whose answers they already know, or one with one answer worth 1000 points. It also makes the game's content unauditable. Splitting the schema was also forced by Zod â€” `surveyConfigSchema` carries a `superRefine` content check, so it is a `ZodEffects` and has no `.omit`; the settings object has to exist separately to be partial-validated by the server.
 **Rejected:** Accepting questions from the config and validating them (still lets the room pick a rigged board), merging settings and questions into one schema and stripping the pack in the adapter (the adapter would then be the security boundary instead of the schema).
 
-## D-054 — The facilitator's seat is not a contestant seat
+## D-054 â€” The facilitator's seat is not a contestant seat
 **Date:** 2026-11-29
 **Decision:** When a game starts, `seatsOf(room)` excludes the host's seat **if at least one other member is in the room**. If the host is alone, they are the only player and the game includes them as before.
-**Reason:** The host is a facilitator who watches the board and drives phases; they are not competing. Counting them made 12 players + 1 host deal 13 seats into 7/6 teams instead of 6/6, so one team permanently held an extra player in every team game, and trivia awarded a "competitor" slot to someone who would never answer — inflating `answered/total` and shortening every question's effective pace. The host-alone case is the real one in a solo test run, and refusing to start there would be worse than including them.
+**Reason:** The host is a facilitator who watches the board and drives phases; they are not competing. Counting them made 12 players + 1 host deal 13 seats into 7/6 teams instead of 6/6, so one team permanently held an extra player in every team game, and trivia awarded a "competitor" slot to someone who would never answer â€” inflating `answered/total` and shortening every question's effective pace. The host-alone case is the real one in a solo test run, and refusing to start there would be worse than including them.
 **Rejected:** Excluding the host unconditionally (breaks solo-host testing and the `NO_PLAYERS` boundary), marking the host seat `role: 'spectator'` in the protocol (a bigger change to a field other code reads, for the same effect at one call site), letting the client send the roster (the server owns membership).
 
-## D-055 — The guess clock starts at the buzz, not at the faceoff deadline
+## D-055 â€” The guess clock starts at the buzz, not at the faceoff deadline
 **Date:** 2026-11-29
 **Decision:** `onBuzz` sets `deadline: ctx.effectiveTs + config.guessMs`.
-**Reason:** The faceoff deadline is, by definition, in the past or nearly so at the moment someone presses — pressing just before it expires is the normal case, not the exceptional one. Computing `deadline + guessMs` therefore gave the winning team the *remainder* of a window that had already run out, so `onTick` immediately moved `play → steal` and the team that won the race never got a turn. The bug was invisible to unit tests that passed a future deadline `now`, and only the E2E surfaced it.
-**Rejected:** Reusing the faceoff deadline as the guess deadline (no guess time at all), adding a fixed grace period on top (the window would still shrink as the faceoff runs down — the same bug, smaller).
+**Reason:** The faceoff deadline is, by definition, in the past or nearly so at the moment someone presses â€” pressing just before it expires is the normal case, not the exceptional one. Computing `deadline + guessMs` therefore gave the winning team the *remainder* of a window that had already run out, so `onTick` immediately moved `play â†’ steal` and the team that won the race never got a turn. The bug was invisible to unit tests that passed a future deadline `now`, and only the E2E surfaced it.
+**Rejected:** Reusing the faceoff deadline as the guess deadline (no guess time at all), adding a fixed grace period on top (the window would still shrink as the faceoff runs down â€” the same bug, smaller).
 
-## D-056 — `NOT_YOUR_TURN` is its own error code
+## D-056 â€” `NOT_YOUR_TURN` is its own error code
 **Date:** 2026-11-29
 **Decision:** Add `ErrorCode.NOT_YOUR_TURN`. The server maps the engine's `NOT_CAPTAIN`, `NOT_CONTROLLING` and `IS_CAPTAIN` results to it; `WRONG_PHASE`/`PAUSED` keep mapping to `PHASE_MISMATCH`; everything else stays `NOT_ALLOWED`.
-**Reason:** "Not allowed" and "not your turn" need different UI. A teammate who taps a guess should be told to wait for the captain, not shown an error that reads like a permissions or session failure. Collapsing them also made the acceptance test unable to distinguish a real authorization bug from correct turn enforcement — the first E2E run reported a correctly-rejected non-captain buzz as `NOT_ALLOWED` and it looked like auth was broken.
-**Rejected:** A free-form `message` only (untranslatable — clients map codes to localised strings), reusing `PHASE_MISMATCH` (it is not a timing problem), one code per engine result (five wire codes for two user-facing situations).
+**Reason:** "Not allowed" and "not your turn" need different UI. A teammate who taps a guess should be told to wait for the captain, not shown an error that reads like a permissions or session failure. Collapsing them also made the acceptance test unable to distinguish a real authorization bug from correct turn enforcement â€” the first E2E run reported a correctly-rejected non-captain buzz as `NOT_ALLOWED` and it looked like auth was broken.
+**Rejected:** A free-form `message` only (untranslatable â€” clients map codes to localised strings), reusing `PHASE_MISMATCH` (it is not a timing problem), one code per engine result (five wire codes for two user-facing situations).
 
-## D-057 — The drawing surface is a 4:3 logical canvas with 0..1 normalized coordinates
+## D-057 â€” The drawing surface is a 4:3 logical canvas with 0..1 normalized coordinates
 **Date:** 2026-11-29
 **Decision:** Every stroke point is stored and transmitted as `[x, y]` in 0..1 on both axes, clamped on arrival. The aspect ratio is fixed at 4:3 (`DRAW_ASPECT`), and brush sizes are stored in host pixels at a 1200-wide reference canvas, scaled to whatever surface is drawing.
-**Reason:** The drawer is on a phone held in portrait; the host is on a projector. If points were stored in device pixels, the same stroke would render at a completely different shape on the two surfaces, and a reconnect on a different screen size would silently redraw the picture wrong. Normalizing makes the recording independent of both screens, which is what lets the host render a stroke identically to how the drawer drew it. Clamping rather than rejecting out-of-range points is deliberate: a stray pixel outside the canvas is a client bug, and dropping the whole batch would visibly break a line the drawer can see on their own screen — the shape matters more than the coordinate being strictly legal.
+**Reason:** The drawer is on a phone held in portrait; the host is on a projector. If points were stored in device pixels, the same stroke would render at a completely different shape on the two surfaces, and a reconnect on a different screen size would silently redraw the picture wrong. Normalizing makes the recording independent of both screens, which is what lets the host render a stroke identically to how the drawer drew it. Clamping rather than rejecting out-of-range points is deliberate: a stray pixel outside the canvas is a client bug, and dropping the whole batch would visibly break a line the drawer can see on their own screen â€” the shape matters more than the coordinate being strictly legal.
 **Rejected:** Storing device pixels and scaling on render (a reconnect on a different device cannot then recover the original geometry), a square canvas (wastes the projector's width and makes drawings crop on phones), normalizing per-axis independently (a circle drawn on a 4:3 phone would become an oval on the 16:9 projector).
 
-## D-058 — Stroke data lives in a transport-side log, not in game state
+## D-058 â€” Stroke data lives in a transport-side log, not in game state
 **Date:** 2026-11-29
 **Decision:** The `draw` module stores only *counts* (`strokeCount`, `pointCount`, `canvasCleared`) and the rules around them. The actual strokes live in a `StrokeLog` owned by the `GameSession`, relayed on a dedicated `stroke` socket event rather than through `state.snapshot`/`state.delta`.
-**Reason:** At 20 Hz a busy drawer sends roughly 1200 points a minute. Folding that into game state would make every tick's snapshot, every delta patch, and every reconnect carry the whole drawing, and each 50 ms batch would bump the room state version — re-sending the lobby to 500 sockets twenty times a second to deliver a line. Keeping the module pure and JSON-small also preserves the `GameRunner`'s erased-state contract (D-033). The trade-off is stated openly: drawing latency beats perfect history, so the log is capped by the same `DRAW_LIMITS` the module enforces, and `undo`/`clear` are recorded as tombstones rather than array surgery so a host that connects halfway through still replays to the same canvas.
+**Reason:** At 20 Hz a busy drawer sends roughly 1200 points a minute. Folding that into game state would make every tick's snapshot, every delta patch, and every reconnect carry the whole drawing, and each 50 ms batch would bump the room state version â€” re-sending the lobby to 500 sockets twenty times a second to deliver a line. Keeping the module pure and JSON-small also preserves the `GameRunner`'s erased-state contract (D-033). The trade-off is stated openly: drawing latency beats perfect history, so the log is capped by the same `DRAW_LIMITS` the module enforces, and `undo`/`clear` are recorded as tombstones rather than array surgery so a host that connects halfway through still replays to the same canvas.
 **Rejected:** Putting strokes in `DrawState` (makes snapshots O(canvas) and breaks the pure-module contract), a WebSocket per stroke (handshake and framing overhead for a 60-byte batch), sending absolute canvas snapshots periodically (enormous bandwidth, and it loses the incremental-draw feel), rewriting the log on undo (a late joiner would need the post-rewrite state rather than the event history, so the log stops being the single source of truth).
 
-## D-059 — `close` is never reported for words of 3 characters or fewer
+## D-059 â€” `close` is never reported for words of 3 characters or fewer
 **Date:** 2026-11-29
 **Decision:** `judgeGuess` returns `close` only when both the guess and the secret are at least 4 characters and are exactly one edit apart. Below that it returns `wrong`.
 **Reason:** A false "so close" is worse than no feedback. With a 3-letter secret, `cat` and `car` and `cap` are all one substitution apart, so telling a player they are close sends them hunting for a spelling fix that does not exist and which, if they find it, still is not the answer. The seed pack is also checked for any two words within one edit of each other, so a "close" is only ever the intended near-miss and never a trap the pack itself planted.
 **Rejected:** Always reporting `close` at distance 1 (noisy and misleading for short words), reporting the edit distance to the player (turns the round into a solver rather than a guessing game), a dictionary-wide "did you mean" list (leaks the answer's neighbourhood).
 
-## D-060 — Correct guesses are private; the room sees a count, never a name, until the round ends
+## D-060 â€” Correct guesses are private; the room sees a count, never a name, until the round ends
 **Date:** 2026-11-29
 **Decision:** A correct guess marks the solver in their own view only. Other players see `solvedCount` rise; the host sees `solvedCount` too and receives `solvedNames` **only once the phase has left `drawing`**.
-**Reason:** The host view is projected on a shared screen, so anything in it is public. Naming who solved it mid-round tells the whole room that the solver's guess — often announced out loud — was right, which ends the round for everyone else without them solving anything. The original implementation did leak names while live; the engine's own comment said counts-not-names but the host view contradicted it, and only the E2E caught the discrepancy because the unit test had been written to assert the leaky behaviour.
+**Reason:** The host view is projected on a shared screen, so anything in it is public. Naming who solved it mid-round tells the whole room that the solver's guess â€” often announced out loud â€” was right, which ends the round for everyone else without them solving anything. The original implementation did leak names while live; the engine's own comment said counts-not-names but the host view contradicted it, and only the E2E caught the discrepancy because the unit test had been written to assert the leaky behaviour.
 **Rejected:** Showing names to the host only (the host view is the most public surface in the system), hiding the count too (players need to know the round is progressing), showing "someone" anonymously (a count already conveys that).
 
-## D-061 — Guessers are paid at the moment they guess, not at the reveal
+## D-061 â€” Guessers are paid at the moment they guess, not at the reveal
 **Date:** 2026-11-29
 **Decision:** `onGuess` adds the speed-weighted points to the solver's score immediately and records the solve in `solved`; `finishRound` pays only the drawer.
 **Reason:** The first implementation accumulated solve points in `finishRound`, so a correct guess showed a score of 0 for the remainder of the round. To a player that reads as "my answer did not count", and it invited a second, pointless guess at an already-solved word. Paying at the guess also makes the score in the controller a live, meaningful number rather than something that appears only after the reveal. `finishRound` must not re-add the points, or every solve double-counts.
 **Rejected:** Keeping the deferred payment and showing a preview score (two sources of truth for one number), paying the drawer per solver at reveal but guessers immediately (asymmetric and confusing to explain on the board).
 
+## D-062 — Submission content is untrusted all the way through
+**Date:** 2026-11-29
+**Decision:** Everything a colleague types or uploads is treated as hostile input: names and facts are normalised and length-capped at the schema, the declared mime type is ignored in favour of magic bytes, images are decoded and re-encoded rather than copied, and the resulting entries are re-validated by the module's own config schema before a game is dealt.
+**Reason:** This is the first feature where the *content* comes from outside the room. A host is socially trusted; a colleague following a link is not, and the link can be forwarded to anyone. The failure that matters is not a crash but a stored artifact carrying someone's home address, which is why the re-encode is the load-bearing part rather than the limits.
+**Rejected:** Trusting the client's `content-type` (trivially spoofed), storing the upload byte-for-byte with a metadata strip pass (any EXIF field the stripper does not know about survives; a fresh encode cannot carry one), validating only at the route (the module would then be the second line of defence for a shape it never checked).
 
+## D-063 — No photo is stored without explicit consent, and "no consent" means no upload
+**Date:** 2026-11-29
+**Decision:** The consent checkbox gates the file input in the browser, and the server refuses a photo without `photoConsent: true` with `CONSENT_REQUIRED` *before* processing the image. Nothing is written. Unticking consent in the UI discards the file.
+**Reason:** The alternative — accept the upload and simply never show it — looks equivalent from the host's side and is not: the bytes exist on disk, in backups and in any future export, for someone who never agreed to that. "Uploaded but hidden" is a promise that depends on every future feature remembering it; "never uploaded" does not.
+**Rejected:** Accepting and hiding (see above), a separate consent endpoint (an extra round trip for a checkbox), treating a photo as consent by upload (people upload by accident and by autofill).
 
+## D-064 — Duplicate colleague names are rejected outright
+**Date:** 2026-11-29
+**Decision:** `parseColleagueConfig` throws when two entries share a name (case- and space-insensitively) or an id.
+**Reason:** The game shows four names and asks which person a fact belongs to. Two options reading "Priya" is not a hard question, it is an unanswerable one — and whichever one the player taps, the other is equally right. Rejecting at config time turns a confusing live failure into a clear message before the game starts.
+**Rejected:** De-duplicating by appending an initial (still ambiguous to the room), letting the host disambiguate (same problem, later), picking one arbitrarily (loses a colleague's submission silently).
+
+## D-065 — Events with fewer than four colleagues are padded from a generic name pool
+**Date:** 2026-11-29
+**Decision:** When an event has fewer than four colleagues, options are padded to four using `GENERIC_NAMES`, filtered so a filler never collides with a real name.
+**Reason:** A two-option question is a coin flip, and the scoring curve assumes a four-way choice. Padding keeps the game's difficulty constant across event sizes. The filler names are obviously-not-your-colleagues so nobody suspects a ghost.
+**Rejected:** Shrinking the option count for small events (changes the odds mid-event), refusing to run under four colleagues (a team of three should still be able to play), repeating a real name (see D-064).
+
+## D-066 — Points fall linearly with the number of clues shown
+**Date:** 2026-11-29
+**Decision:** `pointsForFact(factsRevealed, settings, maxFacts)` interpolates from `floorPoints` at the first clue to `basePoints` at the last.
+**Reason:** The point of the game is to answer on the least information. A linear curve makes that trade legible — a player who answers on clue one gets four times what a player who waits for four clues gets — without a cliff that makes the last clue worthless. It is also trivial to explain on the board.
+**Rejected:** Flat points per correct answer (removes the reason to guess early — everyone waits for the last clue, and the game becomes a memory test), exponential decay (the second clue is then nearly free, which is backwards), bonus-only-for-first-clue (a single winner-takes-all moment rather than a gradient).
+
+## D-067 — Submission tokens are hashed at rest and verified before their scope is checked
+**Date:** 2026-11-29
+**Decision:** Only `SHA-256(token)` is stored. `verifyToken` compares the hash first, and only then checks the tenant/event scope. A token from another event is reported as `UNKNOWN`, not `SCOPE`.
+**Reason:** Hashing means a leaked store or a log line cannot be used to submit. Checking the hash before the scope keeps a cross-tenant probe indistinguishable from a wrong guess, so the endpoint cannot be used to enumerate which events exist. A constant-time comparison is used so the check itself does not leak the hash.
+**Rejected:** Storing the token in plaintext (a database dump becomes a set of working links), checking scope first (tells an attacker the token is real but for another event), HMAC with a server secret (pointless here — the store already holds the secret, so this would only protect against a threat that also owns the server).
+
+## D-068 — Every submission store operation is scoped; there is no unscoped lookup
+**Date:** 2026-11-29
+**Decision:** Every method on `SubmissionStore` takes a `SubmissionScope`, including reads by id. `photoKey` encodes the scope, and a photo is served only when the requesting room's scope equals the key's.
+**Reason:** Cross-tenant leakage is the failure this platform cannot recover from, and it is almost always introduced by a convenient `getById` used in one route. Removing the method makes the leak impossible to write rather than merely discouraged. The photo path is checked before the blob is looked up, so a validly-shaped foreign key is 403 rather than 404 and does not confirm that the other event has such a photo.
+**Rejected:** Scoping at the call site (one forgotten call is a breach), a global admin lookup (needs its own audit trail, not a general-purpose method), trusting a signed URL (the session is already the authority).
+
+## D-069 — Photos are uploaded as JSON with base64, not multipart
+**Date:** 2026-11-29
+**Decision:** The submission body is JSON with a base64 `photoBase64` field, with a body limit of about 1.4× the 8 MiB image cap. `@fastify/multipart` is not used.
+**Reason:** No new dependency for one field, and the client re-encodes to JPEG before upload anyway — a phone photo is 3–8 MB and the server keeps 1024 px, so downscaling in the browser is where the bandwidth saving actually happens. The declared mime type would be ignored either way.
+**Rejected:** Multipart (a dependency, plus streaming complexity, for a payload the client has already shrunk), a separate upload endpoint returning a key (two round trips and an orphaned-blob cleanup path), sending the file from the browser unshrunk (8 MB uploads on conference wifi).
+
+## D-070 — The colleague adapter reads a synchronous cache kept warm by the routes
+**Date:** 2026-11-29
+**Decision:** `ApprovedCache` holds the approved submissions for each tenant+event. `createColleagueAdapter` reads it synchronously at deal time; every route mutation refreshes it.
+**Reason:** The game content changes per event and lives behind an asynchronous store, but `GameRunner.start()` is synchronous (a game is dealt inside the turn handling the start request) and `sessionFor()` is reached from the per-observation view projection, which can never await. Making the runner async would ripple through the gateway and the snapshot path for one game. The cache keeps the runner contract intact and confines the store knowledge to one class. Its limitation — another process's approval is not visible until refresh — is written into the class's doc comment and is exactly what P9 removes.
+**Rejected:** An async runner (a large refactor across all five games and the whole snapshot path), reading the store inside `playerView` (a synchronous view function cannot do it, and it would query per observation), a bypass flag for tests (the tests would then not exercise the path that ships).
+
+## D-071 — `entries` is always overwritten from the store, never merged
+**Date:** 2026-11-29
+**Decision:** `buildColleagueConfig` spreads the client's settings and then writes `entries` from the approved roster, discarding any `entries` the client sent. Consent is re-asserted at this boundary (`photoConsent === true` or the key is dropped).
+**Reason:** The host config arrives over the wire and is not a trusted source for content the server is supposed to have vetted. Without the overwrite, a host frame could seed questions whose "answer" the same host already knew, or surface a photo that was uploaded without consent. There is a test that posts exactly such a frame and asserts the injected name never reaches the board.
+**Rejected:** Merging client entries with stored ones (one is enough for an exploit), trusting the host because they are the host (the host is the person most able to benefit from rigging, and least likely to be the one harmed).
+
+## D-072 — Rounds are pre-dealt at `init` so advancing needs no randomness
+**Date:** 2026-11-29
+**Decision:** `ColleagueState.dealt` holds every round's option order and answer index, computed at `init`. `openRound` reads from it and takes no `rng`. `nextRound` is a facilitator action, listed in the server's per-game `override` allow-list.
+**Reason:** `onFacilitator` receives no randomness source, so a round that had to be shuffled on demand could only ever be advanced by the server — which is why the first implementation stalled after round one with every unit test passing. Pre-dealing keeps the module pure and the shuffle unpredictable to anyone watching. A missing deal throws rather than opening a round with a guessed answer index, and that throw has a test.
+**Rejected:** Passing an `rng` into `onFacilitator` (widens a contract shared by five modules for one game's convenience), having the runner deal the round (the module would then no longer own its state), a deterministic index-by-round order (predictable to a player who has played before).
+
+## D-073 — The final board is sent only in the `finished` phase
+**Date:** 2026-11-29
+**Decision:** `hostView` and `playerView` include `leaderboard: standingsOf(state)` when the phase is `finished`, and an empty array otherwise.
+**Reason:** A party game must end with everyone knowing where they finished, so players get the board — the first version sent it to nobody and the projector would have ended on a blank screen. Sending it earlier would tell a player how many others still had to answer, which is information the host-only view of `answeredCount` deliberately withholds from them.
+**Rejected:** Sending it to the host only (players would never see the result of a game they played), sending a truncated top-3 throughout (still leaks progress), sending it in `result` (that is mid-game — several rounds may remain).
+
+## D-074 — The round waits at `result` for the host rather than advancing on a timer
+**Date:** 2026-11-29
+**Decision:** `closeRound` sets `phase: 'result'` with `deadline: null`. The next round opens only when the host sends `override { action: 'nextRound' }`.
+**Reason:** The result screen is where the room reacts — somebody's fact just got attributed to the wrong person, and the laughter is the point of the game. A timer that advances after five seconds talks over that, and it removes the host's ability to let a good moment breathe.
+**Rejected:** A fixed reveal timer (races the room's reaction), waiting for every player to tap "next" (one distracted player stalls the event), auto-advancing only when the host is idle (unpredictable on a projector).

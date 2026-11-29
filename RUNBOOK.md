@@ -182,13 +182,15 @@ pnpm test:trivia       # 1 host + 30 players, 5 questions, scores recomputed ind
 pnpm test:bluff        # 1 host + 12 players, 2 rounds, anonymity + moderation + scores  (~25 s)
 pnpm test:survey       # 2 teams x 6 players, a full round with a steal, board secrecy  (~20 s)
 pnpm test:draw         # 1 drawer + 15 guessers, stroke fidelity, latency and bandwidth  (~25 s)
+pnpm test:colleague    # 8 submissions then a real 10-seat game, EXIF stripped, no leaks  (~90 s)
 pnpm test:load         # 500 bots in one room, p95 < 50 ms, zero dropped answers       (~2 min)
 pnpm verify:acceptance # build + every suite above
 ```
 
-`pnpm test:trivia`, `pnpm test:bluff`, `pnpm test:survey`, `pnpm test:draw` and `pnpm test:load` drive
-real Socket.IO clients instead of a browser, so they need no Chrome. Each starts its own server on a
-dedicated port (trivia 4341, bluff 4342, survey 4343, draw 4344, load 4351) and tears it down. Set
+`pnpm test:trivia`, `pnpm test:bluff`, `pnpm test:survey`, `pnpm test:draw`, `pnpm test:colleague` and
+`pnpm test:load` drive real Socket.IO clients instead of a browser, so they need no Chrome. Each starts
+its own server on a dedicated port (trivia 4341, bluff 4342, survey 4343, draw 4344, colleague 4345,
+load 4351) and tears it down. Set
 `E2E_QUIET=1` to silence the
 child-process logs.
 
@@ -300,6 +302,59 @@ Things worth knowing when debugging:
 - **A drawer who draws nothing scores nothing.** `finishRound` pays the drawer only when the server's
   own stroke tally says real ink reached the canvas.
 
+## Running a Guess the Colleague game
+
+Guess the Colleague is played in two acts, and the first one happens before anyone opens the game.
+**Colleagues fill in a form** through a link; the host approves what came in; then the room plays.
+
+**1. Collect submissions.** On the host screen (`/host`), find **Colleague submissions** in the right
+column and press **Create submission link**. The link is copied to the clipboard and shown exactly
+once per press; a new press mints a new token and the old link keeps working until it expires
+(`DEFAULT_TOKEN_TTL_MS`, 30 days). Share it in the group chat.
+
+Each colleague opens `/submit/<token>` and enters a first name and one to three fun facts. A photo is
+opt-in, and **the checkbox gates the file input itself** — with no permission there is no attachment
+and no upload (D-063). Photos are shrunk in the browser to 1600 px before they leave the phone, then
+the server downscales to 1024 px and re-encodes from scratch, which is what removes EXIF and GPS.
+
+**2. Approve.** Every submission arrives `pending`. Approve the ones you want in the game; **Remove**
+deletes the submission and its photo file, permanently. Only approved colleagues become questions
+(D-071), so a fact that was meant as a joke to you never becomes a board question.
+
+**3. Play.** Press **Guess the Colleague** on the host screen. The game deals no more rounds than
+there are approved colleagues. Start it before that and the server answers `INVALID_GAME_CONFIG` with
+a message telling you to approve some first.
+
+Things worth knowing when debugging:
+
+- **A round does not advance itself.** `closeRound` sets `result` with no deadline, because the room
+  needs a beat to react to who it was; the host presses on. This is deliberate (D-074) and is why the
+  game looks "stuck" on the result screen if nobody advances — it is waiting for you.
+- **The whole board is dealt at start**, not per round (D-072). If a colleague is approved *after* the
+  game started, they will not appear in it; approve first, then start.
+- **The correct answer index is withheld** until a player answers or the round closes (D-037's
+  reasoning). If a player asks why all four buttons look the same, that is the answer.
+- **Points fall with each clue shown** (D-066). Answering on the first clue is worth `basePoints`;
+  waiting for the last is worth `floorPoints`. The curve is linear and there is a test that pins the
+  endpoints.
+- **Photos require a session to fetch.** A bare `<img src>` will get a 401 — the endpoint needs
+  `x-session-token` and `x-room-code`, which is why the host panel fetches the blob with headers and
+  renders an object URL. Do not "fix" a broken photo by adding the token to the query string.
+- **The roster cache is per-process** (D-070). Running two server instances means an approval on one
+  is invisible to the other until it refreshes. Single-instance dev and CI are unaffected; P9 replaces
+  this with Postgres.
+
+**Where the data lives.** Submissions are a JSON file and the photos are blobs held in the process.
+Set `COLLEAGUE_DATA_DIR` to put the JSON somewhere explicit; without it the store is in memory and
+everything is gone on restart. `PURGE_COLLEAGUE_DAYS` (default 7) sets the retention window that
+`purgeBefore` enforces — the caller deletes the returned photo keys.
+
+**Running the check:**
+
+```bash
+pnpm test:colleague    # 52 checks, port 4345: 8 submissions, then a real 10-seat game
+```
+
 ## Build
 
 ```bash
@@ -325,6 +380,7 @@ process exits on invalid input. See `.env.example` for the full list. Notable li
 | `RATE_LIMIT_JOINS_PER_MINUTE` | 30 | per-IP join budget |
 | `MAX_MESSAGE_BYTES` | 16384 | inbound frame cap |
 | `PURGE_COLLEAGUE_DAYS` | 7 | retention for colleague submissions |
+| `COLLEAGUE_DATA_DIR` | unset (in-memory) | directory for the submission JSON store; without it submissions do not survive a restart |
 | `JWT_SECRET` | — | 32+ chars; required in production |
 
 ## Repository layout

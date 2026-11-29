@@ -3,7 +3,7 @@
 > Maintained by the build harness. Status values: `todo / doing / done / blocked`.
 > **Next action** is always at the top of the phase table's first `doing` row.
 
-Last updated: 2026-11-29 (P7 complete: Draw & Guess engine, stroke transport, canvases on both surfaces, 16-player E2E with latency and bandwidth budgets)
+Last updated: 2026-11-29 (P8 complete: Guess the Colleague engine, submission pipeline with EXIF stripping, three UIs, 10-player E2E after 8 real submissions)
 
 ## Phase overview
 
@@ -17,7 +17,7 @@ Last updated: 2026-11-29 (P7 complete: Draw & Guess engine, stroke transport, ca
 | P5 | Game 2: Bluff | **done** |
 | P6 | Game 3: Survey Showdown | **done** |
 | P7 | Game 4: Draw & Guess | **done** |
-| P8 | Game 5: Guess the Colleague | todo |
+| P8 | Game 5: Guess the Colleague | **done** |
 | P9 | Backend API, multi-tenancy, admin dashboard | todo |
 | P10 | Robustness and observability pass | todo |
 | P11 | Security hardening | todo |
@@ -25,7 +25,7 @@ Last updated: 2026-11-29 (P7 complete: Draw & Guess engine, stroke transport, ca
 | P13 | Deployment and delivery | todo |
 | P14 | Karaoke (gated — awaiting client license confirmation) | blocked |
 
-**Next action:** P8 — Guess the Colleague: read the spec block, then build the engine module test-first.
+**Next action:** P9 — Backend API, multi-tenancy and admin dashboard. This phase needs Postgres and Redis and neither is installed here (D-006), so the first task is deciding how to satisfy that honestly: write the schema and the Postgres-backed stores with integration tests that skip loudly when no database is reachable, rather than claiming a database was tested when it was not.
 
 ## P7 — Game 4: Draw & Guess — done
 
@@ -75,6 +75,47 @@ Planned order (each step verified before the next):
 10. A short-word E2E assumption: a one-letter miss on a 3–4 character word can never be "close" by design, so the test now makes the drawer pick a word of ≥ 5 characters.
 11. Inline `import('./x').T` type annotations in `session.ts` violated `consistent-type-imports`; hoisted to top-level imports.
 12. `viewFor` returns `GameViewPayload | null`, which the adapter test read without a guard.
+
+## P8 — Game 5: Guess the Colleague — done
+
+Planned order (each step verified before the next):
+
+- [x] Config, fact/name normalisation and scoring curve — `packages/game-engine/src/colleague/config.ts`. Facts 1–3 per person, names unique (two colleagues called Priya make a four-way question unanswerable), `pointsForFact` falls linearly from `basePoints` to `floorPoints` as more clues are shown.
+- [x] Option building with distractors — `src/colleague/options.ts`. Four options, the subject never a distractor of themselves, padded from a generic pool when the event has fewer than four colleagues, order shuffled per round.
+- [x] `colleague` module: `intro → reveal → answer → result → finished`, clues revealed one at a time, points scaled by how few clues you needed — `src/colleague/module.ts`, **62 + 63 tests**
+- [x] Submission store — `apps/server/src/colleague/submission-store.ts`, **69 tests** run against *both* the memory and the file implementation. Every read and write is scoped by tenant + event; there is deliberately no unscoped `getById`.
+- [x] Submission tokens — `apps/server/src/colleague/tokens.ts`. Stored as SHA-256, never in plaintext; verified hash-first and then against the scope, so a probe from another tenant is indistinguishable from an unknown token.
+- [x] Image pipeline — `apps/server/src/colleague/image.ts`, **43 tests**. Type decided by magic bytes only, baseline JPEG and PNG decoded in-process, downscaled to 1024 px, **re-encoded from scratch** so EXIF/GPS/XMP (including embedded thumbnails) cannot survive. Progressive JPEGs and raw PNG/WebP uploads are refused rather than half-supported.
+- [x] REST routes — `POST /api/rooms/:code/colleague/link`, `GET|POST /api/submit/:token`, the host review queue, approve/remove, and `GET /api/colleague/photo/*`, **47 security tests**
+- [x] Server adapter with an approved-roster cache — `apps/server/src/games/adapters/colleague.ts`, **14 tests**. `entries` is always overwritten from the store, so a host frame cannot seed its own questions; consent is re-asserted rather than trusted from the row.
+- [x] Three UIs: `/submit/:token` (consent gates the file input itself), the host projector board, the four-button controller, plus the host review panel
+- [x] `pnpm test:colleague` — `scripts/e2e-colleague.mjs`, **52/52 checks**, 8 submissions then a real 10-seat game
+
+| Check | Result |
+|---|---|
+| `pnpm verify` | green (format, typecheck, lint, tokens, test, build) |
+| Test totals | engine **843**, server **324**, web 17, ui 22, protocol 19 — **1 225** |
+| Engine coverage | statements **99.67 %**, branches **95.17 %**, functions 99.41 % (gate: 95/95) |
+| `pnpm test:colleague` | **52/52** |
+| `pnpm test:draw` | 31/31 (no regression) |
+| `pnpm test:e2e` | 12/12 (no regression) |
+
+### Bugs found and fixed while building P8
+
+1. **Nothing ever advanced a round.** The module stops at `result` and answers the generic `skip` with `USE_NEXT_ROUND` because the server is meant to deal the next question — but nothing did. The game stalled after round one with every unit test green; only the E2E caught it. Fixed by pre-dealing all rounds' option orders at `init`, so opening the next round needs no randomness, plus a `nextRound` override action.
+2. **The finished game had no board.** Neither view sent standings, so the projector would have ended on a blank screen. Both now carry `leaderboard`, populated only in `finished` — a mid-game board would reveal how many players still had to answer.
+3. `colleagueConfigSchema` built with `.and()` silently rejected `entries`, because Zod's `.and()` does not merge a `.strict()` object's key scope.
+4. The image decoder indexed its cosine table with a non-null assertion, which the lint config forbids outside tests; replaced with `?? 0` and a comment on why the index is bounded.
+5. The host review panel rendered photos with a bare `<img src>` — which cannot send the `x-session-token` header the endpoint requires. Now fetched with headers and rendered from an object URL, so the token never appears in a URL.
+6. `navigator.clipboard` is typed non-optional but is absent on insecure origins, so the copy is wrapped in `catch`, with a comment saying why the type lies.
+7. The E2E fixture's own EXIF is asserted present *before* asserting the served bytes have none — otherwise the privacy check would pass on a fixture that never had metadata.
+
+### Deliberate limitations, carried forward
+
+- The approved-roster cache is per-process: a submission approved by *another* server instance is not visible until this one refreshes. This is the exact boundary P9's Postgres work removes, and it is written into the class's own doc comment.
+- Photos are held in an in-process `WeakMap` keyed by store, with the JSON store holding the metadata. Object storage arrives with P9.
+- The 500-seat lobby join storm still takes ~62 s; burst admission is the next scalability step and is not addressed here.
+- No component-test harness for the web; the three new UIs are covered by typecheck, lint and the E2E's server-side assertions only.
 
 ## P6 — Game 3: Survey Showdown — done
 
