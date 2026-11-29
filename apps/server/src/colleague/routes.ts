@@ -8,6 +8,7 @@ import type {
   RouteShorthandOptions,
 } from 'fastify';
 
+import type { ApprovedCache } from './approved-cache.js';
 import { IMAGE_LIMITS, ImageError, processImage } from './image.js';
 import type { Submission, SubmissionStore } from './submission-store.js';
 import type { SubmissionScope } from './tokens.js';
@@ -51,6 +52,8 @@ export type ColleagueApp = {
 
 export type ColleagueRouteOptions = {
   store: SubmissionStore;
+  /** Kept warm by every mutation so the game adapter can read synchronously at deal time. */
+  cache: ApprovedCache;
   /** Resolves the room a code refers to, or null. */
   findRoom: (
     code: string,
@@ -125,7 +128,7 @@ export function scopeOfPhotoKey(key: string): SubmissionScope | null {
  */
 export function registerColleagueRoutes(app: ColleagueApp, opts: ColleagueRouteOptions): void {
   const now = opts.now ?? (() => Date.now());
-  const { store, log } = opts;
+  const { store, log, cache } = opts;
 
   /**
    * Issues (or rotates) the submission link for an event. Host-only: handing out the link is how a
@@ -249,6 +252,9 @@ export function registerColleagueRoutes(app: ColleagueApp, opts: ColleagueRouteO
         { ...scope, name: parsed.name, facts: parsed.facts, photoConsent, photoKey },
         now(),
       );
+      // A new submission is not playable until approved, but the queue changed: keep the cache warm
+      // so the host's next start sees the right roster either way.
+      await cache.refresh(store, scope);
       return { ok: true, id: created.id };
     },
   );
@@ -293,12 +299,15 @@ export function registerColleagueRoutes(app: ColleagueApp, opts: ColleagueRouteO
       if (action === 'approve') {
         const updated = await store.update(scope, request.params.id, { status: 'approved' });
         if (!updated) return reply.code(404).send({ ok: false, code: 'NOT_FOUND' });
+        // Approval is what makes a colleague playable.
+        await cache.refresh(store, scope);
         return { ok: true, submission: publicView(updated) };
       }
       // Removal also deletes the photo blob: "removed" must mean gone, not hidden.
       const keys = await store.delete(scope, request.params.id);
       const blobs = blobOf(store);
       for (const key of keys) blobs.delete(key);
+      await cache.refresh(store, scope);
       return { ok: true, removed: true };
     },
   );

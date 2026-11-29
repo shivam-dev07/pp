@@ -1,7 +1,10 @@
 import type { DrawStrokeIntent } from '@party/game-engine/draw';
 import type { GameId } from '@party/protocol';
 
+import type { ApprovedCache } from '../colleague/approved-cache.js';
+
 import { createBluffAdapter } from './adapters/bluff.js';
+import { createColleagueAdapter } from './adapters/colleague.js';
 import { createDrawAdapter } from './adapters/draw.js';
 import { createSurveyAdapter } from './adapters/survey.js';
 import { createTriviaAdapter } from './adapters/trivia.js';
@@ -20,6 +23,11 @@ import type { Seat } from './types.js';
 
 export type GameSessionOptions = {
   roomCode: string;
+  /** Optional Guess the Colleague wiring; omitted in tests that do not exercise it. */
+  colleague?: {
+    cache: ApprovedCache;
+    room: { code: string; tenantSlug: string | null; eventId: string | null };
+  };
   /** Broadcasts the current game state to every seat in the room. */
   onChange: () => void;
   /** Resolves the room's current seats, so a late joiner can be added mid-game. */
@@ -66,6 +74,11 @@ export class GameSession {
         createBluffAdapter(),
         createSurveyAdapter(),
         createDrawAdapter(),
+        // The colleague adapter needs the room (for its tenant + event scope) and the warm cache of
+        // approved submissions; both are injected so this session stays ignorant of the store.
+        ...(opts.colleague
+          ? [createColleagueAdapter({ cache: opts.colleague.cache, room: opts.colleague.room })]
+          : []),
       ],
       onComplete: () => {
         // The room snapshot carries the summary; a broadcast is all the client needs.

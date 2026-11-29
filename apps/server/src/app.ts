@@ -9,6 +9,7 @@ import { ErrorCode, GAME_IDS, makeEnvelope, type GameId } from '@party/protocol'
 import Fastify from 'fastify';
 import { Redis } from 'ioredis';
 
+import { ApprovedCache } from './colleague/approved-cache.js';
 import { registerColleagueRoutes, type ColleagueApp } from './colleague/routes.js';
 import { createSubmissionStore, type SubmissionStore } from './colleague/submission-store.js';
 import type { Env } from './config/env.js';
@@ -482,6 +483,7 @@ export async function buildApp(opts: BuildAppOptions) {
     if (existing) return existing;
     const session = new GameSession({
       roomCode: room.code,
+      colleague: { cache: approvedCache, room },
       onChange: () => {
         gateway.broadcastGame(room);
       },
@@ -507,11 +509,13 @@ export async function buildApp(opts: BuildAppOptions) {
    * it; nothing in the game loop reaches into it directly.
    */
   const submissionStore = opts.submissionStore ?? createSubmissionStore({});
+  const approvedCache = new ApprovedCache();
 
   // The single cast in this file: see the note on ColleagueApp for why Fastify's logger generic
   // will not unify structurally.
   registerColleagueRoutes(app as unknown as ColleagueApp, {
     store: submissionStore,
+    cache: approvedCache,
     now: opts.now,
     log,
     findRoom: (code) => {
