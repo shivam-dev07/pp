@@ -635,6 +635,51 @@ numbers than the same code produces on a quiet host:
 | Loop lag after the storm | 240 ms | **27 ms** |
 | 300-bot soak, lag p99 | 160-625 ms | **8-37 ms** |
 
+## Load and deployment checks (P12, P13)
+
+### Running the load tool
+
+```bash
+BASE=http://127.0.0.1:4000 pnpm test:load 100 300 500    # against a running server
+pnpm test:load 100                                        # spawns its own on :4391
+```
+
+It reports per-percentile intent latency per game, the server's own event-loop lag from `/metrics`, and
+the error/drop counts. `test:load:ramp` is the separate fixed 500-bot ramp from P10.
+
+**Read the numbers from the deployed host.** On a laptop sharing cores with the server, the same
+500-player run reported a p50 of 2,366 ms; on the host it is 150 ms.
+
+### Docker Compose (the reference deployment)
+
+```bash
+cd infra
+JWT_SECRET=... PUBLIC_WEB_URL=https://party.example.com CORS_ORIGINS=https://party.example.com \
+  docker compose -p party up -d --build
+docker compose -p party ps          # postgres, redis, server healthy
+curl -f http://localhost:8080/healthz
+```
+
+This was verified end to end on a real host: both images built, four containers healthy, and the full
+30-player trivia suite played through nginx. Full detail in `docs/DEPLOYMENT.md`.
+
+Tear down without losing data: `docker compose -p party down`. Adding `-v` deletes the Postgres volume —
+that is the difference between restarting and destroying the database.
+
+### Backups
+
+```bash
+docker compose -p party exec -T postgres pg_dump -U party -Fc party > backup-$(date +%F).dump
+```
+
+A backup that has never been restored is not a backup. Restore into a scratch database and run the
+server test suite against it before trusting it.
+
+### Seeding
+
+`node scripts/seed-demo.mjs` creates a demo tenant with a printed password. It refuses to run when
+`NODE_ENV=production` unless `ALLOW_PRODUCTION_SEED=1` is also set.
+
 ## Troubleshooting
 
 | Symptom | Fix |

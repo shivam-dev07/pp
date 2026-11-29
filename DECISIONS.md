@@ -655,3 +655,27 @@ Append-only log. Newest last. Format: date â€” decision â€” reason â�
 **Reason:** The deployed host has no nginx, and one origin is what makes cookies, the CORS allow-list and the WebSocket upgrade simple: the browser never sees a second host. Path traversal is resolved and compared against the web root and answers 400; hashed assets are cached for a year while index.html, sw.js and the manifest revalidate, so a deploy actually reaches people.
 **Rejected:** installing nginx on the host (a second service to keep alive for one static directory); running vite preview (serves whatever is in dist with no security headers and no API proxy).
 
+## D-110 — Load tests use personas, not identical well-behaved clients
+**Date:** 2026-11-29
+**Decision:** `scripts/load.mjs` allocates four personas deterministically from the player index: 50% fast, 30% slow, 15% flaky (drops and rejoins with its session token), 5% malicious (null payload, intent flood, duplicate answer), with malicious capped at 12 so it cannot swamp a small run.
+**Reason:** A load test of identical clients that answer instantly measures something no room ever does. The flaky persona is the reconnect path under continuous load rather than in one burst; the slow persona is what produces the tail latency that p50 hides; the malicious persona is the only evidence that a hostile player cannot affect the room. Deterministic allocation is what makes a run reproducible, which matters more for a load test than realism in the arrival order.
+**Rejected:** random persona allocation (an irreproducible run cannot be bisected); one uniform client (cheapest to write, and measures the happiest path only).
+
+## D-111 — Survey and draw are not load-tested for throughput
+**Date:** 2026-11-29
+**Decision:** The load tool covers trivia and bluff. Survey and draw are excluded, and the report says why rather than reporting a misleading number.
+**Reason:** Only a team captain may buzz and only the chosen drawer may stroke, so the intent path carries one player per round while the rest of the room holds a socket and receives snapshots. A p99 computed from one speaker's retries would be fiction. Their rules are covered by their own E2E suites, and their load is socket count and snapshot fan-out, which `/metrics` reports directly.
+**Rejected:** driving the room into a role for every player (survey has no such phase; draw has one drawer by definition — the game is designed this way and the test should say so).
+
+## D-112 — No coverage-percentage gate; the layer inventory takes its place
+**Date:** 2026-11-29
+**Decision:** `docs/TESTING.md` records each test layer, what it has actually caught, and the known gaps. There is no numeric coverage threshold enforced anywhere.
+**Reason:** A coverage number does not say which lines are uncovered, and on a codebase this size enforcing one mostly produces tests that call functions to raise it. A list of ten real defects with the layer that found each is a stronger claim than 81%, and it is falsifiable. If a gate is added later, it should be a ratcheting floor on `apps/server`, where the cost of a miss is highest.
+**Rejected:** a blanket 80% threshold (measurable, and would have caught none of the ten listed defects — all of them were found by a scenario, not by a line count).
+
+## D-113 — Docker Compose is the reference deployment; the Node gateway is the live one
+**Date:** 2026-11-29
+**Decision:** `infra/docker-compose.yml` is the documented path for a new deployment and was verified end to end on a real host. The live site keeps `scripts/serve.mjs` because that host has no nginx.
+**Reason:** Compose gives Postgres, Redis, the server and nginx as one unit with health checks, which is what a new deploy should get. The Node gateway exists because Docker was not available when the deployment was first stood up, and it has since proved itself: two processes and ~200 readable lines. Keeping both honest means documenting which one is actually serving traffic, and verifying the other rather than assuming it works.
+**Rejected:** migrating the live site to Compose for consistency (risk for no user-facing gain — it would be a change to a working production path to satisfy a diagram).
+

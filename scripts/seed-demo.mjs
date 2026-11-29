@@ -19,6 +19,23 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/**
+ * Refuse to seed a production environment.
+ *
+ * This script creates tenants and accounts whose password is printed to stdout. Against production the
+ * damage is silent and permanent: nobody notices a demo account in a live tenant until someone signs in
+ * with it. The override exists because a staging environment is sometimes production-shaped, and an
+ * operator who genuinely needs this should have to say so in a way the shell history records.
+ */
+if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PRODUCTION_SEED !== '1') {
+  console.error(
+    'refusing to seed: NODE_ENV=production.\n' +
+      'This script creates accounts with a known password. If that is genuinely intended, set\n' +
+      'ALLOW_PRODUCTION_SEED=1 as well.',
+  );
+  process.exit(1);
+}
+
 import { PgliteDb } from '../apps/server/dist/db/db.js';
 import { createEvent } from '../apps/server/dist/db/events.js';
 import { createPack } from '../apps/server/dist/db/packs.js';

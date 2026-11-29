@@ -3,7 +3,7 @@
 > Maintained by the build harness. Status values: `todo / doing / done / blocked`.
 > **Next action** is always at the top of the phase table's first `doing` row.
 
-Last updated: 2026-11-29 (P11 complete: XSS corpus 20/20, two input-handling defects fixed; deployed to a live host)
+Last updated: 2026-11-29 (P13 complete: Docker Compose built and run on the deployed host, a full 30-player game played through nginx)
 
 ## Phase overview
 
@@ -21,11 +21,52 @@ Last updated: 2026-11-29 (P11 complete: XSS corpus 20/20, two input-handling def
 | P9 | Backend API, multi-tenancy, admin dashboard | **done** |
 | P10 | Robustness and observability pass | **done** |
 | P11 | Security hardening | **done** |
-| P12 | Testing suite consolidation and load tooling | todo |
-| P13 | Deployment and delivery | todo |
+| P12 | Testing suite consolidation and load tooling | **done** |
+| P13 | Deployment and delivery | **done** |
 | P14 | Karaoke (gated — awaiting client license confirmation) | blocked |
 
 **Next action:** P11 — security hardening. P10 made failure visible and survivable; P11 must make abuse expensive. The concrete work: a `docs/SECURITY.md` threat model, per-route rate limits reviewed against the now-configurable budgets (D-097), CSP and security headers on the web app behind the nginx config in `infra/`, dependency audit in CI, session/token lifetimes re-checked end to end, and a hostile-input pass over every socket intent and HTTP body. Start by reading D-079 to D-082 (auth) and D-085 (cross-tenant 404s) so the existing guarantees are not regressed.
+
+## P12 — Testing consolidation — done
+
+- [x] **Load tooling** — `scripts/load.mjs`, 100/300/500 players with four personas (fast, slow, flaky,
+      malicious) allocated deterministically so a run reproduces. Latency per percentile from the client,
+      alongside the server's own event-loop lag from `/metrics`.
+- [x] **Measured on the deployed host** — 100/300/500 all pass with **zero errors and zero drops**; 500
+      players at trivia p99 **366 ms**. Recorded in `docs/LOAD-REPORT.md` with the single-host ceiling
+      stated plainly.
+- [x] **Testing documentation** — `docs/TESTING.md`: the layer inventory, what each layer has actually
+      caught (ten defects, each named), why there is no coverage-percentage gate, the device matrix, and
+      the known gaps.
+- [x] **Fixed a dead script** — `test:load` was claimed twice; JSON silently keeps the last duplicate, so
+      the P10 ramp script had been unreachable. Renamed to `test:load:ramp`.
+
+### What the load tool found while being written
+
+Three things, none of them server defects, all of which would have made the numbers meaningless: a game
+starts in `intro` (skipping the facilitator's `start` made every answer a PHASE_MISMATCH); `game.facilitator`
+takes `{ cmd }`, not `{ type }`; and the room cap counts the host's seat, so "500 players" is 499 guests.
+
+---
+
+## P13 — Deployment — done
+
+- [x] **Docker Compose verified, not just written** — both images built on the deployed host, all four
+      containers healthy, and a **full 30-player trivia game played through nginx**: 150 answers, reveal
+      secrecy, the score formula recomputed independently, final ordering. All passed.
+- [x] **`docs/DEPLOYMENT.md`** — the two deployment paths (Compose, and the Node gateway the live site
+      uses), the full environment matrix with per-environment values, migrations and the honest answer on
+      rollback, backup and restore, shutdown, and a troubleshooting table.
+- [x] **Seed guard** — `scripts/seed-demo.mjs` now refuses to run with `NODE_ENV=production` unless
+      `ALLOW_PRODUCTION_SEED=1` is set. It creates accounts with a known password; the damage would be
+      silent and permanent.
+
+### Documentation written against the code, and corrected when it was not
+
+Four claims in the first draft of `docs/DEPLOYMENT.md` did not survive reading the code: there is **no
+advisory lock** on migrations (single-process deployment only), the web container waits for the server to
+*start* rather than to be healthy, there is **no `.env.example`** in the repository, and the seed script had
+**no** production guard — which was then added rather than the sentence kept.
 
 ## P11 — Security hardening — done
 
