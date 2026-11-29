@@ -168,6 +168,13 @@ export async function buildApp(opts: BuildAppOptions) {
     genReqId: () => crypto.randomUUID(),
   });
 
+  // Echo the request id so a user reporting "it broke" can quote something an operator can grep
+  // for, and so a client-side error report can be joined to the server log (D-105).
+  app.addHook('onRequest', (request, reply, done) => {
+    void reply.header('x-request-id', request.id);
+    done();
+  });
+
   await app.register(helmet, {
     // CSP is served by the web host in production; API responses only carry JSON.
     contentSecurityPolicy: false,

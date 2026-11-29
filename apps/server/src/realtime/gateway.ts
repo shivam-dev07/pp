@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Server as HttpServer } from 'node:http';
 
 import {
@@ -47,6 +48,13 @@ export type SocketContext = {
    * can reject the exact pending intent instead of waiting for a timeout.
    */
   inFlightOpId: string | null;
+  /**
+   * Stable per-connection id, minted at handshake and copied onto every log line written while
+   * handling this socket's frames (D-105). A room of 300 people produces logs from 300 sockets; the
+   * socket id changes on every reconnect, so it cannot tie a reconnecting player's history together
+   * the way a correlation id can be grepped for.
+   */
+  correlationId: string;
 };
 
 export type GatewayOptions = {
@@ -170,16 +178,29 @@ export function createGateway(opts: GatewayOptions): Gateway {
       lastRoomVersion: null,
       lastRoomPayload: null,
       inFlightOpId: null,
+      correlationId: randomUUID(),
     };
     metrics.activeSockets.inc();
-    log.debug({ socketId: socket.id }, 'socket connected');
+    log.debug({ socketId: socket.id, correlationId: socket.ctx.correlationId }, 'socket connected');
 
     socket.on('message', (raw: unknown) => {
       // Contain every failure: one bad intent must never take the room (or the process) down.
       try {
         handleFrame(socket, raw);
       } catch (error) {
-        log.error({ err: error, socketId: socket.id }, 'intent handler threw');
+        // The correlation id ties this log line back to the exact frame the client sent (D-105).
+        // Without it a stack trace from a party of 300 is untraceable to a person or an action.
+        log.error(
+          {
+            err: error,
+            socketId: socket.id,
+            playerId: socket.ctx.playerId,
+            roomCode: socket.ctx.roomCode,
+            correlationId: socket.ctx.correlationId,
+            opId: socket.ctx.inFlightOpId,
+          },
+          'intent handler threw',
+        );
         sendError(socket, ErrorCode.INTERNAL, 'Something went wrong handling that action');
       }
     });
@@ -203,7 +224,10 @@ export function createGateway(opts: GatewayOptions): Gateway {
           scheduleBroadcast(room);
         }
       }
-      log.debug({ socketId: socket.id, reason }, 'socket disconnected');
+      log.debug(
+        { socketId: socket.id, correlationId: socket.ctx.correlationId, reason },
+        'socket disconnected',
+      );
     });
   });
 

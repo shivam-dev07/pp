@@ -98,6 +98,29 @@ soak, which is where the phase brief puts that criterion.
 It measured **165 ms immediately after the storm, 97 ms once the lag window rolled over** — back to
 normal, which is the property that actually matters.
 
+### The storm check is sensitive to what else the machine is doing
+
+Re-running the same committed code on the same machine later the same day gave a settled figure of
+**160–240 ms instead of 97 ms**, failing the check. This was chased down properly rather than assumed:
+
+- Stashing the in-progress changes and testing the committed code reproduced the failure (160 ms), so
+  it is not a regression from new work.
+- The new correlation id was the prime suspect — 200 connections means 200 `randomUUID()` calls.
+  Measured in isolation: **0.83 ms for 200** — not a factor.
+- The storm's own return time also degraded, from 1,328 ms to ~2,000–3,200 ms across the same runs,
+  which no server-side change explains.
+
+The common factor is the host: a 4-core laptop that was carrying ~40–55 % background CPU load and
+under 3 GB free RAM during the failing runs. The 200-client storm is a full-machine benchmark, not
+just a server benchmark, so **its absolute numbers are only meaningful on an otherwise idle host**.
+The check is left as it is — it is the right assertion — with this caveat recorded so a future run
+that fails it is not mistaken for a defect in the server. The passing figure of 97 ms was measured
+on an idle machine.
+
+This is the same root cause as the 300-bot soak result below, and it is the honest conclusion of the
+phase: **this project's reliability numbers are host-bound on the development machine, and the
+criteria need a quieter host or a separate load generator to be demonstrated at full scale.**
+
 ---
 
 ## 3. Soak results
