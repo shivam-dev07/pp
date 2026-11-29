@@ -1,6 +1,6 @@
 import type { Rng } from '@party/protocol';
 
-import { err, ok, rankStandings, type Result } from '../types.js';
+import { err, ok, rankStandings, type Result, type Standing } from '../types.js';
 
 import {
   COLLEAGUE_LIMITS,
@@ -49,6 +49,15 @@ export type ColleagueState = {
   players: ColleaguePlayer[];
   /** Subjects for every round, chosen once so the board never repeats a colleague. */
   rounds: ColleagueEntry[];
+  /**
+   * Option order and answer index for every round, dealt up front.
+   *
+   * Pre-dealing is what lets `nextRound` work without an rng: `onFacilitator` has no randomness
+   * source (the module contract passes none), so a round that had to be shuffled on demand could
+   * only ever be advanced by the server. Dealing the whole board at `init` keeps the module pure and
+   * keeps the shuffles unpredictable to anyone watching.
+   */
+  dealt: { names: string[]; answerIndex: number }[];
   roundIndex: number;
   /** How many of the subject's facts are on screen (1..facts.length). */
   factsShown: number;
@@ -74,17 +83,16 @@ function subjectOf(state: ColleagueState): ColleagueEntry | null {
 }
 
 /** Opens round `roundIndex`, showing only its first fact. */
-function openRound(
-  state: ColleagueState,
-  roundIndex: number,
-  rng: Rng,
-  now: number,
-): ColleagueState {
+function openRound(state: ColleagueState, roundIndex: number, now: number): ColleagueState {
   const subject = state.rounds[roundIndex];
   if (!subject) {
     return { ...state, phase: 'finished', roundIndex, deadline: null, answerIndex: 0, options: [] };
   }
-  const built = buildOptions(subject, state.rounds, rng);
+  // The board is dealt at init, so every round already has its option order: the facilitator path
+  // needs no rng to open the next one. States only ever come from `init` (and its own transitions),
+  // so a missing entry here cannot happen and is not "handled" with a guess.
+  const built = state.dealt[roundIndex];
+  if (!built) throw new Error('colleague: round deal is missing');
   return {
     ...state,
     phase: 'reveal',
@@ -123,6 +131,20 @@ function closeRound(state: ColleagueState, now: number): ColleagueState {
   };
 }
 
+/** The ranked board; a plain function so both standings and the view can call it. */
+function standingsOf(state: ColleagueState): Standing[] {
+  return rankStandings(
+    state.players.map((p) => ({
+      playerId: p.id,
+      name: p.name,
+      team: null,
+      score: p.score,
+      // A correct answer given on fewer facts is the better performance at equal score.
+      tiebreak: -p.correct,
+    })),
+  );
+}
+
 export const colleagueModule = {
   id: 'colleague' as const,
 
@@ -137,11 +159,14 @@ export const colleagueModule = {
     now: number,
   ): ColleagueState {
     const rounds = selectSubjects(config.entries, config.roundCount, rng);
+    // Deal every round's options now; see `dealt` on ColleagueState for why.
+    const dealt = rounds.map((subject) => buildOptions(subject, rounds, rng));
     const base: ColleagueState = {
       phase: 'intro',
       config,
       players: players.map((p) => ({ id: p.id, name: p.name, score: 0, correct: 0 })),
       rounds,
+      dealt,
       roundIndex: 0,
       factsShown: 0,
       options: [],
@@ -153,7 +178,7 @@ export const colleagueModule = {
       pausedRemainingMs: null,
       clockMs: now,
     };
-    return openRound(base, 0, rng, now);
+    return openRound(base, 0, now);
   },
 
   onIntent(
@@ -296,6 +321,13 @@ export const colleagueModule = {
       }
       case 'override': {
         const data = (cmd.data ?? {}) as { type?: string; optionId?: string };
+        // The board is pre-dealt, so opening the next round needs no rng and the facilitator path can
+        // do it directly. The verb is also on the server's per-game allow-list (D-046), so a client
+        // cannot invent one.
+        if (data.type === 'nextRound') {
+          if (state.phase !== 'result') return err('WRONG_PHASE', 'The round is not over.');
+          return ok(openRound(state, state.roundIndex + 1, now));
+        }
         if (data.type === 'exclude' && typeof data.optionId === 'string') {
           // Excluding a colleague means dropping them from the remaining order, not deleting them.
           const rounds = state.rounds.filter((r) => r.id !== data.optionId);
@@ -335,6 +367,11 @@ export const colleagueModule = {
           subject && state.config.showPhotos && state.phase !== 'reveal' ? subject.photoKey : null,
         subjectName:
           state.phase === 'result' || state.phase === 'finished' ? (subject?.name ?? null) : null,
+        /**
+         * The board, only once the game is over. The host projects the final standings, and sending
+         * them earlier would let a host screen left on the projector spoil the next question.
+         */
+        leaderboard: state.phase === 'finished' ? standingsOf(state) : [],
       },
     };
   },
@@ -365,21 +402,18 @@ export const colleagueModule = {
         playerCount: state.players.length,
         // The photo is shown only once the round is over, and only if the submitter consented.
         photoUrl: revealed && state.config.showPhotos ? (subject?.photoKey ?? null) : null,
+        /**
+         * The final board, only once the game is over. Players get it because a party game has to end
+         * with everyone knowing where they finished; nothing earlier, because a board mid-game would
+         * tell a player exactly how many others still had to answer.
+         */
+        leaderboard: state.phase === 'finished' ? standingsOf(state) : [],
       },
     };
   },
 
   standings(state: ColleagueState) {
-    return rankStandings(
-      state.players.map((p) => ({
-        playerId: p.id,
-        name: p.name,
-        team: null,
-        score: p.score,
-        // A correct answer given on fewer facts is the better performance at equal score.
-        tiebreak: -p.correct,
-      })),
-    );
+    return standingsOf(state);
   },
 
   isComplete(state: ColleagueState): boolean {

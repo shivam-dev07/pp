@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { join } from 'node:path';
 
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
@@ -508,7 +509,13 @@ export async function buildApp(opts: BuildAppOptions) {
    * adapter. `submissionStore` is exposed on the return value for tests that need to seed or inspect
    * it; nothing in the game loop reaches into it directly.
    */
-  const submissionStore = opts.submissionStore ?? createSubmissionStore({});
+  const submissionStore =
+    opts.submissionStore ??
+    createSubmissionStore(
+      opts.env.COLLEAGUE_DATA_DIR
+        ? { path: join(opts.env.COLLEAGUE_DATA_DIR, 'submissions.json') }
+        : {},
+    );
   const approvedCache = new ApprovedCache();
 
   // The single cast in this file: see the note on ColleagueApp for why Fastify's logger generic

@@ -5,6 +5,7 @@ import { AdminPage } from './routes/admin';
 import { HomePage } from './routes/home';
 import { HostPage } from './routes/host';
 import { PlayPage } from './routes/play';
+import { SubmitPage } from './routes/submit';
 
 // The styleguide is a development reference surface; it must never weigh down the player bundle.
 const StyleguidePage = lazy(async () => {
@@ -31,6 +32,8 @@ export function App() {
       <Route path="/host" element={<HostPage />} />
       <Route path="/play" element={<PlayPage />} />
       <Route path="/admin" element={<AdminPage />} />
+      {/* Colleague fun-fact form. The token in the path is the only credential it needs. */}
+      <Route path="/submit/:token" element={<SubmitPage />} />
       <Route
         path="/styleguide"
         element={

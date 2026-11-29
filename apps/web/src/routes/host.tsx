@@ -18,6 +18,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ColleagueSubmissions } from '../components/colleague-submissions';
 import { GameStage } from '../components/game-stage';
 import { PlayerList } from '../components/player-list';
 import { errorKey } from '../net/error-messages';
@@ -30,7 +31,7 @@ import { cumulativeStandings, useGameStore, type Snapshot } from '../state/game-
  * Games with a server module behind them. P6–P8 grow this set as each module lands; keeping it here
  * means a game cannot be offered in the picker before it can actually be played.
  */
-const PLAYABLE: ReadonlySet<string> = new Set(['trivia', 'bluff', 'survey', 'draw']);
+const PLAYABLE: ReadonlySet<string> = new Set(['trivia', 'bluff', 'survey', 'draw', 'colleague']);
 
 /** Join URL for the QR. Uses the current origin so a venue deployment works unconfigured. */
 export function joinUrl(roomCode: string): string {
@@ -258,6 +259,10 @@ function HostLobby({
 
         <div className="flex min-h-0 flex-col gap-4">
           <GameQueuePanel queue={room.gameQueue} currentIndex={room.currentGameIndex} />
+          <ColleagueSubmissions
+            roomCode={room.code}
+            sessionToken={session.session?.sessionToken ?? ''}
+          />
           <ScoreboardPanel title={t('host.cumulative')} className="min-h-0 flex-1">
             <Leaderboard
               entries={standings.slice(0, 10).map((row) => ({

@@ -51,6 +51,13 @@ export const envSchema = z.object({
     .min(1024)
     .default(16 * 1024),
   PURGE_COLLEAGUE_DAYS: z.coerce.number().int().min(1).default(7),
+  /**
+   * Where colleague submissions (and their photos) are kept when no store is injected.
+   *
+   * Defaults to a `.data` directory beside the working directory. P9 swaps this for Postgres and
+   * object storage; until then a single directory is the whole persistence story.
+   */
+  COLLEAGUE_DATA_DIR: z.string().min(1).optional(),
   EMAIL_ADAPTER: z.enum(['console', 'memory']).default('console'),
 });
 

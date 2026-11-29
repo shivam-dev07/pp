@@ -577,3 +577,36 @@ describe('empty and deadline-free states', () => {
     expect(t.factsShown).toBe(s.factsShown);
   });
 });
+
+describe('deal invariant', () => {
+  it('refuses to advance a state whose deal is missing', () => {
+    // `dealt` is produced only by `init`, so this cannot happen in practice. The assertion is that the
+    // module fails loudly rather than opening a round with an answer index of 0.
+    const base = colleagueModule.init(
+      { ...config(), roundCount: 2 },
+      [{ id: 'p1', name: 'Ada', team: null }],
+      createRng(3),
+      NOW,
+    );
+    // Walk the reveal to `answer`, answer, then let the deadline pass: that is the tick that closes
+    // the round and moves it to `result`.
+    let s = base;
+    for (let guard = 0; s.phase !== 'answer'; guard++) {
+      if (guard > 20) throw new Error('stuck before answering');
+      s = colleagueModule.onTick(s, { now: s.deadline ?? NOW });
+    }
+    const answered = colleagueModule.onIntent(
+      s,
+      'p1',
+      { type: 'answer', optionIndex: s.answerIndex },
+      { serverTs: NOW, effectiveTs: NOW, rttMs: 0 },
+    );
+    if (!answered.ok) throw new Error('answer rejected');
+    s = colleagueModule.onTick(answered.value, { now: (s.deadline ?? NOW) + 1 });
+    expect(s.phase).toBe('result');
+    const broken = { ...s, dealt: [] } as unknown as ColleagueState;
+    expect(() =>
+      colleagueModule.onFacilitator(broken, { type: 'override', data: { type: 'nextRound' } }),
+    ).toThrow(/deal is missing/u);
+  });
+});

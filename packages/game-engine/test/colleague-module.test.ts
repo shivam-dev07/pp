@@ -578,3 +578,148 @@ describe('validateConfig', () => {
     expect(() => colleagueModule.validateConfig({ ...config(), surprise: true })).toThrow();
   });
 });
+
+describe('nextRound', () => {
+  /**
+   * The other games' rounds advance on their own timers or on a generic `skip`. Colleague stops at
+   * `result` and waits: the room needs a beat to react to who it was, and the host decides when the
+   * next person steps up. That is a facilitator action, so it is tested from that side.
+   */
+
+  /** Plays the current round to `result`. */
+  function toResult(state: ColleagueState): ColleagueState {
+    let s = toAnswering(state);
+    for (const player of PLAYERS) {
+      const result = colleagueModule.onIntent(
+        s,
+        player.id,
+        { type: 'answer', optionIndex: s.answerIndex },
+        ctx(),
+      );
+      if (!result.ok) throw new Error(`answer rejected: ${result.code}`);
+      s = result.value;
+    }
+    return s;
+  }
+
+  const nextRound = (state: ColleagueState) =>
+    colleagueModule.onFacilitator(state, { type: 'override', data: { type: 'nextRound' } });
+
+  it('opens the following round from a finished answer', () => {
+    const result = nextRound(toResult(start()));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.phase).toBe('reveal');
+    expect(result.value.roundIndex).toBe(1);
+    expect(result.value.factsShown).toBe(1);
+    // Answers and the closed-round marker belong to the round that just ended.
+    expect(result.value.answers).toHaveLength(0);
+    expect(result.value.roundCompleteAt).toBeNull();
+  });
+
+  it('deals a fresh four-option question', () => {
+    const before = toResult(start());
+    const result = nextRound(before);
+    if (!result.ok) throw new Error('expected ok');
+    expect(result.value.options).toHaveLength(4);
+    expect(result.value.options).toContain(before.rounds[1]?.name);
+    expect(result.value.answerIndex).toBe(
+      result.value.options.indexOf(before.rounds[1]?.name ?? ''),
+    );
+  });
+
+  it('keeps every score earned so far', () => {
+    const before = toResult(start());
+    const result = nextRound(before);
+    if (!result.ok) throw new Error('expected ok');
+    expect(result.value.players).toEqual(before.players);
+    expect(result.value.players[0]?.score).toBeGreaterThan(0);
+  });
+
+  it('finishes after the last round', () => {
+    const first = nextRound(toResult(start(config({ roundCount: 2 }))));
+    if (!first.ok) throw new Error('expected ok');
+    const second = nextRound(toResult(first.value));
+    if (!second.ok) throw new Error('expected ok');
+    expect(second.value.phase).toBe('finished');
+  });
+
+  it('is refused mid-round', () => {
+    // From `reveal`, where there is still a question to answer: advancing would skip a colleague
+    // without anyone seeing them.
+    const result = nextRound(start());
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.code).toBe('WRONG_PHASE');
+  });
+
+  it('is refused while answering', () => {
+    const result = nextRound(toAnswering(start()));
+    expect(result.ok).toBe(false);
+  });
+
+  it('reports exhaustion rather than inventing a round', () => {
+    // Round count equal to the roster: the last result must finish, not loop.
+    const last = toResult(start(config({ roundCount: 1 })));
+    const result = nextRound(last);
+    if (!result.ok) throw new Error('expected ok');
+    expect(result.value.phase).toBe('finished');
+  });
+
+  it('is not reachable by a player intent', () => {
+    // A player must not be able to skip a colleague by sending a facilitator-shaped intent.
+    const before = toResult(start());
+    const result = colleagueModule.onIntent(
+      before,
+      'p1',
+      { type: 'override', data: { type: 'nextRound' } } as never,
+      ctx(),
+    );
+    expect(result.ok).toBe(false);
+  });
+});
+describe('final board', () => {
+  it('is withheld from players while the game is running', () => {
+    // A board mid-game would tell a player how many others still have to answer.
+    const s = toAnswering(start());
+    const view = colleagueModule.playerView(s, 'p1') as { data: { leaderboard: unknown[] } };
+    expect(view.data.leaderboard).toHaveLength(0);
+  });
+
+  it('is withheld from the host while the game is running', () => {
+    const view = colleagueModule.hostView(toAnswering(start())) as {
+      data: { leaderboard: unknown[] };
+    };
+    expect(view.data.leaderboard).toHaveLength(0);
+  });
+
+  it('reaches both host and players once the game is over', () => {
+    const finished = start(config({ roundCount: 1 }));
+    let s = toAnswering(finished);
+    for (const player of PLAYERS) {
+      const result = colleagueModule.onIntent(
+        s,
+        player.id,
+        { type: 'answer', optionIndex: s.answerIndex },
+        ctx(),
+      );
+      if (!result.ok) throw new Error('answer rejected');
+      s = result.value;
+    }
+    const advanced = colleagueModule.onFacilitator(s, {
+      type: 'override',
+      data: { type: 'nextRound' },
+    });
+    if (!advanced.ok) throw new Error('expected ok');
+    expect(advanced.value.phase).toBe('finished');
+
+    const hostBoard = (
+      colleagueModule.hostView(advanced.value) as { data: { leaderboard: unknown[] } }
+    ).data.leaderboard;
+    const playerBoard = (
+      colleagueModule.playerView(advanced.value, 'p1') as { data: { leaderboard: unknown[] } }
+    ).data.leaderboard;
+    expect(hostBoard).toHaveLength(PLAYERS.length);
+    expect(playerBoard).toHaveLength(PLAYERS.length);
+  });
+});

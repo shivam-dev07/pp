@@ -39,6 +39,9 @@ export type WireFacilitatorCommand = {
 const OVERRIDE_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   bluff: ['revealNext', 'approve', 'remove', 'replace', 'nextRound'],
   survey: ['acceptAs'],
+  // Colleague rounds end in result, which waits for the host: the room needs a beat to react to
+  // who it was before the next question. nextRound is that beat.
+  colleague: ['nextRound'],
 };
 
 export type Translation = { ok: true; cmd: FacilitatorCmd } | { ok: false; message: string };
