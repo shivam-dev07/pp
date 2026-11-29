@@ -156,7 +156,7 @@ Append-only log. Newest last. Format: date â€” decision â€” reason â�
 
 ## D-026 â€” Screenshot/audit script gates P2, Playwright project lands in P12
 **Date:** 2026-11-28
-**Decision:** `scripts/screenshot-styleguide.mjs` captures 4 theme variants at 360Ã—800 and 1920Ã—1080 and runs a focused audit (accessible names, 44 px targets, horizontal overflow, WCAG contrast, failed requests). It is run manually in P2 and promoted to a Playwright project with axe in P12.
+**Decision:** `scripts/screenshot-styleguide.mjs` captures 4 theme variants at 360×800 and 1920×1080 and runs a focused audit (accessible names, 44 px targets, horizontal overflow, WCAG contrast, failed requests). It is run manually in P2 and promoted to a Playwright project with axe in P12.
 **Reason:** Page load, token wiring and contrast were all wrong at P2 and no unit test could see it. A script is cheap now and becomes the E2E foundation later.
 **Rejected:** Deferring all visual verification to P12 (would have shipped a blank app for six phases), eyeballing screenshots (not reproducible, and the agent cannot view images).
 
@@ -223,7 +223,7 @@ Append-only log. Newest last. Format: date â€” decision â€” reason â�
 ## D-037 â€” One payload build and one diff per broadcast; answer bursts coalesced
 **Date:** 2026-11-29
 **Decision:** `broadcastSnapshot`/`broadcastGame` build the room payload at most once per role variant (player / elevated) and memoise the delta diff for the four possible (prev, next) variant pairs. Answer intents coalesce into one `broadcastGame` per room per event-loop turn via `setImmediate`; phase transitions still broadcast immediately.
-**Reason:** Measured, not assumed. The room projection was rebuilt **per socket**, making a broadcast O(n) work and a 500-seat join storm O(nÂ²): 500 joins took 143 s, and 200 simultaneous answers could not all be acked. Serialising a 500-name roster costs ~73 ms per rebuild. After the change: 500 joins 143 s â†’ 62 s, 100 answers 1838 ms â†’ 102 ms, 400 answers (timing out) â†’ 1504 ms, and 500 bots Ã— 3 questions answered with **zero drops** at a server-side p95 of 10 ms.
+**Reason:** Measured, not assumed. The room projection was rebuilt **per socket**, making a broadcast O(n) work and a 500-seat join storm O(nÂ²): 500 joins took 143 s, and 200 simultaneous answers could not all be acked. Serialising a 500-name roster costs ~73 ms per rebuild. After the change: 500 joins 143 s â†’ 62 s, 100 answers 1838 ms â†’ 102 ms, 400 answers (timing out) â†’ 1504 ms, and 500 bots × 3 questions answered with **zero drops** at a server-side p95 of 10 ms.
 **Rejected:** Dropping the per-socket delta baseline and always sending full snapshots (much more bandwidth per frame, worse on phones), debouncing answers on a timer (adds latency to the *last* answer of a burst; `setImmediate` coalesces the burst and costs ~0 ms for a lone answer), moving the fan-out to a worker thread (premature â€” the coalesced fan-out now fits the budget).
 
 ## D-038 â€” Game-view secrets are revealed by phase, and the timer denominator ships in the view
@@ -247,7 +247,7 @@ Append-only log. Newest last. Format: date â€” decision â€” reason â�
 ## D-041 â€” The trivia acceptance test allows a one-point drift only at a rounding boundary
 **Date:** 2026-11-29
 **Decision:** `scripts/e2e-trivia.mjs` recomputes every score from the wire, and accepts a per-question gain if it matches either exactly or within a `Â±25 ms` band around the reported timing, capped at one point of total drift per affected question. The total is still the sum of the *recomputed* points, never the server's own gains.
-**Reason:** The server scores with `effectiveTs`, which credits back the player's estimated one-way latency, so the timing it scores with differs from the `timeRemainingMs` it reports by the half-RTT. When the speed term lands exactly on `x.5` (e.g. `947.5 Ã— 1.1 = 1042.25`), a few milliseconds of that difference flips the rounded result by one point. The check failed intermittently for exactly that reason. Verified that the band cannot mask a real bug: with the streak multiplier removed, the recomputation is `948` against the server's `1042`, far outside any band the timing can explain.
+**Reason:** The server scores with `effectiveTs`, which credits back the player's estimated one-way latency, so the timing it scores with differs from the `timeRemainingMs` it reports by the half-RTT. When the speed term lands exactly on `x.5` (e.g. `947.5 × 1.1 = 1042.25`), a few milliseconds of that difference flips the rounded result by one point. The check failed intermittently for exactly that reason. Verified that the band cannot mask a real bug: with the streak multiplier removed, the recomputation is `948` against the server's `1042`, far outside any band the timing can explain.
 **Rejected:** Comparing only the total (loses per-question evidence), dropping the scoring recomputation to a smoke check (it is the main thing that proves the game is honest), widening to a percentage tolerance (a percentage of a large score can hide a whole missing multiplier).
 ## D-042 â€” Bluff keeps authorship out of the data, not behind a flag
 **Date:** 2026-11-29
@@ -494,3 +494,69 @@ Append-only log. Newest last. Format: date â€” decision â€” reason â�
 **Decision:** The cookie is `httpOnly`, `sameSite=lax`, `path=/api/auth`, `secure` when not in development, with a 30-day lifetime.
 **Reason:** `httpOnly` keeps the token out of reach of any script, which is the whole point of not putting the refresh token in `localStorage`. `lax` rather than `strict` because the reset-password link arrives from an email and a strict cookie makes that flow appear broken; `lax` still blocks cross-site state-changing POSTs. Scoping the path to the auth routes means the cookie is not attached to ordinary API calls, so it cannot be captured by a request-log or referrer mistake in a route that had no business seeing it.
 **Rejected:** `localStorage` for the refresh token (one XSS away from a permanent account takeover), `sameSite=strict` (breaks the emailed reset link), a cookie on `/` (sent with every request for no benefit), a session cookie with no expiry (the admin closes the browser and is signed out mid-event).
+
+## D-083 — Results are recorded automatically, and a recording failure never breaks a game
+**Date:** 2026-11-29
+**Decision:** `GameSession` takes an optional `ResultsRecorder`. It is called on start and on finish; both calls are wrapped so a rejection reaches an `onPersistenceError` callback and nothing else. `finishSession` is idempotent: finishing an already-finished session changes nothing and reports success.
+**Reason:** A party game that stops mid-event because a database hiccuped is a worse product than one that loses a row. The game is the thing the room is watching; the record can be reconstructed from logs, the laugh cannot be reconstructed from a spreadsheet. Idempotence is the matching requirement: a retry after a timeout must not double the leaderboard.
+**Rejected:** failing a game when the database is down; a queue with retries (a retry queue whose consumer does not exist is just a slower way to lose the data); deriving results later from the event log (there is no event log to derive them from, and adding one is P10's job).
+
+## D-084 — The admin is a dense data tool, not a party surface
+**Date:** 2026-11-29
+**Decision:** The admin uses small type, tight rows and information-dense screens, with its own local primitives in `apps/web/src/admin/ui.tsx` rather than additions to the design-token package. The event wizard is the one screen that gets room to breathe.
+**Reason:** An organiser uses the admin at a desk, before an event, usually in a hurry, and mostly wants to see many things at once and change one of them precisely. The player UI's large-and-sparse language is wrong for that job — it trades information density for glanceability across a noisy room, which is not the constraint here. Keeping the primitives local stops the player bundle growing components it never renders.
+**Rejected:** reusing the player components throughout (they are the wrong tool and would force compromises in both directions); a component library (another dependency for eight screens); a calendar-first event list (events are few and the questions are "what's next" and "which is a draft", which a date-sorted table answers at a glance and a month grid hides).
+
+## D-085 — Cross-tenant probes answer `404`, never `403` or an empty `200`
+**Date:** 2026-11-29
+**Decision:** A request for a resource that belongs to another tenant is answered exactly as for one that does not exist: `404` with an identical body. This was found to be violated by `GET /api/admin/sessions/:id/results`, which answered `200 {"results":[]}` for a foreign session, and is now enforced there and in `findSession`.
+**Reason:** The rows never leaked — every query is tenant-scoped — but the *answer* differed from the one for a nonexistent id, which confirms the id exists in some other tenant. That is an existence oracle, and it is exactly the kind of leak that is invisible in a row-level test. Making the two answers byte-identical removes it without a second code path.
+**Rejected:** `403 Forbidden` (it says "this exists, just not for you", which is the leak); an empty `200` (same leak); answering `404` only for obviously-foreign ids (there is no way to know that without the lookup, which is the thing that must not differ).
+
+## D-086 — Event game settings are validated against the engine's own schemas, partially
+**Date:** 2026-11-29
+**Decision:** `admin/game-config.ts` validates the `games` array of an event using each game's real config schema, via a `PARTIAL_SCHEMAS` map for games whose schema requires inline content. Bluff's `prompts` are required by `bluffConfigSchema` but are not part of event settings, so the event path uses `.omit({ prompts: true })` and merges through `contentOnly()`.
+**Reason:** A hand-written copy of the rules would drift from the engine, and the drift would show up as an event that saves fine and then fails to start in front of a room. Deriving from the engine means one source of truth. The exception exists because one game's schema legitimately covers both settings and content; special-casing it explicitly is honest, whereas loosening the engine schema to accommodate the admin would weaken the game's own validation.
+**Rejected:** duplicating the bounds in the admin; making `prompts` optional in the engine schema; allowing events to carry inline content for every game (the phase says content comes from packs).
+
+## D-087 — The demo seed is re-runnable and creates a new tenant rather than a no-op
+**Date:** 2026-11-29
+**Decision:** `pnpm seed:demo` picks `acme`, then `acme-2`, `acme-3` and so on, and prints fresh credentials.
+**Reason:** Someone re-running the seeder wants a clean demo, and a silent no-op is indistinguishable from a failure — the worst outcome for a tool whose entire job is to make a state appear. A new tenant is unambiguous and costs nothing.
+**Rejected:** failing on a second run (unhelpful); quietly returning the existing tenant (looks like success, changes nothing); `--force` wiping data (one typo from destroying a real tenant's content).
+
+## D-088 — The admin API is mounted only when a database is configured
+**Date:** 2026-11-29
+**Decision:** `buildApp` takes an optional `db`. Present, it mounts the admin routes and wires the results recorder; absent, the server is the realtime game alone.
+**Reason:** The realtime game is a standalone product and every test predating P9 constructs it with no database at all. Making the database mandatory would have forced a fixture change into dozens of tests for no benefit, and a deployment with no Postgres should not serve routes that can only answer 500.
+**Rejected:** always mounting and returning `503` from each route (more code, same effect, and it advertises an API that is not there); a separate admin process (a second deployment to operate for no gain yet).
+
+## D-089 — The tenant slug is resolved to an id lazily, per room, and cached
+**Date:** 2026-11-29
+**Decision:** A room stores the slug it was created with. When a game finishes, the recorder resolves that slug to a `TenantId` once and caches the answer per slug, including a negative answer.
+**Reason:** The slug is what a QR code and a link carry, but the database keys everything by id. Resolving per finished game would add a lookup to every game and would still be wrong for a room created before a rename. Caching a negative answer matters as much as a positive one: a casual room with no tenant must not retry a lookup forever.
+**Rejected:** storing the id on the room at creation (requires a database read on a path that currently needs none, and breaks rooms created before the tenant existed); resolving per finish with no cache.
+
+## D-090 — The admin client refreshes once on `401` and collapses concurrent refreshes
+**Date:** 2026-11-29
+**Decision:** On a `401`, the client refreshes the access token once and replays the request. Concurrent refreshes share a single in-flight promise.
+**Reason:** Access tokens last 15 minutes, so a `401` during a working session is usually expiry, not a sign-out. But refresh tokens rotate, and two parallel refreshes would have one replay a spent token, revoke the whole family (D-078) and sign the user out for the crime of loading two panels at once. One shared promise makes that race impossible.
+**Rejected:** a refresh timer (clocks drift, tabs sleep, and it refreshes tokens nobody is using); `localStorage` for the refresh token (D-082 rejects it for good reasons); no retry (every 15 minutes, a visible error).
+
+## D-091 — The wizard mirrors numeric bounds for feedback; the server stays the authority
+**Date:** 2026-11-29
+**Decision:** `event-wizard-screen.tsx` carries a copy of each game's numeric bounds for instant field-level validation. The server validates again with the real schema and its answer wins.
+**Reason:** The user should see "At most 50" while the value is still in the field, not after a round trip. That requires a client-side copy, and a copy can drift. The drift is bounded and acceptable here because the server's rejection surfaces in the same place the client's would — the worst case is a stale message, never an invalid event. The browser check asserts the live path works.
+**Rejected:** server-only validation (a round trip per keystroke, or none until submit); shipping the Zod schemas to the client (pulls the whole engine into the player bundle, and the player must never download the admin's validation rules).
+
+## D-092 — Accessibility checks resolve an element's name the way a screen reader does
+**Date:** 2026-11-29
+**Decision:** The admin's accessibility audit resolves accessible names through `aria-label`, then `aria-labelledby`, then `label[for]`, then an ancestor `<label>`. It never takes an input's `textContent` as its name.
+**Reason:** The first version did take `textContent`, which is the empty string for an input, so `??` never fell through to the label and every correctly-labelled field was reported as unnamed. An accessibility check that cries wolf is worse than no check: it trains the reader to ignore it. The labels were right all along; the checker was wrong.
+**Rejected:** a full axe run here (that is P12's job; this is a focused blocker set); trusting a passing result without proving the check can fail (the fix was validated by watching it report the same fields as unnamed *before* the lookup order was corrected).
+
+## D-093 — Navigation to the admin is a lazy subtree with its own gate
+**Date:** 2026-11-29
+**Decision:** `/admin/*` is a separate route subtree wrapped in `AuthProvider`, with every screen lazily imported. Nothing inside renders until the session state is known.
+**Reason:** A player on hotel wifi should not download the CSV importer, the contrast maths and five screens before the room code appears; the admin chunks come out at 1.8–7.8 kB each and are never fetched by a player. Gating before render means a signed-out visitor never sees a flash of the dashboard and a signed-in one never sees the login form.
+**Rejected:** eager imports (a heavier player bundle); rendering the shell and gating inside it (the flash); a separate admin build (a second deployment and a second set of env for one product).

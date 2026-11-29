@@ -355,6 +355,85 @@ everything is gone on restart. `PURGE_COLLEAGUE_DAYS` (default 7) sets the reten
 pnpm test:colleague    # 52 checks, port 4345: 8 submissions, then a real 10-seat game
 ```
 
+## Running the admin
+
+The admin is a separate application at `/admin` in the same web build. It needs a database; the
+realtime game does not (D-088).
+
+**1. Start with a database.**
+
+```bash
+pnpm --filter @party/server build        # the seed and the E2E import from dist/
+pnpm seed:demo                           # Acme Corp, four packs, three events
+```
+
+The seed prints the workspace slug, an email and a generated password. It is safe to re-run: each run
+makes a new tenant (`acme`, `acme-2`, ...) rather than a silent no-op (D-087). Pass `SEED_DB_PATH` and
+`SEED_PASSWORD` to control where it writes and what the password is.
+
+**2. Run the two processes.**
+
+```bash
+pnpm --filter @party/server dev          # API on 4000
+pnpm --filter @party/web dev             # web on 5173, proxying the API
+```
+
+Set `VITE_API_URL` if the API is not on `http://localhost:4000`; a production build served by the
+server uses the same origin with no variable at all.
+
+**3. Sign in** at `http://localhost:5173/admin` with the workspace slug, email and password from step 1.
+
+Things worth knowing when debugging:
+
+- **The session is two tokens.** A 15-minute access token in memory plus an httpOnly refresh cookie
+  scoped to `/api/auth` (D-082). A `401` mid-session is almost always expiry; the client refreshes once
+  and replays (D-090). If you see a `401` on `/api/auth/me` in the console on load, that is the
+  provider checking before it knows whether a session exists — it is expected.
+- **A refresh token is single-use.** Using one twice revokes every token in the family, which is the
+  correct response to a stolen token but also what you will see if you replay a refresh by hand in
+  DevTools. Sign in again; there is no way to un-revoke.
+- **Login failures are deliberately indistinguishable** (D-079): wrong password, unknown email and
+  unknown workspace all give the same message, in the same time. Do not "improve" the error.
+- **Lockout is real.** Five failures locks the account for 30 s, doubling to 15 minutes (D-080). If you
+  are locked out testing, use a different account or wait; there is no admin override.
+- **Another tenant's resource is a `404`, not a `403`** (D-085). If a customer reports "that event
+  vanished", check which workspace they are signed into first — the answer is usually that the event
+  belongs to a different one, and the API will not tell them it exists.
+- **Content packs can only be deleted when `source = 'custom'`.** Built-in seed packs are read-only by
+  design; clone one to edit it.
+- **CSV import replaces every item.** It is not a merge. Export first if you are unsure.
+- **The wizard's bounds are a copy** (D-091). If a field accepts a value the server then rejects, the
+  server is right and the copy in `event-wizard-screen.tsx` has drifted from the engine.
+
+**Where the data lives.** PGlite writes to `PGLITE_DIR` (default `.pglite/dev`, git-ignored). Delete
+the directory to start over; there are no migrations to reverse and nothing else references it.
+
+**Running the checks:**
+
+```bash
+pnpm test:admin         # 25 checks: API, CSV round trip, real room with 4 players, results, exports
+pnpm test:admin:ui      # 21 checks: signs in through the form, walks every screen, audits a11y
+```
+
+Either one needs a built server. `test:admin:ui` additionally needs the two dev servers above running
+(with a seeded database) — it does not start them itself, so that a failure is never ambiguous
+between "the app is broken" and "the harness could not boot".
+
+## Reading application logs
+
+Pino writes one JSON object per line. The fields that matter during an incident:
+
+| Field | Meaning |
+|---|---|
+| `level` | 10 trace, 20 debug, 30 info, 40 warn, 50 error, 60 fatal |
+| `roomCode` | Present on anything scoped to a room; it is what a customer will quote at you |
+| `tenantId` | Present on anything scoped to a tenant |
+| `err` | Serialised error, including the stack |
+
+Redaction is configured in `config/logger.ts`; tokens, passwords and cookies are replaced before they
+are written. If you need a value that is redacted to debug something, reproduce it locally rather than
+widening the redaction list.
+
 ## Build
 
 ```bash
@@ -382,6 +461,9 @@ process exits on invalid input. See `.env.example` for the full list. Notable li
 | `PURGE_COLLEAGUE_DAYS` | 7 | retention for colleague submissions |
 | `COLLEAGUE_DATA_DIR` | unset (in-memory) | directory for the submission JSON store; without it submissions do not survive a restart |
 | `JWT_SECRET` | — | 32+ chars; required in production |
+| `PUBLIC_WEB_URL` | http://localhost:5173 | base URL used in password-reset links |
+| `EMAIL_ADAPTER` | `console` | `console` logs reset links; `memory` keeps them for tests |
+| `DATABASE_URL` | unset | parsed and validated but not yet used; the `pg` pool that replaces PGlite arrives in P13 |
 
 ## Repository layout
 
