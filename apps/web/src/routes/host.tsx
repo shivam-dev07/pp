@@ -209,16 +209,27 @@ function HostLobby({
   return (
     <HostStage
       footer={
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        /*
+         * On a phone this used to wrap into a 319px column that pushed the join card to roughly
+         * y=1000 on an 844px screen - the QR, the single thing a host has to show the room, was
+         * below the fold and looked like it was colliding with whatever happened to be under it.
+         *
+         * Two changes fix it: the join card leads on every width, and the badge/PIN block - which is
+         * secondary at setup time - sits beside it on wide screens and below it, compact, on narrow
+         * ones. `items-stretch` on mobile stops the two blocks from being centre-aligned into each
+         * other's space.
+         */
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
           <QRCard
             roomCode={room.code}
             joinUrl={joinUrl(room.code)}
             label={t('host.scanToJoin')}
+            className="order-first w-full sm:w-auto"
             qr={
               <QRCodeSVG value={joinUrl(room.code)} size={104} aria-label={t('host.scanToJoin')} />
             }
           />
-          <div className="flex flex-col items-end gap-2">
+          <div className="flex flex-row items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-2">
             <Badge tone={room.settings.locked ? 'warning' : 'success'}>
               {room.settings.locked
                 ? t('host.locked')

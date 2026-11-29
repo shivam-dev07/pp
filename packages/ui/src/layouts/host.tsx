@@ -20,14 +20,48 @@ export interface HostStageProps {
 
 export function HostStage({ children, footer, className, variant = 'default' }: HostStageProps) {
   return (
+    /*
+     * Two elements: the page, and the column inside it.
+     *
+     * The outer element carries `overflow-x-clip`, not `overflow-x-hidden`. The difference matters:
+     * `hidden` makes the element a scroll container, which breaks `position: sticky` in the children
+     * *and* still lets an absolutely-positioned descendant widen the scrollable area. `clip` paints
+     * outside the box away without creating a scroll container, so the decorative circles cannot
+     * extend the document and the footer keeps working.
+     */
     <div
-      className={cn('relative isolate min-h-dvh w-full overflow-hidden bg-bg text-text', className)}
+      className={cn('relative isolate min-h-dvh w-full overflow-x-clip bg-bg text-text', className)}
       style={{ ['--stage-scale' as string]: '1' }}
     >
       {variant === 'default' ? <StageBackdrop /> : null}
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-[1600px] flex-col px-[5%] py-[4%]">
+      {/*
+       * One join card, moved with CSS `order` rather than rendered twice.
+       *
+       * On a projector (`lg` and up) the footer sits at the bottom of a fixed-height stage, exactly as
+       * the big screen has always shown it.
+       *
+       * On a phone, a footer at the bottom of the flow put the join QR below the fold - the host has to
+       * scroll to find the one thing they need to show the room - and making it sticky instead painted
+       * it *over* the submissions panel and leaderboard, which is the overlap this was reported for.
+       * So below `lg` the column becomes a row-less flex where the footer is ordered first: it is the
+       * first thing on screen and cannot overlap anything.
+       *
+       * `order` is why there is a single copy. Rendering the footer twice and hiding one with `hidden`
+       * also works visually, but it puts two room codes and two QR SVGs in the DOM, where a screen
+       * reader announces both and an `aria-label` selector matches an invisible element.
+       */}
+      <div
+        className={cn(
+          'relative mx-auto flex w-full max-w-[1600px] flex-col px-[5%] py-[4%]',
+          'lg:min-h-dvh',
+        )}
+      >
+        {footer ? (
+          <footer className="order-first mb-4 shrink-0 lg:order-none lg:mt-6 lg:mb-0">
+            {footer}
+          </footer>
+        ) : null}
         <main className="flex min-h-0 flex-1 flex-col justify-center">{children}</main>
-        {footer ? <footer className="mt-6 shrink-0">{footer}</footer> : null}
       </div>
     </div>
   );
@@ -36,7 +70,17 @@ export function HostStage({ children, footer, className, variant = 'default' }: 
 /** Soft block-based backdrop: two large colour fields and a grid, all from tokens. */
 function StageBackdrop() {
   return (
-    <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+    /*
+     * `overflow-hidden` belongs here, on the backdrop, not on the stage.
+     *
+     * These two circles are 60rem and 44rem wide and deliberately off-centre, so they extend past the
+     * viewport on purpose. The stage used to clip them; moving the clip to the stage container is what
+     * broke the sticky footer, and removing it entirely let the circles widen the document - on a 390px
+     * phone the page became 675px wide and scrolled sideways. Clipping at the wrapper that owns them
+     * keeps both properties: the decoration is invisible outside the viewport, and nothing else in the
+     * stage is affected.
+     */
+    <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
       <div className="absolute -top-1/3 left-1/2 size-[60rem] -translate-x-1/2 rounded-full bg-brand/10 blur-3xl" />
       <div className="absolute -bottom-1/2 right-0 size-[44rem] rounded-full bg-accent/10 blur-3xl" />
       <div
@@ -68,20 +112,26 @@ export function QRCard({ roomCode, joinUrl, qr, label = 'Join at', className }: 
   return (
     <div
       className={cn(
-        // Stacks on narrow screens (360px) and sits side-by-side on a host stage.
-        'flex flex-col items-center gap-4 rounded-xl border border-border bg-surface p-4 text-center shadow-lg',
-        'sm:flex-row sm:items-center sm:gap-5 sm:text-left',
+        /*
+         * Side by side at every width, not stacked below `sm`.
+         *
+         * It used to be `flex-col` until 640px, which is wrong for this card specifically: on a phone
+         * the card is full-width, so stacking put the 120px QR *above* the code in a 242px column and
+         * pushed the host lobby's footer to ~300px - the join code ended up a full screen below the
+         * fold. A QR next to its code is only ~100px tall and fits beside the text at 320px.
+         */
+        'flex flex-row items-center gap-3 rounded-xl border border-border bg-surface p-3 text-left shadow-lg sm:gap-5 sm:p-4',
         className,
       )}
     >
-      <div className="shrink-0 rounded-md bg-white p-2">{qr}</div>
-      <div className="w-full min-w-0 sm:w-auto">
+      <div className="shrink-0 rounded-md bg-white p-1.5 sm:p-2">{qr}</div>
+      <div className="w-full min-w-0">
         <p className="text-label font-semibold tracking-wide text-text-muted uppercase">{label}</p>
         <p className="truncate font-mono text-label font-semibold text-text-muted" title={joinUrl}>
           {joinUrl.replace(/^https?:\/\//, '')}
         </p>
         <p
-          className="mt-1 font-mono text-h1 leading-none text-brand-ink"
+          className="mt-1 font-mono text-h2 leading-none text-brand-ink sm:text-h1"
           aria-label={`Room code ${roomCode}`}
         >
           {roomCode}
