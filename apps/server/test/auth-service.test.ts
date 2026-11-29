@@ -1,6 +1,11 @@
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { AuthService, hashRefreshToken, refreshCookieOptions } from '../src/auth/service.js';
+import {
+  AuthService,
+  hashRefreshToken,
+  refreshCookieOptions,
+  type AccessClaims,
+} from '../src/auth/service.js';
 import { PG, pgCode, PgliteDb } from '../src/db/db.js';
 import { asTenantId, createTenant } from '../src/db/tenants.js';
 import { createUser, deleteUser, findRefreshToken, revokeAllUserTokens } from '../src/db/users.js';
@@ -56,6 +61,7 @@ async function makeService(now = 1_700_000_000_000): Promise<{
     db: database,
     // A real signer is the JWT plugin's job; here the claim round-trip is what is under test.
     signAccess: (claims) => JSON.stringify(claims),
+    verifyAccess: (token) => Promise.resolve(JSON.parse(token) as AccessClaims),
     now: () => now,
   });
   return { service, tenantId, userId: user.id, email: user.email };
@@ -196,6 +202,7 @@ describe('refresh rotation', () => {
     const service = new AuthService({
       db: database,
       signAccess: (c) => JSON.stringify(c),
+      verifyAccess: (token) => Promise.resolve(JSON.parse(token) as AccessClaims),
       now: () => now,
       refreshTtlSeconds: 60,
     });
@@ -240,6 +247,7 @@ describe('refresh rotation', () => {
     const service = new AuthService({
       db: database,
       signAccess: (c) => JSON.stringify(c),
+      verifyAccess: (token) => Promise.resolve(JSON.parse(token) as AccessClaims),
       now: () => 1_700_000_000_000,
     });
     const session = await service.login(tenantId, user.email, 'correct horse battery');
@@ -279,6 +287,7 @@ describe('logout', () => {
     const service = new AuthService({
       db: database,
       signAccess: (c) => JSON.stringify(c),
+      verifyAccess: (token) => Promise.resolve(JSON.parse(token) as AccessClaims),
       now: () => 1_700_000_000_000,
     });
     const laptop = await service.login(tenantId, user.email, 'correct horse battery');
@@ -305,6 +314,7 @@ describe('logout', () => {
     const service = new AuthService({
       db: database,
       signAccess: (c) => JSON.stringify(c),
+      verifyAccess: (token) => Promise.resolve(JSON.parse(token) as AccessClaims),
       now: () => 1_700_000_000_000,
     });
     const one = await service.login(tenantId, user.email, 'correct horse battery');

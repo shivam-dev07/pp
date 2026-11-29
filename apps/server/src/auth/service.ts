@@ -85,6 +85,14 @@ export type AuthServiceOptions = {
   db: Db;
   /** Signs and verifies access tokens. Injected so tests need no server. */
   signAccess: (claims: AccessClaims) => string;
+  /**
+   * Verifies an access token and returns its claims, or `null` if it is not valid.
+   *
+   * Separate from `signAccess` rather than a single `jwt` object so that a caller (and a test) can
+   * provide verification without being able to mint tokens, which is the more common shape in a
+   * service that only serves requests.
+   */
+  verifyAccess: (token: string) => Promise<AccessClaims | null>;
   accessTtlSeconds?: number;
   refreshTtlSeconds?: number;
   now?: () => number;
@@ -107,14 +115,32 @@ export function hashRefreshToken(token: string): string {
 export class AuthService {
   private readonly db: Db;
   private readonly signAccess: (claims: AccessClaims) => string;
+  private readonly verifyAccess: (token: string) => Promise<AccessClaims | null>;
   private readonly refreshTtlMs: number;
   private readonly now: () => number;
 
   constructor(opts: AuthServiceOptions) {
     this.db = opts.db;
     this.signAccess = opts.signAccess;
+    this.verifyAccess = opts.verifyAccess;
     this.refreshTtlMs = (opts.refreshTtlSeconds ?? 30 * 24 * 60 * 60) * 1000;
     this.now = opts.now ?? Date.now;
+  }
+
+  /**
+   * Verifies an access token's signature and shape.
+   *
+   * A verification failure is `null`, not an exception: every failure means "sign in again", and
+   * letting a malformed token surface as a 500 would both leak the difference and create noise.
+   */
+  async verifyAccessToken(token: string): Promise<AccessClaims | null> {
+    try {
+      // The await has to stay inside the try. Returning the promise instead would let a rejection
+      // escape past this catch and surface as a 500 rather than a 401.
+      return await this.verifyAccess(token);
+    } catch {
+      return null;
+    }
   }
 
   /**
