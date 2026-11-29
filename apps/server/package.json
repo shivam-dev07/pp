@@ -12,10 +12,13 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fastify/cookie": "^11.0.2",
-    "@fastify/cors": "^10.0.1",
+    "@electric-sql/pglite": "^0.6.1",
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/cors": "^11.4.3",
     "@fastify/helmet": "^13.0.1",
+    "@fastify/jwt": "^10.2.9",
     "@fastify/rate-limit": "^10.2.1",
+    "@node-rs/argon2": "^2.2.2",
     "@party/game-engine": "workspace:*",
     "@party/protocol": "workspace:*",
     "dotenv": "^16.4.7",
