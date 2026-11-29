@@ -5,8 +5,8 @@ import {
   LIMITS,
   ROOM_CODE_REGEX,
   nameKey,
-  normalizeName,
   uniqueName,
+  validateDisplayName,
   type GameSummary,
   type RoomStatus,
 } from '@party/protocol';
@@ -228,10 +228,15 @@ export class RoomManager {
       nextSeat: 1,
     };
 
+    // The host's name obeys the same rule as a player's (see the fresh-join path below). Falling back
+    // to "Host" rather than failing keeps room creation working for a client that sends nothing, which
+    // is a different question from whether a name it *did* send is acceptable.
+    const hostName = validateDisplayName(input.hostName ?? 'Host');
+
     const host: RoomMember = {
       id: randomUUID(),
-      name: normalizeName(input.hostName ?? 'Host') || 'Host',
-      nameKey: nameKey(input.hostName ?? 'Host'),
+      name: hostName.ok ? hostName.name : 'Host',
+      nameKey: hostName.ok ? hostName.key : nameKey('Host'),
       seat: 0,
       avatar: null,
       team: null,
@@ -319,11 +324,19 @@ export class RoomManager {
     }
 
     // 2) Fresh join.
-    const requested = normalizeName(input.name);
-    if (!requested || requested.length < LIMITS.MIN_DISPLAY_NAME_LENGTH) {
-      return { ok: false, code: ErrorCode.NAME_INVALID, message: 'Please enter a name' };
+    //
+    // The name goes through `validateDisplayName`, not a hand-rolled length check. That schema is what
+    // enforces the character set (letters, marks, digits, a few punctuation marks) and the 20-character
+    // cap. It was defined in P1 and never called from here, so a 25-character `<script>alert(1)</script>`
+    // was accepted as a name: harmless on screen because React escapes it, but it defeats the point of
+    // having a rule, and it put braces and angle brackets on the host's projector. Found by the P11 XSS
+    // corpus, which expected a rejection and got an ack.
+    const validated = validateDisplayName(input.name);
+    if (!validated.ok) {
+      return { ok: false, code: ErrorCode.NAME_INVALID, message: validated.message };
     }
-    const key = nameKey(requested);
+    const requested = validated.name;
+    const key = validated.key;
     if (room.banned.has(key)) {
       return { ok: false, code: ErrorCode.BANNED, message: 'You are banned from this room' };
     }

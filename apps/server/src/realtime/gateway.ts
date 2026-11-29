@@ -233,6 +233,17 @@ export function createGateway(opts: GatewayOptions): Gateway {
 
   function handleFrame(socket: GameSocket, raw: unknown) {
     const started = process.hrtime.bigint();
+
+    // Pull the opId off the raw frame *before* validation. A schema rejection is still a rejection of
+    // a specific intent, and the client is awaiting that opId: without it the error frame carries no
+    // correlation, the client's promise never settles, and the UI spins forever on a name that was
+    // merely too long. `parseClientMessage` cannot supply it because a frame that failed validation
+    // has no trusted fields.
+    const claimedOpId =
+      typeof raw === 'object' && raw !== null && 'opId' in raw && typeof raw.opId === 'string'
+        ? (raw as { opId: string }).opId
+        : null;
+
     const parsed = parseClientMessage(raw);
 
     if (!parsed.ok) {
@@ -242,7 +253,9 @@ export function createGateway(opts: GatewayOptions): Gateway {
         socket.disconnect(true);
         return;
       }
-      sendError(socket, parsed.code, parsed.message);
+      sendError(socket, parsed.code, parsed.message, {
+        ...(claimedOpId ? { opId: claimedOpId } : {}),
+      });
       return;
     }
 
