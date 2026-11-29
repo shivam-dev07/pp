@@ -14,6 +14,7 @@
  *   node scripts/chaos.mjs redis latency   # only those whose name matches
  */
 
+import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -749,9 +750,51 @@ async function main() {
 
   console.log('\nP10 acceptance: chaos scenarios\n');
 
-  const env = envSchema.parse({ NODE_ENV: 'test', LOG_LEVEL: 'silent', PORT: String(PORT) });
-  const built = await buildApp({ env });
-  await built.app.listen({ port: PORT, host: '127.0.0.1' });
+  // The scenarios that need their own server (a fresh instance, or one whose store fails on demand)
+  // build it themselves. Every other scenario talks to a server in a **separate process**.
+  //
+  // This matters more than it looks. Running the server in-process put it on the same event loop as
+  // the 200 Socket.IO clients of the storm scenario, so the client work was charged to the server and
+  // the storm measured 8.1 s for a return that takes 160 ms against a real server. The soak was fixed
+  // the same way (D-103); the chaos suite should have been, and was not until the deployed run made
+  // the difference impossible to miss.
+  const child = spawn(process.execPath, ['apps/server/dist/index.js'], {
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      LOG_LEVEL: 'silent',
+      PORT: String(PORT),
+      // The storm is 200 joins in a second from one address: a venue NAT looks exactly like this, so
+      // the budget is raised rather than the scenario weakened.
+      RATE_LIMIT_JOINS_PER_MINUTE: '100000',
+      RATE_LIMIT_ROOMS_PER_MINUTE: '100000',
+      RATE_LIMIT_GAME_STARTS_PER_MINUTE: '100000',
+      RATE_LIMIT_INTENTS_PER_SECOND: '1000',
+    },
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+
+  const childExited = new Promise((resolve) => child.once('exit', resolve));
+
+  const deadline = Date.now() + 30_000;
+  let up = false;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(`${BASE}/healthz`);
+      if (response.ok) {
+        up = true;
+        break;
+      }
+    } catch {
+      // not up yet
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  if (!up) {
+    console.error('server did not become healthy within 30 s');
+    child.kill('SIGKILL');
+    process.exit(1);
+  }
 
   try {
     for (const [name, run] of selected) {
@@ -766,7 +809,9 @@ async function main() {
       }
     }
   } finally {
-    await built.app.close();
+    child.kill('SIGTERM');
+    await Promise.race([childExited, new Promise((r) => setTimeout(r, 10_000))]);
+    if (child.exitCode === null) child.kill('SIGKILL');
   }
 
   // The acceptance criterion, checked last so every scenario gets its chance to trip it.
