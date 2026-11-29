@@ -718,10 +718,18 @@ export function registerAdminRoutes(app: AdminApp, ctx: AdminContextWithReset): 
     }),
   );
 
-  /** The generated OpenAPI document, so the admin UI can derive its types from one source. */
+  /**
+   * The generated OpenAPI document, so the admin UI derives its types from one source.
+   *
+   * `@fastify/swagger` v9 only builds the document, having dropped the route it used to serve. Reading
+   * it per request keeps it truthful for a long-running process where plugins can add routes after
+   * boot.
+   */
   app.get('/api/openapi.json', {}, async (_request, reply) => {
     const document = (app as unknown as { swagger?: () => Record<string, unknown> }).swagger?.();
-    reply.send(document ?? { openapi: '3.1.0', info: {}, paths: {} });
+    reply
+      .header('cache-control', 'public, max-age=60')
+      .send(document ?? { openapi: '3.1.0', info: {}, paths: {} });
   });
 }
 

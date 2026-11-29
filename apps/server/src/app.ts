@@ -4,19 +4,28 @@ import { join } from 'node:path';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
+import fastifyJwt from '@fastify/jwt';
 import rateLimit from '@fastify/rate-limit';
+import fastifySwagger from '@fastify/swagger';
 import type { DrawStrokeIntent } from '@party/game-engine/draw';
 import { ErrorCode, GAME_IDS, makeEnvelope, type GameId } from '@party/protocol';
 import Fastify from 'fastify';
 import { Redis } from 'ioredis';
 
+import { createResultsRecorder } from './admin/results-recorder.js';
+import { registerAdminRoutes, type AdminContextWithReset } from './admin/routes.js';
+import type { AdminApp } from './admin/types.js';
+import { ConsoleEmailAdapter, ResetService, type EmailAdapter } from './auth/reset.js';
+import { AuthService, type AccessClaims } from './auth/service.js';
 import { ApprovedCache } from './colleague/approved-cache.js';
 import { registerColleagueRoutes, type ColleagueApp } from './colleague/routes.js';
 import { createSubmissionStore, type SubmissionStore } from './colleague/submission-store.js';
 import type { Env } from './config/env.js';
 import { createLogger, type Logger } from './config/logger.js';
+import type { Db } from './db/db.js';
+import { asTenantId, findTenantBySlug, type TenantId } from './db/tenants.js';
 import { toFacilitatorCmd } from './games/facilitator.js';
-import { GameSession } from './games/session.js';
+import { GameSession, type ResultsRecorder } from './games/session.js';
 import type { Seat } from './games/types.js';
 import { createMetrics, type Metrics } from './lib/metrics.js';
 import { createGateway, type GameSocket } from './realtime/gateway.js';
@@ -53,10 +62,21 @@ export interface BuildAppOptions {
   /** Clock override for the colleague routes. */
   now?: () => number;
   startTimers?: boolean;
+  /**
+   * The admin database (P9). Optional: the realtime game runs without it, and every test that
+   * predates the admin layer constructs an app with no database at all.
+   *
+   * When present, finished games are recorded and the admin API is mounted.
+   */
+  db?: Db;
+  /** Injected in tests so reset links are captured rather than printed. */
+  email?: EmailAdapter;
 }
 
 export async function buildApp(opts: BuildAppOptions) {
   const log = opts.logger ?? createLogger(opts.env);
+  // Held in a local so closures below narrow once rather than re-testing opts.db everywhere.
+  const db = opts.db;
   const metrics = createMetrics();
 
   // Session tokens must be signed with a stable secret. In production it is mandatory; in dev/test
@@ -139,6 +159,8 @@ export async function buildApp(opts: BuildAppOptions) {
     crossOriginResourcePolicy: { policy: 'cross-origin' },
   });
   await app.register(cookie);
+  // Access tokens are signed and verified through this plugin; the admin API's guard depends on it.
+  await app.register(fastifyJwt, { secret });
   await app.register(cors, {
     origin: (origin, cb) => {
       // Non-browser clients (bots, curl, load tests) send no Origin: allow.
@@ -149,6 +171,24 @@ export async function buildApp(opts: BuildAppOptions) {
     credentials: true,
   });
   await app.register(rateLimit, { global: false, max: 100, timeWindow: '1 minute' });
+  // The OpenAPI document is generated from the routes themselves, so it cannot drift from what the
+  // server actually accepts. exposeRoute: true serves it at /api/openapi.json.
+  await app.register(fastifySwagger, {
+    openapi: {
+      openapi: '3.1.0',
+      info: {
+        title: 'Party Platform admin API',
+        description: 'Multi-tenant admin API for events, content and results.',
+        version: '9.0.0',
+      },
+      servers: [{ url: '/' }],
+      components: {
+        securitySchemes: {
+          bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+        },
+      },
+    },
+  });
 
   app.addHook('onRequest', (request, _reply, done) => {
     request.log.debug({ reqId: request.id }, 'request');
@@ -478,6 +518,53 @@ export async function buildApp(opts: BuildAppOptions) {
     return type === 'undo' || type === 'clear';
   }
 
+  /**
+   * Tenant slugs are resolved to ids once and cached.
+   *
+   * A room stores the slug it was created with (that is what a QR code and a link carry), but the
+   * database keys everything by id. Resolving per finished game would add a lookup to every game and
+   * would still be wrong for a room created before a rename, so the resolution happens once per room
+   * and a failed lookup is remembered as "no tenant" rather than retried forever.
+   */
+  const tenantIdCache = new Map<string, TenantId | null>();
+
+  async function tenantIdFor(slug: string | null): Promise<TenantId | null> {
+    if (!slug || !opts.db) return null;
+    const cached = tenantIdCache.get(slug);
+    if (cached !== undefined) return cached;
+    const row = await findTenantBySlug(opts.db, slug);
+    const id = row ? asTenantId(row.id) : null;
+    tenantIdCache.set(slug, id);
+    return id;
+  }
+
+  /**
+   * A recorder that resolves the room's tenant when a game starts, not when the room is created.
+   *
+   * Most rooms are casual and never belong to a tenant; those simply record nothing. Doing the lookup
+   * at start time means a room created before its tenant existed still records correctly, and a room
+   * opened for a deleted event records nothing rather than failing.
+   */
+  function lazyRecorder(db: Db, room: Room): ResultsRecorder {
+    const resolve = async (): Promise<ResultsRecorder | null> => {
+      const tenantId = await tenantIdFor(room.tenantSlug);
+      if (!tenantId) return null;
+      return createResultsRecorder(db, {
+        room: { tenantId, eventId: room.eventId, roomCode: room.code },
+      });
+    };
+    return {
+      started: async (input) => {
+        const recorder = await resolve();
+        return recorder ? recorder.started(input) : null;
+      },
+      finished: async (input) => {
+        const recorder = await resolve();
+        if (recorder) await recorder.finished(input);
+      },
+    };
+  }
+
   /** Lazily creates the session for a room and routes its broadcasts through the gateway. */
   function sessionFor(room: Room): GameSession {
     const existing = sessions.get(room.code);
@@ -497,6 +584,16 @@ export async function buildApp(opts: BuildAppOptions) {
           payload: op,
         });
       },
+      ...(db
+        ? {
+            // Resolved lazily inside the recorder: a room created before the tenant lookup completes
+            // must not fail to start a game.
+            recorder: lazyRecorder(db, room),
+            onPersistenceError: (error: unknown) => {
+              log.warn({ err: error, roomCode: room.code }, 'results persistence failed');
+            },
+          }
+        : {}),
     });
     sessions.set(room.code, session);
     return session;
@@ -536,6 +633,35 @@ export async function buildApp(opts: BuildAppOptions) {
       return seated.ok ? { id: seated.member.id, seat: seated.member.seat } : null;
     },
   });
+
+  // Admin API (P9). Mounted only when a database is configured: the realtime game is a standalone
+  // product, and a deployment without Postgres should not serve routes that can only 500.
+  if (db) {
+    const authService = new AuthService({
+      db,
+      signAccess: (claims: AccessClaims) => app.jwt.sign(claims, { expiresIn: '15m' }),
+      // jwt.verify is synchronous, but a rejected decode must read as a null claim rather than as
+      // an exception escaping the route.
+      verifyAccess: (token: string) => {
+        try {
+          return Promise.resolve(app.jwt.verify<AccessClaims>(token));
+        } catch {
+          return Promise.resolve(null);
+        }
+      },
+    });
+    const webUrl = opts.env.PUBLIC_WEB_URL;
+    const emailAdapter: EmailAdapter = opts.email ?? new ConsoleEmailAdapter(log, webUrl);
+    const resetService = new ResetService({ db, email: emailAdapter, webUrl, log });
+    const adminCtx: AdminContextWithReset = {
+      db,
+      auth: authService,
+      reset: resetService,
+      secureCookies: opts.env.NODE_ENV === 'production',
+      version: '9.0.0',
+    };
+    registerAdminRoutes(app as unknown as AdminApp, adminCtx);
+  }
 
   // Cleanup job: expired rooms + periodic snapshot flush.
   let cleanupTimer: NodeJS.Timeout | null = null;
