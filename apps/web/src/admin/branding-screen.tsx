@@ -1,3 +1,4 @@
+import { TENANT_DEFAULT_COLORS, bestForeground, contrastRatio } from '@party/ui';
 import { useEffect, useMemo, useState } from 'react';
 
 import { api, ApiError, type Branding } from './api.js';
@@ -14,46 +15,9 @@ import { useAsync } from './use-async.js';
  * contrast text used on accent surfaces — and states the ratio and the AA threshold.
  */
 
-type Rgb = { r: number; g: number; b: number };
-
-function parseHex(hex: string | null): Rgb | null {
-  if (!hex) return null;
-  const match = /^#([0-9a-f]{6})$/iu.exec(hex.trim());
-  if (!match?.[1]) return null;
-  const value = Number.parseInt(match[1], 16);
-  return { r: (value >> 16) & 0xff, g: (value >> 8) & 0xff, b: value & 0xff };
-}
-
-/** WCAG 2.1 relative luminance. */
-function luminance({ r, g, b }: Rgb): number {
-  const channel = (value: number): number => {
-    const s = value / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
-}
-
-/** WCAG 2.1 contrast ratio, 1:1 to 21:1. */
-export function contrastRatio(a: string, b: string): number | null {
-  const left = parseHex(a);
-  const right = parseHex(b);
-  if (!left || !right) return null;
-  const la = luminance(left);
-  const lb = luminance(right);
-  const ratio = (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-  return Math.round(ratio * 100) / 100;
-}
-
-/** Picks black or white for text on the given colour, whichever contrasts more. */
-export function bestTextOn(hex: string): '#ffffff' | '#000000' {
-  const onWhite = contrastRatio(hex, '#ffffff') ?? 1;
-  const onBlack = contrastRatio(hex, '#000000') ?? 1;
-  return onWhite >= onBlack ? '#ffffff' : '#000000';
-}
-
-const DEFAULT_PRIMARY = '#4f46e5';
-const DEFAULT_ACCENT = '#f59e0b';
-const DEFAULT_BACKGROUND = '#0f172a';
+const DEFAULT_PRIMARY = TENANT_DEFAULT_COLORS.primary;
+const DEFAULT_ACCENT = TENANT_DEFAULT_COLORS.accent;
+const DEFAULT_BACKGROUND = TENANT_DEFAULT_COLORS.background;
 
 function ContrastRow({
   label,
@@ -69,8 +33,8 @@ function ContrastRow({
   const ratio = contrastRatio(foreground, background);
   // AA is 4.5:1 for body text and 3:1 for large text; AAA is 7:1.
   const threshold = large ? 3 : 4.5;
-  const passesAA = ratio !== null && ratio >= threshold;
-  const passesAAA = ratio !== null && ratio >= 7;
+  const passesAA = ratio >= threshold;
+  const passesAAA = ratio >= 7;
   return (
     <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] py-2 text-sm last:border-0">
       <div className="flex items-center gap-2">
@@ -84,12 +48,12 @@ function ContrastRow({
         <span>{label}</span>
       </div>
       <div className="text-right">
-        <span className="tabular-nums font-semibold">
-          {ratio === null ? '—' : `${String(ratio)}:1`}
-        </span>{' '}
+        <span className="tabular-nums font-semibold">{`${String(ratio)}:1`}</span>{' '}
         <span
           className={`ml-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
-            passesAA ? 'bg-[#dcfce7] text-[#15803d]' : 'bg-[#fee2e2] text-[#b91c1c]'
+            passesAA
+              ? 'bg-[var(--success-soft)] text-[var(--success)]'
+              : 'bg-[var(--danger-soft)] text-[var(--danger)]'
           }`}
         >
           {passesAA ? (passesAAA ? 'AAA' : 'AA') : 'Fails AA'}
@@ -111,7 +75,7 @@ export function BrandingScreen() {
   }, [loaded.state, draft]);
 
   const textOnBackground = useMemo(
-    () => bestTextOn(draft?.backgroundColor ?? DEFAULT_BACKGROUND),
+    () => bestForeground(draft?.backgroundColor ?? DEFAULT_BACKGROUND),
     [draft?.backgroundColor],
   );
 
@@ -274,12 +238,12 @@ export function BrandingScreen() {
           />
           <ContrastRow
             label="Primary button text"
-            foreground={bestTextOn(primary)}
+            foreground={bestForeground(primary)}
             background={primary}
           />
           <ContrastRow
             label="Accent button text"
-            foreground={bestTextOn(accent)}
+            foreground={bestForeground(accent)}
             background={accent}
           />
           <ContrastRow
@@ -308,13 +272,13 @@ export function BrandingScreen() {
           <div className="flex gap-2">
             <span
               className="rounded-[var(--radius-sm)] px-3 py-1.5 text-sm font-bold"
-              style={{ backgroundColor: primary, color: bestTextOn(primary) }}
+              style={{ backgroundColor: primary, color: bestForeground(primary) }}
             >
               Primary action
             </span>
             <span
               className="rounded-[var(--radius-sm)] px-3 py-1.5 text-sm font-bold"
-              style={{ backgroundColor: accent, color: bestTextOn(accent) }}
+              style={{ backgroundColor: accent, color: bestForeground(accent) }}
             >
               Accent
             </span>

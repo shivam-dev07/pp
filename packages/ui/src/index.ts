@@ -4,6 +4,7 @@
  * Tokens live in `./tokens.css` (the only place raw colours are allowed) and are exposed to
  * Tailwind through the preset at `@party/ui/tailwind-preset`.
  */
+export { TENANT_DEFAULT_COLORS } from './admin-defaults.js';
 export { cn, cx, type ClassValue } from './class-names.js';
 
 // components

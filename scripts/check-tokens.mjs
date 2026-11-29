@@ -18,6 +18,7 @@ const SCAN = ['packages/ui/src', 'packages/ui/tailwind-preset.ts', 'apps/web/src
 const ALLOW = [
   ['packages', 'ui', 'src', 'tokens.css'].join(sep),
   ['packages', 'ui', 'src', 'theme.ts'].join(sep),
+  ['packages', 'ui', 'src', 'admin-defaults.ts'].join(sep),
 ];
 const EXT = new Set(['.ts', '.tsx', '.css', '.js', '.mjs']);
 

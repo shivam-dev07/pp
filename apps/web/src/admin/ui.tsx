@@ -126,8 +126,7 @@ const BUTTON_VARIANTS = {
   primary: 'bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90',
   secondary:
     'border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-sunken)]',
-  danger:
-    'border border-[var(--danger,#e5484d)] text-[var(--danger,#e5484d)] hover:bg-[var(--surface-sunken)]',
+  danger: 'border border-[var(--danger)] text-[var(--danger)] hover:bg-[var(--surface-sunken)]',
   ghost: 'text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--text)]',
 } as const;
 
@@ -183,7 +182,7 @@ export function Field({
       {error ? (
         // `role="alert"` so a screen reader announces a validation failure when it appears, rather
         // than leaving the user to discover it on the next tab.
-        <p role="alert" className="text-xs text-[var(--danger,#e5484d)]">
+        <p role="alert" className="text-xs text-[var(--danger)]">
           {error}
         </p>
       ) : hint ? (
@@ -198,8 +197,8 @@ export const inputClass =
 
 const STATUS_STYLES: Record<string, string> = {
   draft: 'bg-[var(--surface-sunken)] text-[var(--text-muted)]',
-  scheduled: 'bg-[#e0edff] text-[#1d4ed8]',
-  live: 'bg-[#dcfce7] text-[#15803d]',
+  scheduled: 'bg-[var(--warning-soft)] text-[var(--warning)]',
+  live: 'bg-[var(--success-soft)] text-[var(--success)]',
   completed: 'bg-[var(--surface-sunken)] text-[var(--text)]',
   archived: 'bg-[var(--surface-sunken)] text-[var(--text-muted)]',
 };
@@ -228,10 +227,10 @@ export function ErrorBanner({
   return (
     <div
       role="alert"
-      className="flex items-start justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--danger,#e5484d)] bg-[var(--surface)] px-3 py-2 text-sm"
+      className="flex items-start justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--danger)] bg-[var(--surface)] px-3 py-2 text-sm"
     >
       <div className="space-y-1">
-        <p className="font-semibold text-[var(--danger,#e5484d)]">{error.message}</p>
+        <p className="font-semibold text-[var(--danger)]">{error.message}</p>
         {error.details && error.details.length > 0 ? (
           <ul className="list-disc pl-4 text-xs text-[var(--text-muted)]">
             {error.details.slice(0, 6).map((detail, index) => (
