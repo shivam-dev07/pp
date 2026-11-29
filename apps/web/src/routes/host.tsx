@@ -218,18 +218,29 @@ function HostLobby({
          * secondary at setup time - sits beside it on wide screens and below it, compact, on narrow
          * ones. `items-stretch` on mobile stops the two blocks from being centre-aligned into each
          * other's space.
+         *
+         * From `lg` up the join card is the main event: it is centred, the QR is far larger (see
+         * `.qr-code` in tokens.css), and the badge/PIN sit in a right-hand column rather than being
+         * pushed against it. That is the screen people walk up to with a phone.
          */
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-8">
+          {/* Left column is empty on desktop so the card is optically centred, not just flex-centred. */}
+          <div aria-hidden className="hidden lg:block" />
           <QRCard
             roomCode={room.code}
             joinUrl={joinUrl(room.code)}
             label={t('host.scanToJoin')}
-            className="order-first w-full sm:w-auto"
+            className="order-first w-full sm:w-auto lg:order-none lg:w-auto"
             qr={
-              <QRCodeSVG value={joinUrl(room.code)} size={104} aria-label={t('host.scanToJoin')} />
+              <QRCodeSVG
+                value={joinUrl(room.code)}
+                size={104}
+                className="qr-code"
+                aria-label={t('host.scanToJoin')}
+              />
             }
           />
-          <div className="flex flex-row items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-2">
+          <div className="flex flex-row items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-2 lg:justify-self-end">
             <Badge tone={room.settings.locked ? 'warning' : 'success'}>
               {room.settings.locked
                 ? t('host.locked')
@@ -305,7 +316,14 @@ function HostLobby({
           </div>
         </section>
 
-        <div className="flex min-h-0 flex-col gap-4">
+        {/*
+         * From `lg` up the stage is exactly one viewport tall (see HostStage), so this column must be
+         * able to shrink instead of pushing the footer off screen. `overflow-y-auto` makes the panels
+         * scroll inside their own column on a short laptop screen - a 768px-tall window with a
+         * submissions link and a 10-row leaderboard does not fit, and content hidden behind a fixed
+         * footer is content the host cannot reach.
+         */}
+        <div className="flex min-h-0 flex-col gap-4 max-lg:overflow-visible lg:overflow-y-auto">
           <GameQueuePanel queue={room.gameQueue} currentIndex={room.currentGameIndex} />
           <ColleagueSubmissions
             roomCode={room.code}

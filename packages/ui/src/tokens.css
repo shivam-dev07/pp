@@ -231,4 +231,34 @@
     outline-offset: 2px;
     border-radius: var(--radius-sm);
   }
+
+  /*
+   * Join QR sizing.
+   *
+   * `qrcode.react` renders a fixed `size` prop, so a large QR meant threading breakpoint logic into
+   * every caller. A CSS rule keeps the size in one place and lets it grow with the viewport: a phone
+   * holds the card at arm's length, a projector shows it across a room.
+   *
+   * `width`/`height` override the SVG's own attributes, and `!important` is not needed because an
+   * attribute is not a style declaration - the class simply wins. The viewBox is untouched, so the
+   * modules scale crisply rather than blurring.
+   */
+  .qr-code {
+    width: 6.5rem; /* 104px - phone and tablet */
+    height: 6.5rem;
+  }
+
+  @media (min-width: 1024px) {
+    .qr-code {
+      width: 13rem; /* 208px - boardroom TV */
+      height: 13rem;
+    }
+  }
+
+  @media (min-width: 1440px) {
+    .qr-code {
+      width: 16rem; /* 256px - projector, scanned from the back of a room */
+      height: 16rem;
+    }
+  }
 }

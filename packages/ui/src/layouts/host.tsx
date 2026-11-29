@@ -53,7 +53,15 @@ export function HostStage({ children, footer, className, variant = 'default' }: 
       <div
         className={cn(
           'relative mx-auto flex w-full max-w-[1600px] flex-col px-[5%] py-[4%]',
-          'lg:min-h-dvh',
+          /*
+           * `h-dvh`, not `min-h-dvh`, from `lg` up. The desktop stage is a projector screen: it should
+           * be exactly one viewport tall so `main` absorbs the slack and the footer - the join QR -
+           * always lands on screen. With `min-h-dvh` a larger QR pushed the footer ~250px below the
+           * fold, which is the one place it must never be.
+           *
+           * On phones the stage is a normal scrolling document instead, so `min-h-dvh` stays.
+           */
+          'lg:h-dvh lg:min-h-0',
         )}
       >
         {footer ? (
@@ -121,17 +129,24 @@ export function QRCard({ roomCode, joinUrl, qr, label = 'Join at', className }: 
          * fold. A QR next to its code is only ~100px tall and fits beside the text at 320px.
          */
         'flex flex-row items-center gap-3 rounded-xl border border-border bg-surface p-3 text-left shadow-lg sm:gap-5 sm:p-4',
+        /*
+         * From `lg` up this card is the thing a room of people scans from a few metres away, so it
+         * gets much more room: a 104px QR is scanable from an arm's length, not across a room. The
+         * QR itself is sized by the `.qr-code` rule below rather than by a prop, so the two stay in
+         * step and the card grows around whatever size the QR ends up.
+         */
+        'lg:gap-7 lg:p-6',
         className,
       )}
     >
-      <div className="shrink-0 rounded-md bg-white p-1.5 sm:p-2">{qr}</div>
+      <div className="shrink-0 rounded-lg bg-white p-1.5 sm:p-2 lg:p-3">{qr}</div>
       <div className="w-full min-w-0">
         <p className="text-label font-semibold tracking-wide text-text-muted uppercase">{label}</p>
         <p className="truncate font-mono text-label font-semibold text-text-muted" title={joinUrl}>
           {joinUrl.replace(/^https?:\/\//, '')}
         </p>
         <p
-          className="mt-1 font-mono text-h2 leading-none text-brand-ink sm:text-h1"
+          className="mt-1 font-mono text-h2 leading-none text-brand-ink lg:text-display"
           aria-label={`Room code ${roomCode}`}
         >
           {roomCode}
