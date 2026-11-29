@@ -36,6 +36,7 @@ export function LeaderboardRow({ entry, className }: LeaderboardRowProps) {
   const moved = entry.delta ?? 0;
   return (
     <li
+      data-testid="leaderboard-row"
       className={cn(
         'flex items-center gap-3 rounded-md border px-3 py-2.5',
         entry.isSelf ? 'border-brand bg-brand-soft' : 'border-border bg-surface',

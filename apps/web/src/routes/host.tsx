@@ -22,6 +22,8 @@ import { ColleagueSubmissions } from '../components/colleague-submissions';
 import { DegradationNotice } from '../components/degradation-notice';
 import { GameStage } from '../components/game-stage';
 import { PlayerList } from '../components/player-list';
+import { HostLoginScreen } from '../host/host-login';
+import { useHostAuth } from '../host/use-host-auth';
 import { errorKey } from '../net/error-messages';
 import { loadName } from '../net/session';
 import { useResumeOnMount, useSession } from '../net/session-provider';
@@ -41,6 +43,16 @@ export function joinUrl(roomCode: string): string {
 }
 
 export function HostPage() {
+  const { user, signIn, signOut } = useHostAuth();
+
+  // Nothing in the console - not even the create form - renders before sign-in. A host who reloads
+  // keeps their session for the tab and goes straight through.
+  if (!user) return <HostLoginScreen onSignedIn={signIn} />;
+
+  return <HostConsole hostUser={user} onSignOut={signOut} />;
+}
+
+function HostConsole({ hostUser, onSignOut }: { hostUser: string; onSignOut: () => void }) {
   const { t } = useTranslation();
   const session = useSession();
   // Refresh on the host keeps the host seat (and the facilitator PIN) alive.
@@ -104,6 +116,12 @@ export function HostPage() {
             ) : null}
           </div>
         </Card>
+        <p className="text-center text-label text-text-muted">
+          Signed in as <span className="font-semibold text-text">{hostUser}</span> ·{' '}
+          <button type="button" className="text-brand underline" onClick={onSignOut}>
+            Sign out
+          </button>
+        </p>
       </main>
     );
   }
@@ -116,6 +134,9 @@ export function HostPage() {
       connection={connection}
       onEndRoom={() => {
         setConfirmEnd(true);
+      }}
+      onBackToLobby={() => {
+        void session.sendFacilitator({ cmd: 'closeGame' }).catch(() => undefined);
       }}
       confirmEnd={confirmEnd}
       onDismissEnd={() => {
@@ -131,6 +152,8 @@ type HostLobbyProps = {
   retryInMs: number | null;
   resyncing: boolean;
   onEndRoom: () => void;
+  /** Clears the finished game and returns the room to its lobby. */
+  onBackToLobby: () => void;
   confirmEnd: boolean;
   onDismissEnd: () => void;
 };
@@ -141,6 +164,7 @@ function HostLobby({
   retryInMs,
   resyncing,
   onEndRoom,
+  onBackToLobby,
   confirmEnd,
   onDismissEnd,
 }: HostLobbyProps) {
@@ -170,6 +194,14 @@ function HostLobby({
           }
         />
         <GameStage gameId={game.gameId} />
+        {/* Every game needed this and only Trivia had it: the stage replaces the lobby while a game is
+            active, so a finished game left the host with no route back to the game queue. Keeping the
+            control here means a new game cannot ship without one. */}
+        <div className="flex justify-center pt-2">
+          <Button variant="ghost" size="md" data-testid="back-to-lobby" onClick={onBackToLobby}>
+            Back to the lobby
+          </Button>
+        </div>
       </HostStage>
     );
   }
@@ -225,7 +257,10 @@ function HostLobby({
             <p className="text-label font-semibold tracking-widest text-text-muted uppercase">
               {t('host.roomCodeLabel')}
             </p>
-            <h1 className="font-mono text-display leading-none font-extrabold tracking-[0.12em] text-brand-ink">
+            <h1
+              data-testid="room-code"
+              className="font-mono text-display leading-none font-extrabold tracking-[0.12em] text-brand-ink"
+            >
               {room.code}
             </h1>
           </header>
@@ -370,7 +405,10 @@ function GameQueuePanel({ queue, currentIndex }: { queue: string[]; currentIndex
 
       {gameError ? (
         <p role="alert" className="text-body font-semibold text-danger">
-          {t(gameError)}
+          {/* `gameError` is either an i18n key or a sentence from the server. Only keys are
+              translated; passing a sentence through `t()` happens to return it unchanged, but that is
+              i18next behaviour rather than our intent, so the test for it is explicit. */}
+          {gameError.startsWith('errors.') ? t(gameError) : gameError}
         </p>
       ) : null}
 
@@ -388,8 +426,16 @@ function GameQueuePanel({ queue, currentIndex }: { queue: string[]; currentIndex
                   if (!PLAYABLE.has(gameId)) return;
                   setGameError(null);
                   setOpen(false);
+                  // This starts the chosen game. It reads as "add to the queue" - and the card it lives
+                  // in is titled Game queue - but the server has no queue mutation yet: `room.gameQueue`
+                  // exists and is broadcast, and nothing ever writes to it, so the Start button beside
+                  // this one had nothing to start. Starting immediately is the behaviour that actually
+                  // works, and the button now says so rather than promising a queue.
                   void session.startGame(gameId).then((result) => {
-                    if (!result.ok) setGameError(errorKey(result.code));
+                    // Prefer the server's own explanation: for a game that needs setup first it names
+                    // the missing step ("No approved submissions yet..."), where the generic copy
+                    // leaves the host guessing.
+                    if (!result.ok) setGameError(result.message ?? errorKey(result.code));
                   });
                 }}
               >

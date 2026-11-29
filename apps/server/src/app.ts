@@ -188,6 +188,16 @@ export async function buildApp(opts: BuildAppOptions) {
       // Non-browser clients (bots, curl, load tests) send no Origin: allow.
       if (!origin) return cb(null, true);
       if (ctx.env.CORS_ORIGINS.includes(origin)) return cb(null, true);
+      // The server's own public origin is always allowed.
+      //
+      // In a single-origin deployment (the Node gateway, or nginx) the browser's Origin *is*
+      // PUBLIC_WEB_URL, and the gateway forwards exactly that. Requiring an operator to also list it in
+      // CORS_ORIGINS meant that a production build served on :8080 was refused by a server whose
+      // default list only knew the Vite dev port: the WebSocket upgrade got no response at all and the
+      // host screen sat on "Reconnecting…". PUBLIC_WEB_URL is the one place the deployment already
+      // declares its own address, so deriving the allowance from it removes a setting nobody can be
+      // expected to remember to duplicate.
+      if (ctx.env.PUBLIC_WEB_URL && origin === ctx.env.PUBLIC_WEB_URL) return cb(null, true);
       return cb(new Error('Origin not allowed'), false);
     },
     credentials: true,
@@ -444,6 +454,10 @@ export async function buildApp(opts: BuildAppOptions) {
     metrics,
     env: {
       CORS_ORIGINS: ctx.env.CORS_ORIGINS,
+      // Forwarded so the socket gateway can allow the deployment's own origin. Leaving it out is
+      // exactly the bug this field now prevents: the field was optional on the gateway's env type, so
+      // omitting it compiled and the allow-list silently fell back to the dev-only CORS_ORIGINS.
+      PUBLIC_WEB_URL: ctx.env.PUBLIC_WEB_URL,
       RATE_LIMIT_INTENTS_PER_SECOND: ctx.env.RATE_LIMIT_INTENTS_PER_SECOND,
       RATE_LIMIT_JOINS_PER_MINUTE: ctx.env.RATE_LIMIT_JOINS_PER_MINUTE,
       RATE_LIMIT_ROOMS_PER_MINUTE: ctx.env.RATE_LIMIT_ROOMS_PER_MINUTE,
@@ -535,8 +549,58 @@ export async function buildApp(opts: BuildAppOptions) {
     onGameFacilitator: (socket, _gameId, command) => {
       const seat = seatFor(socket);
       if (!seat || !isElevated(seat.member)) return;
+
+      // `endRoom` closes the whole room, so it is a lobby operation and must be handled before the
+      // game checks below. It used to fall through them: with no game running the handler returned
+      // immediately, and with one running `toFacilitatorCmd` answered "not a game command". Either
+      // way the host pressed End room, confirmed, and **nothing happened** - the room stayed live and
+      // a reload rejoined it, so the next "new room" was really the same room. That is what made the
+      // stale-leaderboard report confusing: in that state you are looking at the old room.
+      if (
+        typeof command === 'object' &&
+        command !== null &&
+        'cmd' in command &&
+        command.cmd === 'endRoom'
+      ) {
+        const code = seat.room.code;
+        const ended = manager.end(code);
+        if (!ended) return;
+        // End the live game first so its runner stops ticking against a room that is going away.
+        const liveSession = sessions.get(code);
+        if (liveSession?.runner.current) {
+          liveSession.runner.facilitator({ type: 'endGame' });
+        }
+        // Tell everyone why, then push the terminal state so every screen shows "the host ended the
+        // room" rather than waiting for a snapshot that will never arrive.
+        gateway.io.to(`room:${code}`).emit(
+          'message',
+          makeEnvelope('server.notice', {
+            code: ErrorCode.ROOM_NOT_FOUND,
+            message: 'The host ended the room',
+          }),
+        );
+        gateway.broadcast(ended);
+        return;
+      }
+
       const session = sessions.get(seat.room.code);
       if (!session?.runner.current) return;
+
+      // Returning the room to its lobby is also a room operation, not a game one, and it has to be
+      // handled here for the same reason as `endRoom`: the runner has no verb for "stop showing this
+      // game". Without it the finished screen was a dead end - the host stage replaces the lobby, and
+      // nothing on it brought the queue back, so every game ended the evening.
+      if (
+        typeof command === 'object' &&
+        command !== null &&
+        'cmd' in command &&
+        command.cmd === 'closeGame'
+      ) {
+        session.runner.reset();
+        seat.room.status = 'lobby';
+        gateway.broadcast(seat.room);
+        return;
+      }
       const translated = toFacilitatorCmd(command, session.runner.current.gameId);
       if (!translated.ok) {
         if (socket.ctx.inFlightOpId) {

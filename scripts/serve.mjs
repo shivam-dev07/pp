@@ -12,6 +12,20 @@
  *   WEB_DIR   (default apps/web/dist)
  *   API_PORT  (default 4000)   the game server this proxies to
  *   PORT      (default 8080)   the port to listen on
+ *
+ * ## The Origin header and why this gateway forwards its own
+ *
+ * Socket.IO's handshake is a cross-origin request as far as the game server is concerned: the browser
+ * sends `Origin`, the server checks it against `CORS_ORIGINS`, and an origin that is not on the list is
+ * refused. The server's default list is the Vite dev origin (`localhost:5173`), so a production build
+ * served by this gateway on :8080 was refused on *every* connection - the raw upgrade got no response
+ * at all, the browser reported "WebSocket is closed before the connection is established", and the host
+ * screen sat on "Reconnecting…" forever.
+ *
+ * The gateway therefore forwards its own public origin upstream: whatever host and port a client used
+ * to reach this process is, by construction, the origin that client's browser will claim. That makes a
+ * single-origin deployment work without the operator having to keep `CORS_ORIGINS` in sync with `PORT`
+ * by hand, which is the arrangement that broke.
  */
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, request as httpRequest } from 'node:http';
@@ -21,6 +35,26 @@ const WEB_DIR = resolve(process.env.WEB_DIR ?? 'apps/web/dist');
 const API_PORT = Number(process.env.API_PORT ?? 4000);
 const PORT = Number(process.env.PORT ?? 8080);
 const API_HOST = process.env.API_HOST ?? '127.0.0.1';
+
+/**
+ * The origin a client reached this gateway on, taken from its Host header.
+ *
+ * `x-forwarded-proto` is set by an outer TLS terminator (the Tailscale funnel, nginx) and decides
+ * http vs https; without it the scheme is the gateway's own. A missing Host header yields the
+ * loopback origin, which matches the server's default in development.
+ */
+function originFor(req) {
+  const host = req.headers.host ?? `127.0.0.1:${String(PORT)}`;
+  const forwarded = req.headers['x-forwarded-proto'];
+  const proto =
+    typeof forwarded === 'string' && forwarded.length > 0 ? forwarded.split(',')[0] : 'http';
+  return `${proto}://${host}`;
+}
+
+/** Rewrites the Origin on proxied requests to the gateway's own, so the server's CORS check can pass. */
+function withOrigin(headers, req) {
+  return { ...headers, origin: originFor(req) };
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -49,16 +83,22 @@ function safeJoin(root, urlPath) {
 }
 
 const setSecurityHeaders = (res) => {
-  // No inline scripts or styles: the built app ships one module bundle and one stylesheet, so a
-  // strict policy costs nothing and removes the whole class of injected-script attacks (P11).
+  // No inline scripts: the built app ships one module bundle, so a strict policy costs nothing and
+  // removes the whole class of injected-script attacks (P11). `style-src` keeps 'unsafe-inline'
+  // because React's style props emit inline declarations (radix positioning, the leaderboard medals).
+  //
+  // The Google Fonts origins are named explicitly rather than loosened: `fonts.ts` loads the
+  // stylesheet from gstatic.googleapis, and without these entries the browser refuses it and every
+  // page silently falls back to the system stack. Discovered by opening the deployed app, not by a
+  // test - the CSP errors only appear in the console.
   res.setHeader(
     'Content-Security-Policy',
     [
       "default-src 'self'",
       "script-src 'self'",
-      "style-src 'self' 'unsafe-inline'",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "img-src 'self' data: blob:",
-      "font-src 'self' data:",
+      "font-src 'self' data: https://fonts.gstatic.com",
       "connect-src 'self' ws: wss:",
       "object-src 'none'",
       "base-uri 'none'",
@@ -74,7 +114,15 @@ const setSecurityHeaders = (res) => {
 
 const proxy = (req, res) => {
   const upstream = httpRequest(
-    { host: API_HOST, port: API_PORT, path: req.url, method: req.method, headers: req.headers },
+    {
+      host: API_HOST,
+      port: API_PORT,
+      path: req.url,
+      method: req.method,
+      // The server's CORS allow-list must see the origin the browser actually used, not whatever the
+      // operator remembered to put in the env var.
+      headers: withOrigin(req.headers, req),
+    },
     (upstreamRes) => {
       // Keep the server's own security headers (helmet) for API responses; just add the ones a
       // browser needs from the origin that set the cookie.
@@ -130,14 +178,24 @@ const server = createServer((req, res) => {
 
 // Socket.IO speaks WebSocket; that upgrade has to reach the game server, not this one.
 server.on('upgrade', (req, socket, head) => {
+  // A browser that navigates away, or a phone that loses wifi, resets the TCP connection mid-handshake.
+  // Without a listener that surfaces as an unhandled 'error' event that takes the entire gateway down -
+  // every room, every player - because one laptop closed a tab. Both ends get a swallow-and-close
+  // handler for that reason.
+  socket.on('error', () => socket.destroy());
+
   const upstreamReq = httpRequest({
     host: API_HOST,
     port: API_PORT,
     path: req.url,
     method: req.method,
-    headers: req.headers,
+    // Same rewrite as the HTTP proxy. Without it the upgrade gets no response at all - not a 4xx, an
+    // empty socket - which is why the browser could only say "closed before the connection is
+    // established".
+    headers: withOrigin(req.headers, req),
   });
   upstreamReq.on('upgrade', (upstreamRes, upstreamSocket, upstreamHead) => {
+    upstreamSocket.on('error', () => socket.destroy());
     socket.write(
       `HTTP/1.1 101 Switching Protocols\r\n${Object.entries(upstreamRes.headers)
         .map(([k, v]) => `${k}: ${v}`)

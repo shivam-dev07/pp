@@ -65,7 +65,7 @@ export type SessionApi = {
   startGame: (
     gameId: GameId,
     config?: Record<string, unknown>,
-  ) => Promise<{ ok: true } | { ok: false; code: string }>;
+  ) => Promise<{ ok: true } | { ok: false; code: string; message?: string }>;
   /** Sends a facilitator command; rejected unless this seat is the host/facilitator. */
   sendFacilitator: (command: FacilitatorCommand, gameId?: GameId) => Promise<AckResult>;
   /**
@@ -209,6 +209,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const createRoom = useCallback<SessionApi['createRoom']>(
     async (input) => {
+      // Drop the previous room's snapshot *before* asking the server for a new one.
+      //
+      // Without this the host kept rendering whatever was on screen until the new room's snapshot
+      // arrived: the old room code, the old player list, and - the bug that was actually reported from
+      // a real session - the previous game's cumulative leaderboard. The window is small but real, and
+      // if `room.create` failed the stale screen stayed up indefinitely with an error under it, which
+      // reads as "my new room already has someone else's scores in it".
+      //
+      // `leaveRoom` already did this; creating a second room without leaving did not.
+      store.getState().reset();
+
       const ack = await socket.intent('room.create', {
         hostName: input.name,
         ...(input.tenantSlug ? { tenantSlug: input.tenantSlug } : {}),
@@ -315,9 +326,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       body: JSON.stringify({ gameId, config }),
     });
     if (response.ok) return { ok: true };
-    // Every failure path on this endpoint returns `{ ok: false, code }`.
-    const body = (await response.json().catch(() => ({}))) as { code?: string };
-    return { ok: false, code: body.code ?? `HTTP_${String(response.status)}` };
+    // Every failure path on this endpoint returns `{ ok: false, code, message? }`. The message is
+    // written for the host - "No approved submissions yet. Collect fun facts from colleagues, then
+    // approve them first." - and dropping it turned that into "Something went wrong. Please try
+    // again.", which tells a facilitator standing in front of a room nothing at all.
+    const body = (await response.json().catch(() => ({}))) as { code?: string; message?: string };
+    return {
+      ok: false,
+      code: body.code ?? `HTTP_${String(response.status)}`,
+      ...(typeof body.message === 'string' && body.message.length > 0
+        ? { message: body.message }
+        : {}),
+    };
   }, []);
   const api = useMemo<SessionApi>(
     () => ({

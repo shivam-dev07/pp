@@ -25,6 +25,24 @@
     --accent-contrast: #ffffff;
     --accent-ink: #c2185b;
 
+    /* ---------- game cards ---------- */
+    /*
+     * Each game gets a recognisable colour so the catalogue reads as five things rather than one
+     * list. They are tokens rather than literals in the page because that is the point of this file:
+     * a hex typed into a component is a colour no theme can change and nobody owns. Decorative only -
+     * the text on top is always full-contrast white, so they carry no contrast requirement.
+     */
+    --game-trivia-from: #4f2bff;
+    --game-trivia-to: #8b6bff;
+    --game-bluff-from: #ff3d7f;
+    --game-bluff-to: #ff8a5c;
+    --game-survey-from: #0ea5a5;
+    --game-survey-to: #38d9a9;
+    --game-draw-from: #f59f00;
+    --game-draw-to: #ffd43b;
+    --game-colleague-from: #7048e8;
+    --game-colleague-to: #e599f7;
+
     /* ---------- status ---------- */
     --success: #0e7a4a;
     --success-soft: #dcf5e9;

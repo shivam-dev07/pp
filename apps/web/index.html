@@ -19,19 +19,19 @@
     <meta name="apple-mobile-web-app-title" content="Party" />
 
     <!--
-      Fonts are loaded *non-blocking*: a stylesheet <link> to Google Fonts blocks first paint on a
-      slow phone (measured 2.9s FCP on throttled mobile). `media="print"` makes the browser fetch it
-      without blocking rendering, then `onload` flips it to all media. The system stack stays as the
-      fallback, so text is readable immediately and the webfont swaps in.
+      Fonts load *non-blocking*, but without an inline event handler.
+
+      The previous version flipped the stylesheet's media attribute from an inline `on`-attribute on the
+      link element, which the production CSP (`script-src 'self'`, no `unsafe-inline`) silently refused:
+      the console filled with a CSP violation and the webfonts never applied at all. A facilitator saw
+      the fallback stack everywhere.
+
+      The stylesheet is now added by `fonts.ts` with a print media attribute and a real `load` listener,
+      which the CSP permits because the listener is script from our own origin, not an inline attribute.
+      The preconnects stay here so the connection is warm before that module runs.
     -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400..700&family=Noto+Sans+Devanagari:wght@400..800&display=swap"
-      media="print"
-      onload="this.media='all'"
-    />
     <noscript>
       <link
         rel="stylesheet"

@@ -64,6 +64,14 @@ export type GatewayOptions = {
   metrics: Metrics;
   env: {
     CORS_ORIGINS: string[];
+    /**
+     * The address this deployment is served from; always allowed as an origin.
+     *
+     * Required, not optional: it was optional first, `app.ts` forgot to pass it, and the omission
+     * compiled cleanly while breaking every browser connection on a non-dev port. A required field
+     * turns that into a build error.
+     */
+    PUBLIC_WEB_URL: string;
     RATE_LIMIT_INTENTS_PER_SECOND: number;
     RATE_LIMIT_JOINS_PER_MINUTE: number;
     /** Separate budget for `room.create`, which is a different operation from joining (D-097). */
@@ -111,20 +119,41 @@ export type Gateway = {
 export function createGateway(opts: GatewayOptions): Gateway {
   const { manager, metrics, log, env } = opts;
 
+  /**
+   * Origins allowed to open a socket: the configured list, plus the server's own public URL.
+   *
+   * In a single-origin deployment the browser's `Origin` is exactly `PUBLIC_WEB_URL`, and the gateway in
+   * front forwards that. Deriving the allowance from the address the deployment already declares means a
+   * production build cannot be locked out by a `CORS_ORIGINS` that still lists only the dev port - which
+   * is precisely what happened: the host screen sat on "Reconnecting…" because :8080 was not on a list
+   * whose default is :5173.
+   */
+  const allowedOrigins = [
+    ...new Set([...env.CORS_ORIGINS, ...(env.PUBLIC_WEB_URL ? [env.PUBLIC_WEB_URL] : [])]),
+  ];
+
   const io = new Server(opts.httpServer, {
     path: '/socket.io',
     serveClient: false,
-    cors: { origin: env.CORS_ORIGINS, credentials: true },
+    cors: { origin: allowedOrigins, credentials: true },
     // Venue Wi-Fi with flaky mobile radios: keep the upgrade path cheap, fail fast.
     pingInterval: 10_000,
     pingTimeout: 12_000,
     maxHttpBufferSize: env.MAX_MESSAGE_BYTES,
     transports: ['websocket', 'polling'],
     // Reject unknown origins at the engine level (Section P11: WebSocket origin check).
+    //
+    // `callback(null, false)` is the documented "not allowed" answer, but its wire behaviour is to
+    // abandon the handshake without a response: the browser sees a socket that opened and closed
+    // immediately ("WebSocket is closed before the connection is established"), not a 403 it could
+    // report. That is how a CORS misconfiguration became "the host screen sits on Reconnecting…
+    // forever" instead of an error anyone could read. It is still the right call here - refusing
+    // silently is better than telling a stranger which origins are allowed - but the allow-list must
+    // be right, which is what `allowedOrigins` is for.
     allowRequest: (req, callback) => {
       const origin = req.headers.origin;
       if (!origin) return callback(null, true);
-      callback(null, env.CORS_ORIGINS.includes(origin));
+      callback(null, allowedOrigins.includes(origin));
     },
   });
 

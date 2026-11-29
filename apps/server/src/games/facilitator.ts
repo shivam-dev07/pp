@@ -21,6 +21,7 @@ export type WireFacilitatorCommand = {
     | 'showLeaderboard'
     | 'hideLeaderboard'
     | 'endGame'
+    | 'closeGame'
     | 'endRoom'
     | 'override';
   amount?: number;
@@ -94,6 +95,10 @@ export function toFacilitatorCmd(wire: unknown, gameId?: string): Translation {
     case 'endRoom':
       // Ending the room is a lobby concern, not a game command; the caller handles it.
       return { ok: false, message: 'endRoom is not a game command.' };
+    case 'closeGame':
+      // Putting the room back in its lobby is likewise the room's business, handled by the caller
+      // before this translation runs.
+      return { ok: false, message: 'closeGame is not a game command.' };
     default:
       return { ok: false, message: 'Unknown facilitator command.' };
   }

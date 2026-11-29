@@ -88,6 +88,8 @@ export const facilitatorCommandSchema = z.object({
     'showLeaderboard',
     'hideLeaderboard',
     'endGame',
+    /** Ends the game and returns the room to its lobby, so the host can queue the next title. */
+    'closeGame',
     'endRoom',
     /**
      * A game-specific facilitator action, e.g. Bluff's moderation queue (approve/replace/remove) or

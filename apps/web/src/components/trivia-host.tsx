@@ -186,13 +186,63 @@ export function TriviaHost() {
       <Card padding="lg" className="flex flex-col gap-4">
         <h1 className="text-display font-extrabold">Final scores</h1>
         <Leaderboard entries={entries} emptyLabel="No scores were recorded" />
+        {/* "Back to the lobby" lives on the host stage, not here, so every game gets one. */}
       </Card>
     );
   }
 
-  /* ---------- question / locked / reveal / leaderboard ---------- */
+  /* ---------- between questions: the standings ---------- */
 
-  const revealed = phase === 'reveal' || phase === 'leaderboard';
+  // The server publishes the full ranked standings during the `leaderboard` phase, and this screen
+  // never showed them: `leaderboard` was treated as "the question is revealed", so the host projector
+  // kept displaying the question, the four options and the tally bars while the room was waiting for
+  // the next question. A facilitator reported "the leaderboard between questions does not load" - it
+  // was loading, and being thrown away.
+  if (phase === 'leaderboard') {
+    const entries = toEntries(payload.leaderboard);
+    const isLast = payload.questionIndex + 1 >= payload.questionCount;
+    return (
+      <div data-testid="round-leaderboard">
+        <Card padding="lg" className="flex flex-col gap-5">
+          <header className="flex items-baseline justify-between gap-3">
+            <h1 className="text-display font-extrabold">Standings</h1>
+            <p className="text-label uppercase tracking-widest text-text-muted tabular-nums">
+              After question {payload.questionIndex + 1} of {payload.questionCount}
+            </p>
+          </header>
+          <Leaderboard entries={entries} emptyLabel="No scores yet" />
+          <footer className="flex flex-wrap items-center gap-2">
+            {/* The phase advances on a server timer; `skip` is the facilitator's way to cut it short,
+                which is the same command that advances every other timed phase. There is no
+                `nextQuestion` command - the first version of this button used one and did nothing. */}
+            <Button
+              size="lg"
+              disabled={busy}
+              onClick={() => {
+                command({ cmd: 'skip' });
+              }}
+            >
+              {isLast ? 'See final scores' : 'Next question'}
+            </Button>
+            <Button
+              variant="ghost"
+              size="md"
+              disabled={busy}
+              onClick={() => {
+                command({ cmd: 'endGame' });
+              }}
+            >
+              End game
+            </Button>
+          </footer>
+        </Card>
+      </div>
+    );
+  }
+
+  /* ---------- question / locked / reveal ---------- */
+
+  const revealed = phase === 'reveal';
   const question = payload.question;
   const maxTally = Math.max(1, ...payload.distribution);
 

@@ -110,7 +110,15 @@ export const useGameStore = create<Store>((set, get) => ({
     set({ notice });
   },
   reset: () => {
-    set({ ...INITIAL });
+    // Clears the room *data*, but not the transport's own state.
+    //
+    // `INITIAL.connection` is 'idle', which is right for a cold start and wrong for a reset: the
+    // socket is already open and `connect` will not fire again to put it back, so a reset parked the
+    // UI on "Reconnecting…" over a perfectly live connection. That was introduced by clearing the
+    // store when creating a room - the fix for the stale leaderboard - and it made every new room look
+    // like it had lost the server.
+    const { connection, rttMs } = get();
+    set({ ...INITIAL, connection, rttMs });
   },
 }));
 

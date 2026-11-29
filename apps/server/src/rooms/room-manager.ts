@@ -443,6 +443,26 @@ export class RoomManager {
     return room;
   }
 
+  /**
+   * Ends a room: nobody can join or rejoin it again, and it is collected on the short ended-TTL rather
+   * than the idle one.
+   *
+   * The `ended` status and its TTL already existed in `cleanup()`, but nothing ever set the status, so
+   * a facilitator's "End room" - which had no server handler at all - left the room live and rejoinable.
+   * Returning the room lets the caller broadcast the final state before it disappears.
+   */
+  end(code: string): Room | undefined {
+    const room = this.rooms.get(code);
+    if (!room) return undefined;
+    if (room.status === 'ended') return room;
+    room.status = 'ended';
+    // The host seat is released so the player cannot reclaim the room by reconnecting.
+    room.locked = true;
+    this.bump(room);
+    this.touch(room);
+    return room;
+  }
+
   setMuted(code: string, playerId: string, muted: boolean): RoomMember | undefined {
     const room = this.rooms.get(code);
     const member = room?.members.get(playerId);
