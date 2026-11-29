@@ -24,6 +24,7 @@ import {
   replacePackItems,
 } from '../db/packs.js';
 import {
+  findSession,
   lifetimeLeaderboard,
   listResults,
   listSessions,
@@ -659,6 +660,11 @@ export function registerAdminRoutes(app: AdminApp, ctx: AdminContextWithReset): 
     '/api/admin/sessions/:id/results',
     {},
     withAuth<{ Params: { id: string } }>(ctx, async (request, reply, principal) => {
+      // An unknown id and another tenant's id must answer identically. Filtering results by tenant
+      // already prevents data leaking, but a 200 with an empty list would still tell the caller that
+      // the session exists somewhere — an existence oracle across the tenant boundary.
+      const session = await findSession(db, principal.tenantId, request.params.id);
+      if (!session) return sendError(reply, 404, 'NOT_FOUND', 'That session does not exist.');
       const results = await listResults(db, principal.tenantId, request.params.id);
       reply.send({ results });
     }),

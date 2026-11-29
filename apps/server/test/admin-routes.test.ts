@@ -646,7 +646,17 @@ describe('results and reporting', () => {
       url: `/api/admin/sessions/${sessionId}/results`,
       headers: other.auth,
     });
-    expect(results.json<{ results: unknown[] }>().results).toHaveLength(0);
+    // A foreign session and a nonexistent one must be indistinguishable.
+    expect(results.statusCode).toBe(404);
+    // An empty list was the old expectation, and it is the wrong one: it confirms the session exists
+    // while withholding its contents. A foreign session and a nonexistent one must look identical.
+    const missing = await h.app.inject({
+      method: 'GET',
+      url: '/api/admin/sessions/00000000-0000-4000-8000-000000000000/results',
+      headers: other.auth,
+    });
+    expect(missing.statusCode).toBe(results.statusCode);
+    expect(missing.json()).toEqual(results.json());
   });
 
   it('scopes stats by event', async () => {

@@ -193,6 +193,29 @@ export async function listResults(
   }));
 }
 
+/**
+ * One session, or null when it does not exist *in this tenant*.
+ *
+ * The tenant filter is part of the lookup rather than a check afterwards, so another tenant's session
+ * is indistinguishable from one that never existed.
+ */
+export async function findSession(
+  db: Db,
+  tenantId: TenantId,
+  sessionId: string,
+): Promise<SessionRow | null> {
+  // A malformed id must read as "not found", not as a 500 from Postgres rejecting the cast.
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(sessionId)) {
+    return null;
+  }
+  const rows = await db.query<RawSession>(
+    `select ${SESSION_COLUMNS} from game_sessions where tenant_id = $1 and id = $2`,
+    [tenantId, sessionId],
+  );
+  const row = rows[0];
+  return row ? toSession(row) : null;
+}
+
 export async function listSessions(
   db: Db,
   tenantId: TenantId,

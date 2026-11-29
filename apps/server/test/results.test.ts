@@ -4,6 +4,7 @@ import { PgliteDb } from '../src/db/db.js';
 import { createEvent } from '../src/db/events.js';
 import {
   finishSession,
+  findSession,
   lifetimeLeaderboard,
   listResults,
   listSessions,
@@ -335,6 +336,48 @@ describe('results queries', () => {
       startedAt: new Date(),
     });
     expect(await listSessions(database, t, { eventId: e1 })).toHaveLength(1);
+  });
+});
+
+describe('findSession', () => {
+  it('finds a session in its own tenant', async () => {
+    const database = await fresh();
+    const t = await tenant();
+    const started = await startSession(database, t, {
+      eventId: null,
+      roomCode: 'FIND',
+      gameId: 'trivia',
+      playerCount: 2,
+      startedAt: new Date(),
+    });
+    const found = await findSession(database, t, started.id);
+    expect(found?.id).toBe(started.id);
+    expect(found?.roomCode).toBe('FIND');
+  });
+
+  /**
+   * The route answers 404 on this, and it has to be 404 rather than an empty list: an empty list would
+   * confirm the session exists in some other tenant.
+   */
+  it("returns null for another tenant's session", async () => {
+    const database = await fresh();
+    const t = await tenant();
+    const other = await tenant();
+    const started = await startSession(database, t, {
+      eventId: null,
+      roomCode: 'NOPE',
+      gameId: 'trivia',
+      playerCount: 1,
+      startedAt: new Date(),
+    });
+    expect(await findSession(database, other, started.id)).toBeNull();
+  });
+
+  it('returns null for an unknown or malformed id rather than throwing', async () => {
+    const database = await fresh();
+    const t = await tenant();
+    expect(await findSession(database, t, '00000000-0000-4000-8000-000000000000')).toBeNull();
+    expect(await findSession(database, t, 'not-a-uuid')).toBeNull();
   });
 });
 
