@@ -1,3 +1,4 @@
+import type { Standing } from '@party/game-engine';
 import type { DrawStrokeIntent } from '@party/game-engine/draw';
 import type { GameId } from '@party/protocol';
 
@@ -21,6 +22,25 @@ import type { Seat } from './types.js';
  * anything about sockets.
  */
 
+/**
+ * Persistence hook for finished games (P9).
+ *
+ * Injected rather than imported so the session stays ignorant of the database, and so every existing
+ * test that constructs a `GameSession` keeps working without a database at all. Both methods may
+ * throw; the session catches, because a database outage must not take down a game in progress.
+ */
+export type ResultsRecorder = {
+  /** Records that a game began. Returns an id to pass back on completion. */
+  started(input: {
+    roomCode: string;
+    gameId: GameId;
+    playerCount: number;
+    startedAt: number;
+  }): Promise<string | null>;
+  /** Records the final standings. Must be idempotent: it can be called twice. */
+  finished(input: { sessionId: string; finishedAt: number; standings: Standing[] }): Promise<void>;
+};
+
 export type GameSessionOptions = {
   roomCode: string;
   /** Optional Guess the Colleague wiring; omitted in tests that do not exercise it. */
@@ -41,6 +61,10 @@ export type GameSessionOptions = {
    * snapshot would bump the version and re-send the room for every 50 ms of drawing (D-058).
    */
   onStroke?: (op: StrokeOp) => void;
+  /** Optional results persistence; omitted in tests and when no database is configured. */
+  recorder?: ResultsRecorder;
+  /** Where persistence failures are reported. Defaults to silence, which tests rely on. */
+  onPersistenceError?: (err: unknown) => void;
 };
 
 /** How often the loop runs by default. */
@@ -59,13 +83,19 @@ export class GameSession {
   private timer: NodeJS.Timeout | null = null;
   private readonly onChange: () => void;
   private readonly onStroke: ((op: StrokeOp) => void) | undefined;
+  private readonly recorder: ResultsRecorder | undefined;
+  private readonly onPersistenceError: (err: unknown) => void;
   private readonly tickMs: number;
   private disposed = false;
+  /** The DB session row for the game in progress, if persistence is on and the insert succeeded. */
+  private sessionId: string | null = null;
 
   constructor(opts: GameSessionOptions) {
     this.roomCode = opts.roomCode;
     this.onChange = opts.onChange;
     this.onStroke = opts.onStroke;
+    this.recorder = opts.recorder;
+    this.onPersistenceError = opts.onPersistenceError ?? (() => undefined);
     this.tickMs = opts.tickMs ?? TICK_MS;
     this.runner = new GameRunner({
       ...(opts.now ? { now: opts.now } : {}),
@@ -80,9 +110,10 @@ export class GameSession {
           ? [createColleagueAdapter({ cache: opts.colleague.cache, room: opts.colleague.room })]
           : []),
       ],
-      onComplete: () => {
+      onComplete: (gameId, standings, finishedAt) => {
         // The room snapshot carries the summary; a broadcast is all the client needs.
         this.onChange();
+        void this.persistFinished(gameId, standings, finishedAt);
       },
     });
     this.timer = setInterval(() => {
@@ -104,7 +135,52 @@ export class GameSession {
     if (result.ok) {
       // A new game starts a new drawing, so nothing from a previous one may replay onto it.
       this.strokes = new StrokeLog();
+      this.sessionId = null;
+      void this.persistStarted(gameId, seats.length);
       this.onChange();
+    }
+  }
+
+  /**
+   * Records the game's start, keeping the session id for the completion write.
+   *
+   * Failure is reported and swallowed: a database problem must not stop a game from running. The
+   * consequence is a game with no results row, which the admin sees as missing rather than as a room
+   * that would not start.
+   */
+  private async persistStarted(gameId: GameId, playerCount: number): Promise<void> {
+    const recorder = this.recorder;
+    if (!recorder) return;
+    try {
+      this.sessionId = await recorder.started({
+        roomCode: this.roomCode,
+        gameId,
+        playerCount,
+        startedAt: Date.now(),
+      });
+    } catch (error) {
+      this.onPersistenceError(error);
+    }
+  }
+
+  private async persistFinished(
+    gameId: GameId,
+    standings: Standing[],
+    finishedAt: number,
+  ): Promise<void> {
+    const recorder = this.recorder;
+    if (!recorder) return;
+    try {
+      // A game can finish before its `started` insert resolved, so wait for the id rather than
+      // dropping the results. Without a session id there is nothing to attach results to.
+      const sessionId = this.sessionId;
+      if (!sessionId) {
+        this.onPersistenceError(new Error(`no session id for finished ${gameId} game`));
+        return;
+      }
+      await recorder.finished({ sessionId, finishedAt, standings });
+    } catch (error) {
+      this.onPersistenceError(error);
     }
   }
 
