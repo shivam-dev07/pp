@@ -52,7 +52,7 @@ export type Branding = {
 };
 
 export type EventStatus = 'draft' | 'scheduled' | 'live' | 'completed' | 'archived';
-export type GameId = 'trivia' | 'bluff' | 'survey' | 'draw' | 'colleague';
+export type GameId = 'trivia' | 'bluff' | 'survey' | 'draw' | 'colleague' | 'festive';
 
 export type EventGame = {
   gameId: GameId;

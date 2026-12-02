@@ -7,6 +7,7 @@ import type { ApprovedCache } from '../colleague/approved-cache.js';
 import { createBluffAdapter } from './adapters/bluff.js';
 import { createColleagueAdapter } from './adapters/colleague.js';
 import { createDrawAdapter } from './adapters/draw.js';
+import { createFestiveAdapter } from './adapters/festive.js';
 import { createSurveyAdapter } from './adapters/survey.js';
 import { createTriviaAdapter } from './adapters/trivia.js';
 import { StrokeLog, type StrokeOp } from './draw/stroke-log.js';
@@ -101,6 +102,7 @@ export class GameSession {
       ...(opts.now ? { now: opts.now } : {}),
       adapters: [
         createTriviaAdapter(),
+        createFestiveAdapter(),
         createBluffAdapter(),
         createSurveyAdapter(),
         createDrawAdapter(),

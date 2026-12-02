@@ -69,7 +69,7 @@ function asPlayerPayload(value: unknown): TriviaPlayerPayload | null {
   };
 }
 
-export function TriviaController() {
+export function TriviaController({ gameId = 'trivia' }: { gameId?: 'trivia' | 'festive' }) {
   const { sendGameIntent } = useSession();
   const snapshot = useGameStore((s) => s.snapshot);
   const game = snapshot?.game ?? null;
@@ -94,11 +94,16 @@ export function TriviaController() {
       setSubmitting(true);
       // A failed intent *rejects* (only successes resolve), and a rejected answer was not recorded,
       // so the button is re-enabled to let the player try again.
-      sendGameIntent('trivia', { type: 'answer', optionIndex }).catch(() => {
+      sendGameIntent(gameId, { type: 'answer', optionIndex }).catch(() => {
         setSubmitting(false);
       });
     },
-    [phase, payload?.selectedIndex, sendGameIntent, submitting],
+    /*
+     * `gameId` is in the dependency list because the intent is addressed to it: without it the
+     * callback would keep answering whichever game it was first rendered for, so a player who moved
+     * from Trivia to the Christmas quiz in the same session would send answers to the wrong game.
+     */
+    [phase, payload?.selectedIndex, sendGameIntent, submitting, gameId],
   );
 
   if (!game || !payload) {

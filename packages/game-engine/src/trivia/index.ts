@@ -6,6 +6,7 @@ export {
   LOCKED_MS,
   REVEAL_MS,
   TRIVIA_PHASES,
+  createTriviaModule,
   loadQuestions,
   selectQuestions,
   teamScores,

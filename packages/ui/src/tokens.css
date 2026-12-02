@@ -42,6 +42,9 @@
     --game-draw-to: #ffd43b;
     --game-colleague-from: #7048e8;
     --game-colleague-to: #e599f7;
+    /* Christmas: deep evergreen into warm gold - festive without a literal Santa red. */
+    --game-festive-from: #0f5132;
+    --game-festive-to: #c9a227;
 
     /* ---------- status ---------- */
     --success: #0e7a4a;

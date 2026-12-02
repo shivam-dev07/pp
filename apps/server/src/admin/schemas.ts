@@ -133,7 +133,7 @@ export const brandingBodySchema = brandingSchema.partial().strict();
  */
 export const eventGameSchema = z
   .object({
-    gameId: z.enum(['trivia', 'bluff', 'survey', 'draw', 'colleague']),
+    gameId: z.enum(['trivia', 'bluff', 'survey', 'draw', 'colleague', 'festive']),
     config: z.record(z.unknown()),
     packId: z.string().uuid().nullable().optional(),
   })

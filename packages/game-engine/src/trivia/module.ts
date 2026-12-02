@@ -1,4 +1,4 @@
-import { shuffle, type Rng } from '@party/protocol/runtime';
+import { shuffle, type GameId, type Rng } from '@party/protocol/runtime';
 
 import {
   err,
@@ -392,9 +392,25 @@ function buildPlayerView(state: TriviaState, playerId: string): PlayerViewModel 
   };
 }
 
-export const triviaModule: GameModule<TriviaConfig, TriviaState, TriviaIntent> = {
-  id: 'trivia',
+/**
+ * Builds a Trivia module under a given id.
+ *
+ * Trivia and the festive Christmas & Bible quiz are the same game: same phases, same scoring, same
+ * speed and streak bonuses. The only difference is which question bank is loaded, and that happens in
+ * the server adapter - so the rules must not be duplicated. Exposing the module under a second id is
+ * what lets a second title exist without a second implementation that would drift.
+ *
+ * `triviaModule` below is this function applied to `'trivia'`, so every existing caller and test is
+ * unaffected.
+ */
+export function createTriviaModule(
+  id: GameId,
+): GameModule<TriviaConfig, TriviaState, TriviaIntent> {
+  return { ...triviaRules, id };
+}
 
+/** The trivia rules themselves, independent of what the game is called. */
+const triviaRules: Omit<GameModule<TriviaConfig, TriviaState, TriviaIntent>, 'id'> = {
   validateConfig(raw: unknown): TriviaConfig {
     return triviaConfigSchema.parse(raw ?? {});
   },
@@ -616,6 +632,10 @@ export const triviaModule: GameModule<TriviaConfig, TriviaState, TriviaIntent> =
     };
   },
 };
+
+/** Trivia as it is normally named, and as every caller and test already expects it. */
+export const triviaModule: GameModule<TriviaConfig, TriviaState, TriviaIntent> =
+  createTriviaModule('trivia');
 
 /** Attaches a prepared question list (called by the server runner before the game starts). */
 export function loadQuestions(state: TriviaState, questions: GameQuestion[]): TriviaState {

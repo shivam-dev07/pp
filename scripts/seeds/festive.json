@@ -1,0 +1,471 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "id": "x-nat-01",
+      "category": "The Nativity",
+      "text": "In which town was Jesus born?",
+      "options": ["Nazareth", "Bethlehem", "Jerusalem", "Jericho"],
+      "correctIndex": 1,
+      "explanation": "Bethlehem, in Judea. Luke's Gospel ties the birth there to the census of Caesar Augustus."
+    },
+    {
+      "id": "x-nat-02",
+      "category": "The Nativity",
+      "text": "What was Jesus laid in after he was born?",
+      "options": ["A wooden cradle", "A manger", "A woven basket", "A bed of straw"],
+      "correctIndex": 1,
+      "explanation": "A manger — the feeding trough for animals. The word means 'to eat' in French."
+    },
+    {
+      "id": "x-nat-03",
+      "category": "The Nativity",
+      "text": "Who was the Roman emperor when the census that brought Mary and Joseph to Bethlehem was ordered?",
+      "options": ["Nero", "Tiberius", "Caesar Augustus", "Julius Caesar"],
+      "correctIndex": 2,
+      "explanation": "Luke 2 begins: 'In those days Caesar Augustus issued a decree that a census should be taken.'"
+    },
+    {
+      "id": "x-nat-04",
+      "category": "The Nativity",
+      "text": "Which angel told Mary she would give birth to Jesus?",
+      "options": ["Michael", "Raphael", "Gabriel", "Uriel"],
+      "correctIndex": 2,
+      "explanation": "Gabriel also appears to Zechariah and, in Matthew, to Joseph — but in a dream."
+    },
+    {
+      "id": "x-nat-05",
+      "category": "The Nativity",
+      "text": "What did the angel tell the shepherds they would find as a sign?",
+      "options": [
+        "A baby in a manger",
+        "A star over the town",
+        "Three kings arriving",
+        "A choir in the temple"
+      ],
+      "correctIndex": 0,
+      "explanation": "Luke 2:12. The most ordinary image possible, offered as the sign of something extraordinary."
+    },
+    {
+      "id": "x-nat-06",
+      "category": "The Nativity",
+      "text": "How many wise men does the Bible say visited?",
+      "options": ["Three", "Two", "Twelve", "It does not say"],
+      "correctIndex": 3,
+      "explanation": "Matthew mentions three gifts — gold, frankincense and myrrh — and never a number of men. Three is an inference everyone has made for centuries."
+    },
+    {
+      "id": "x-nat-07",
+      "category": "The Nativity",
+      "text": "What were the three gifts brought by the Magi?",
+      "options": [
+        "Gold, salt and oil",
+        "Gold, frankincense and myrrh",
+        "Silver, frankincense and wine",
+        "Gold, linen and spices"
+      ],
+      "correctIndex": 1,
+      "explanation": "Gold for a king, frankincense used in worship, myrrh used in burial — the gifts foreshadow the whole story."
+    },
+    {
+      "id": "x-nat-08",
+      "category": "The Nativity",
+      "text": "Who warned the Magi in a dream not to return to Herod?",
+      "options": ["An angel", "Joseph", "A prophet in the temple", "The prophetess Anna"],
+      "correctIndex": 0,
+      "explanation": "Matthew 2:12. They went home by another route, which is when Herod's plan collapsed."
+    },
+    {
+      "id": "x-nat-09",
+      "category": "The Nativity",
+      "text": "Jesus's mother was Mary. Who was his earthly father?",
+      "options": ["Joseph", "Zechariah", "Simeon", "Nicodemus"],
+      "correctIndex": 0,
+      "explanation": "Joseph, a carpenter by trade, described as a righteous man."
+    },
+    {
+      "id": "x-nat-10",
+      "category": "The Nativity",
+      "text": "Which Gospel opens with 'In the beginning was the Word'?",
+      "options": ["Matthew", "Mark", "Luke", "John"],
+      "correctIndex": 3,
+      "explanation": "John's Gospel does not tell the nativity story at all — it starts before creation and works back."
+    },
+    {
+      "id": "x-nat-11",
+      "category": "The Nativity",
+      "text": "The family escaped to which country to escape Herod?",
+      "options": ["Egypt", "Babylon", "Syria", "Greece"],
+      "correctIndex": 0,
+      "explanation": "Matthew 2:13. The flight to Egypt echoes Israel's own story of being called out of Egypt."
+    },
+    {
+      "id": "x-nat-12",
+      "category": "The Nativity",
+      "text": "What did the host of angels say to the shepherds, in the famous opening words?",
+      "options": [
+        "'Fear not, I bring you good tidings'",
+        "'Glory to God in the highest'",
+        "'Behold, a child is born this day'",
+        "'Peace be with you on this night'"
+      ],
+      "correctIndex": 0,
+      "explanation": "Luke 2:10. The 'Glory to God in the highest' comes a few verses later, from the heavenly host."
+    },
+    {
+      "id": "x-bib-01",
+      "category": "The Bible",
+      "text": "How many books are in the Protestant Bible?",
+      "options": ["66", "39", "72", "27"],
+      "correctIndex": 0,
+      "explanation": "39 in the Old Testament and 27 in the New. Catholic and Orthodox canons include additional books."
+    },
+    {
+      "id": "x-bib-02",
+      "category": "The Bible",
+      "text": "Which is the shortest book of the Bible by number of words?",
+      "options": ["Jude", "Obadiah", "3 John", "Philemon"],
+      "correctIndex": 2,
+      "explanation": "3 John, with roughly 219 words in the Greek — barely a page."
+    },
+    {
+      "id": "x-bib-03",
+      "category": "The Bible",
+      "text": "Which book of the Bible has the most chapters?",
+      "options": ["Genesis", "Isaiah", "Psalms", "Jeremiah"],
+      "correctIndex": 2,
+      "explanation": "Psalms has 150 chapters, and also the most verses of any book."
+    },
+    {
+      "id": "x-bib-04",
+      "category": "The Bible",
+      "text": "Who led the Israelites out of slavery in Egypt?",
+      "options": ["Abraham", "Joshua", "Moses", "Aaron"],
+      "correctIndex": 2,
+      "explanation": "Moses, with his brother Aaron as his spokesman. Joshua led them into Canaan afterwards."
+    },
+    {
+      "id": "x-bib-05",
+      "category": "The Bible",
+      "text": "What did David use to defeat Goliath?",
+      "options": ["A sword", "A spear", "A sling and a stone", "A bow and arrow"],
+      "correctIndex": 2,
+      "explanation": "1 Samuel 17. He famously refused the king's armour because he had not tested it."
+    },
+    {
+      "id": "x-bib-06",
+      "category": "The Bible",
+      "text": "Who was swallowed by a great fish?",
+      "options": ["Jonah", "Job", "Elijah", "Elisha"],
+      "correctIndex": 0,
+      "explanation": "The book of Jonah. He was running from an errand in Nineveh, and the fish was the interruption."
+    },
+    {
+      "id": "x-bib-07",
+      "category": "The Bible",
+      "text": "How many days and nights did it rain during the flood?",
+      "options": ["7", "40", "100", "120"],
+      "correctIndex": 1,
+      "explanation": "40 days and 40 nights — a recurring number in scripture, also the length of Moses on Sinai and Jesus in the wilderness."
+    },
+    {
+      "id": "x-bib-08",
+      "category": "The Bible",
+      "text": "Which disciple walked on water toward Jesus?",
+      "options": ["John", "James", "Peter", "Andrew"],
+      "correctIndex": 2,
+      "explanation": "Peter did — and briefly sank, which is the part everyone remembers."
+    },
+    {
+      "id": "x-bib-09",
+      "category": "The Bible",
+      "text": "What is the first book of the Bible?",
+      "options": ["Exodus", "Genesis", "Job", "Psalms"],
+      "correctIndex": 1,
+      "explanation": "Genesis, whose name means 'origin' or 'beginning'."
+    },
+    {
+      "id": "x-bib-10",
+      "category": "The Bible",
+      "text": "Which garden was Adam and Eve placed in?",
+      "options": ["Eden", "Gethsemane", "Nain", "Hebron"],
+      "correctIndex": 0,
+      "explanation": "The Garden of Eden. Gethsemane is where Jesus prayed on the night he was arrested — much later, much smaller."
+    },
+    {
+      "id": "x-bib-11",
+      "category": "The Bible",
+      "text": "How many disciples did Jesus choose as his apostles?",
+      "options": ["7", "10", "12", "70"],
+      "correctIndex": 2,
+      "explanation": "Twelve, matching the twelve tribes of Israel. He also sent out seventy others later."
+    },
+    {
+      "id": "x-bib-12",
+      "category": "The Bible",
+      "text": "Which sea did Moses part?",
+      "options": ["The Dead Sea", "The Sea of Galilee", "The Red Sea", "The Mediterranean"],
+      "correctIndex": 2,
+      "explanation": "The Red Sea, in the book of Exodus. The Sea of Galilee is where Jesus later calmed a storm."
+    },
+    {
+      "id": "x-bib-13",
+      "category": "The Bible",
+      "text": "Who betrayed Jesus for thirty pieces of silver?",
+      "options": ["Peter", "Thomas", "Judas Iscariot", "Matthew"],
+      "correctIndex": 2,
+      "explanation": "Judas Iscariot, the group's treasurer. The sum was the price set for a slave in Exodus."
+    },
+    {
+      "id": "x-bib-14",
+      "category": "The Bible",
+      "text": "Which book of the Bible comes last?",
+      "options": ["Revelation", "Acts", "Jude", "Malachi"],
+      "correctIndex": 0,
+      "explanation": "Revelation — the only book with a promise of blessing for anyone who reads it aloud."
+    },
+    {
+      "id": "x-bib-15",
+      "category": "The Bible",
+      "text": "What was the name of the garden where Jesus prayed before his arrest?",
+      "options": ["Eden", "Gethsemane", "Bethany", "Cana"],
+      "correctIndex": 1,
+      "explanation": "Gethsemane, at the foot of the Mount of Olives, meaning 'oil press'."
+    },
+    {
+      "id": "x-bib-16",
+      "category": "The Bible",
+      "text": "At which event did Jesus turn water into wine?",
+      "options": [
+        "A wedding in Cana",
+        "The Last Supper",
+        "The feeding of the five thousand",
+        "His baptism"
+      ],
+      "correctIndex": 0,
+      "explanation": "The wedding at Cana, in John's Gospel — his first recorded miracle, and a good one for a party quiz."
+    },
+    {
+      "id": "x-chr-01",
+      "category": "Christmas",
+      "text": "In which month is Christmas celebrated?",
+      "options": ["November", "December", "January", "March"],
+      "correctIndex": 1,
+      "explanation": "25 December in the Western churches; 7 January for many Orthodox churches still on the Julian calendar."
+    },
+    {
+      "id": "x-chr-02",
+      "category": "Christmas",
+      "text": "What is the traditional colour of Santa's suit?",
+      "options": ["Green", "Blue", "Red", "Purple"],
+      "correctIndex": 2,
+      "explanation": "Red and white, cemented in the popular imagination by 20th-century advertising illustration."
+    },
+    {
+      "id": "x-chr-03",
+      "category": "Christmas",
+      "text": "Which reindeer is said to have a very shiny nose?",
+      "options": ["Dasher", "Rudolph", "Blitzen", "Comet"],
+      "correctIndex": 1,
+      "explanation": "Rudolph — and he was invented by a department-store copywriter in 1939, not by folklore."
+    },
+    {
+      "id": "x-chr-04",
+      "category": "Christmas",
+      "text": "What plant with white berries is traditionally hung for kissing?",
+      "options": ["Holly", "Mistletoe", "Ivy", "Poinsettia"],
+      "correctIndex": 1,
+      "explanation": "Mistletoe. Holly and ivy are the other two in the old carol 'The Holly and the Ivy'."
+    },
+    {
+      "id": "x-chr-05",
+      "category": "Christmas",
+      "text": "In the song 'The Twelve Days of Christmas', what is given on the first day?",
+      "options": [
+        "Two turtle doves",
+        "A partridge in a pear tree",
+        "Three French hens",
+        "Five gold rings"
+      ],
+      "correctIndex": 1,
+      "explanation": "A partridge in a pear tree — and the gifts accumulate, so there are 364 in total by day twelve."
+    },
+    {
+      "id": "x-chr-06",
+      "category": "Christmas",
+      "text": "What do people traditionally hang on the fireplace for Santa to fill?",
+      "options": ["A wreath", "A stocking", "A garland", "A bell"],
+      "correctIndex": 1,
+      "explanation": "Stockings, from the legend of coins dropped down a chimney into stockings hung to dry."
+    },
+    {
+      "id": "x-chr-07",
+      "category": "Christmas",
+      "text": "Which bird is traditionally eaten for Christmas dinner in many countries?",
+      "options": ["Chicken", "Turkey", "Duck", "Pheasant"],
+      "correctIndex": 1,
+      "explanation": "Turkey — though goose was the earlier English tradition, and still is in much of Europe."
+    },
+    {
+      "id": "x-chr-08",
+      "category": "Christmas",
+      "text": "In much of India, what does the star on a Christmas display represent?",
+      "options": [
+        "The North Star",
+        "The Star of Bethlehem",
+        "The morning star",
+        "A guiding lantern"
+      ],
+      "correctIndex": 1,
+      "explanation": "The Star of Bethlehem that the Magi followed. In Kerala and Goa, star lanterns are hung in windows through December."
+    },
+    {
+      "id": "x-chr-09",
+      "category": "Christmas",
+      "text": "What is the name of the traditional Christmas cake eaten in Kerala?",
+      "options": ["Plum cake", "Stollen", "Panettone", "Fruitcake"],
+      "correctIndex": 0,
+      "explanation": "Plum cake, though it usually contains no plums — the name survived, the fruit did not. What's in it is raisins, candied peel and spice."
+    },
+    {
+      "id": "x-chr-10",
+      "category": "Christmas",
+      "text": "Which carol begins 'Silent night, holy night'?",
+      "options": [
+        "Silent Night",
+        "O Holy Night",
+        "Away in a Manger",
+        "Hark! The Herald Angels Sing"
+      ],
+      "correctIndex": 0,
+      "explanation": "Written in German in 1818 ('Stille Nacht') and now sung in around 300 languages."
+    },
+    {
+      "id": "x-chr-11",
+      "category": "Christmas",
+      "text": "What is traditionally placed at the top of a Christmas tree?",
+      "options": ["A star or an angel", "A wreath", "A candle", "A bell"],
+      "correctIndex": 0,
+      "explanation": "Usually a star for the Star of Bethlehem, or an angel for the heavenly host."
+    },
+    {
+      "id": "x-chr-12",
+      "category": "Christmas",
+      "text": "In the Nordic countries, who traditionally leads the Christmas greeting?",
+      "options": [
+        "Julbock, a straw goat",
+        "Little Joseph",
+        "A gnome in a red hat",
+        "Saint Nicholas"
+      ],
+      "correctIndex": 0,
+      "explanation": "The Yule goat, a straw figure from Norse tradition. Gavle's giant version is famous for being burned down."
+    },
+    {
+      "id": "x-chr-13",
+      "category": "Christmas",
+      "text": "What is the traditional sweet bread of Italy at Christmas?",
+      "options": ["Panettone", "Stollen", "Gingerbread", "Brioche"],
+      "correctIndex": 0,
+      "explanation": "Panettone, from Milan; Stollen is its German counterpart. Both are dense, dried-fruit breads."
+    },
+    {
+      "id": "x-chr-14",
+      "category": "Christmas",
+      "text": "What is the name of the eight-sided spinning top played at Hanukkah?",
+      "options": ["Dreidel", "Menorah", "Latke", "Sufganiyah"],
+      "correctIndex": 0,
+      "explanation": "A dreidel, bearing four Hebrew letters. It's a different festival to Christmas — awkwardly so, in a party quiz."
+    },
+    {
+      "id": "x-chr-15",
+      "category": "Christmas",
+      "text": "Which plant's red and green leaves are the classic Christmas houseplant?",
+      "options": ["Poinsettia", "Holly", "Amaryllis", "Cyclamen"],
+      "correctIndex": 0,
+      "explanation": "The poinsettia, native to Mexico, where it's called 'Flower of the Holy Night'."
+    },
+    {
+      "id": "x-chr-16",
+      "category": "Christmas",
+      "text": "What do you call a house-to-house group singing Christmas songs?",
+      "options": ["Carol singers", "A choir", "A band", "A chorus"],
+      "correctIndex": 0,
+      "explanation": "Carol singing. In Goa and Kerala, carol groups often carry instruments through the neighbourhood late into the night."
+    },
+    {
+      "id": "x-mix-1",
+      "category": "Festive Mix",
+      "text": "Which Gospel opens with the nativity story and a census?",
+      "options": ["Matthew", "Mark", "Luke", "John"],
+      "correctIndex": 2,
+      "explanation": "Luke, who also gives us the shepherds and the manger. Matthew tells a different version, with the Magi and the flight to Egypt."
+    },
+    {
+      "id": "x-mix-2",
+      "category": "Festive Mix",
+      "text": "Who was the king of Judea when Jesus was born?",
+      "options": ["Herod the Great", "Caesar Augustus", "Pontius Pilate", "Herod Antipas"],
+      "correctIndex": 0,
+      "explanation": "Herod the Great. His son, Herod Antipas, is the one active later during Jesus's ministry and the trial."
+    },
+    {
+      "id": "x-mix-3",
+      "category": "Festive Mix",
+      "text": "What is the name of the song in which an angel says 'Do not be afraid'?",
+      "options": [
+        "Angels We Have Heard on High",
+        "Hark! The Herald Angels Sing",
+        "O Come All Ye Faithful",
+        "Joy to the World"
+      ],
+      "correctIndex": 1,
+      "explanation": "'Hark! The Herald Angels Sing', written by Charles Wesley. 'Do not be afraid' is the angel's recurring opening line across scripture."
+    },
+    {
+      "id": "x-mix-4",
+      "category": "Festive Mix",
+      "text": "Which prophet foretold the birth in Bethlehem?",
+      "options": ["Isaiah", "Micah", "Jeremiah", "Amos"],
+      "correctIndex": 1,
+      "explanation": "Micah 5:2 names Bethlehem specifically. Matthew quotes it when the Magi arrive in Jerusalem."
+    },
+    {
+      "id": "x-mix-5",
+      "category": "Festive Mix",
+      "text": "How old was Jesus when he was found in the temple teaching?",
+      "options": ["8", "12", "15", "20"],
+      "correctIndex": 1,
+      "explanation": "Twelve. His parents found him after a day of travelling home, then three days of searching."
+    },
+    {
+      "id": "x-mix-6",
+      "category": "Festive Mix",
+      "text": "What did the shepherds see before the angel appeared to them?",
+      "options": [
+        "A bright light",
+        "A star falling",
+        "The glory of the Lord",
+        "A choir on the hill"
+      ],
+      "correctIndex": 2,
+      "explanation": "Luke 2:9 — 'the glory of the Lord shone around them, and they were terrified.' Which is why the first words were 'Do not be afraid'."
+    },
+    {
+      "id": "x-mix-7",
+      "category": "Festive Mix",
+      "text": "Which of these is NOT one of the traditional names for the Christmas season?",
+      "options": ["Yuletide", "Noel", "Advent", "Lent"],
+      "correctIndex": 3,
+      "explanation": "Lent is the forty days before Easter. Advent is the four weeks running up to Christmas."
+    },
+    {
+      "id": "x-mix-8",
+      "category": "Festive Mix",
+      "text": "In the carol 'O Come, All Ye Faithful', what word is repeated in the chorus?",
+      "options": ["Hallelujah", "Glorious", "Emmanuel", "Bethlehem"],
+      "correctIndex": 0,
+      "explanation": "'O come, let us adore him, Christ the Lord' — and 'Hallelujah' recurs in the Latin original, 'Adeste Fideles'."
+    }
+  ]
+}

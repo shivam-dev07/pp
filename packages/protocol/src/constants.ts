@@ -61,7 +61,15 @@ export const ErrorCode = {
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 
-export const GAME_IDS = ['trivia', 'bluff', 'survey', 'draw', 'colleague'] as const;
+/**
+ * Playable games.
+ *
+ * `festive` is Trivia with a Christmas and Bible question bank - same phases, same scoring, same
+ * module, different pack. It is a separate id rather than a config option so the host can see both
+ * titles in the picker, which is what a client asked for ("pop up games of bible and christmas in the
+ * same platform"), rather than one Trivia entry the host has to reconfigure.
+ */
+export const GAME_IDS = ['trivia', 'bluff', 'survey', 'draw', 'colleague', 'festive'] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
 export const ROLES = ['host', 'facilitator', 'player', 'spectator'] as const;

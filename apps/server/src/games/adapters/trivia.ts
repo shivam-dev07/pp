@@ -38,15 +38,27 @@ export function loadSeedBank(path: URL = TRIVIA_SEED_PATH): Question[] {
  * value, so the cast to the erased type is contained here rather than spread through the runner.
  */
 const erased = trivia.triviaModule as unknown as ErasedModule;
+const erasedFestive = trivia.createTriviaModule('festive') as unknown as ErasedModule;
 
-export function createTriviaAdapter(bank: Question[] = loadSeedBank()): ModuleAdapter {
+/**
+ * Builds a Trivia adapter.
+ *
+ * `gameId` exists so the Christmas & Bible quiz can ship as its own title without duplicating a single
+ * rule: it is the same module under a different id, reading a different pack. Defaulting to `trivia`
+ * keeps every existing caller and test unchanged.
+ */
+export function createTriviaAdapter(
+  bank: Question[] = loadSeedBank(),
+  gameId: 'trivia' | 'festive' = 'trivia',
+): ModuleAdapter {
+  const module = gameId === 'festive' ? erasedFestive : erased;
   return {
-    id: 'trivia',
+    id: gameId,
     create(config, seats, rng, now) {
       const parsed = trivia.triviaModule.validateConfig(config);
       const base = trivia.triviaModule.init(parsed, seats, rng, now);
       return {
-        module: erased,
+        module,
         state: trivia.loadQuestions(base, trivia.selectQuestions(parsed, bank, rng)),
       };
     },

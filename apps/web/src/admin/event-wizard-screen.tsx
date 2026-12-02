@@ -34,6 +34,12 @@ const GAME_FIELDS: Record<GameId, FieldSpec[]> = {
     { key: 'questionTimerSec', label: 'Seconds per question', min: 5, max: 60 },
     { key: 'pointsBase', label: 'Base points', min: 1, max: 100_000, step: 50 },
   ],
+  // Same rules and the same config schema as Trivia; only the question bank differs.
+  festive: [
+    { key: 'questionCount', label: 'Questions', min: 1, max: 50 },
+    { key: 'questionTimerSec', label: 'Seconds per question', min: 5, max: 60 },
+    { key: 'pointsBase', label: 'Base points', min: 1, max: 100_000, step: 50 },
+  ],
   bluff: [
     { key: 'roundCount', label: 'Rounds', min: 1, max: 10 },
     { key: 'writeTimerSec', label: 'Seconds to write', min: 15, max: 180 },
@@ -66,6 +72,7 @@ const GAME_LABELS: Record<GameId, string> = {
   survey: 'Survey Showdown',
   draw: 'Draw & Guess',
   colleague: 'Guess the Colleague',
+  festive: 'Christmas & Bible Quiz',
 };
 
 const ALL_GAMES = Object.keys(GAME_LABELS) as GameId[];

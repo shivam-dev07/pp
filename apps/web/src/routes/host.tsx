@@ -34,7 +34,14 @@ import { cumulativeStandings, useGameStore, type Snapshot } from '../state/game-
  * Games with a server module behind them. P6–P8 grow this set as each module lands; keeping it here
  * means a game cannot be offered in the picker before it can actually be played.
  */
-const PLAYABLE: ReadonlySet<string> = new Set(['trivia', 'bluff', 'survey', 'draw', 'colleague']);
+const PLAYABLE: ReadonlySet<string> = new Set([
+  'trivia',
+  'bluff',
+  'survey',
+  'draw',
+  'colleague',
+  'festive',
+]);
 
 /** Join URL for the QR. Uses the current origin so a venue deployment works unconfigured. */
 export function joinUrl(roomCode: string): string {

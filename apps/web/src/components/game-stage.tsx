@@ -24,6 +24,13 @@ export function GameStage({ gameId }: { gameId: GameId }) {
   switch (gameId) {
     case 'trivia':
       return <TriviaHost />;
+    /*
+     * The Christmas & Bible quiz is Trivia with a different question bank, so it reuses the same
+     * component with its own id. Sharing the component is what keeps the two titles identical in
+     * behaviour - a second copy of this screen would drift the moment one of them changed.
+     */
+    case 'festive':
+      return <TriviaHost gameId="festive" />;
     case 'bluff':
       return <BluffHost />;
     case 'survey':
@@ -41,6 +48,8 @@ export function GameController({ gameId }: { gameId: GameId }) {
   switch (gameId) {
     case 'trivia':
       return <TriviaController />;
+    case 'festive':
+      return <TriviaController gameId="festive" />;
     case 'bluff':
       return <BluffController />;
     case 'survey':

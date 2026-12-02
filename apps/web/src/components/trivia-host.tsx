@@ -125,7 +125,7 @@ function readRows(
   return rows;
 }
 
-export function TriviaHost() {
+export function TriviaHost({ gameId = 'trivia' }: { gameId?: 'trivia' | 'festive' }) {
   const { sendFacilitator } = useSession();
   const snapshot = useGameStore((s) => s.snapshot);
   const game = snapshot?.game ?? null;
@@ -149,7 +149,7 @@ export function TriviaHost() {
 
   const command = (cmd: Parameters<typeof sendFacilitator>[0]) => {
     setBusy(true);
-    void sendFacilitator(cmd, 'trivia');
+    void sendFacilitator(cmd, gameId);
   };
 
   const phase = payload.phase;

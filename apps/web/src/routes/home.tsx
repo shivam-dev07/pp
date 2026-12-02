@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
  *
  * Three jobs, in this order:
  *   1. tell a first-time visitor in one screen what this is and how they play it;
- *   2. show the five games so an organiser can picture the evening;
+ *   2. show the games so an organiser can picture the evening;
  *   3. route the two real roles — the person hosting, and the people playing — without making anyone
  *      read a menu. The admin and the design system are *not* here any more: they used to sit in the
  *      same row of buttons as "Open host screen", which is how a facilitator ended up on the design
@@ -64,6 +64,17 @@ const GAMES = [
     minutes: '10–15',
     feel: 'Heartwarming',
     tint: 'bg-[linear-gradient(135deg,var(--game-colleague-from),var(--game-colleague-to))]',
+  },
+  {
+    id: 'festive',
+    emoji: '🎄',
+    name: 'Christmas & Bible Quiz',
+    blurb:
+      'The quiz you already know, wearing a paper crown. The Nativity, carols and scripture, drawn from a 52-question festive bank.',
+    players: '2–500',
+    minutes: '10–15',
+    feel: 'Festive',
+    tint: 'bg-[linear-gradient(135deg,var(--game-festive-from),var(--game-festive-to))]',
   },
 ] as const;
 

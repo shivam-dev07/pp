@@ -11,7 +11,14 @@ import { z } from 'zod';
  * one that matters (the engine's) is the one nobody updated.
  */
 
-export const EVENT_GAME_IDS = ['trivia', 'bluff', 'survey', 'draw', 'colleague'] as const;
+export const EVENT_GAME_IDS = [
+  'trivia',
+  'bluff',
+  'survey',
+  'draw',
+  'colleague',
+  'festive',
+] as const;
 export type EventGameId = (typeof EVENT_GAME_IDS)[number];
 
 type Schema = z.ZodTypeAny;
@@ -59,6 +66,8 @@ const colleagueSettingsSchema = z
  */
 const SETTINGS_SCHEMAS: Record<EventGameId, Schema> = {
   trivia: trivia.triviaConfigSchema,
+  // The Christmas & Bible quiz is Trivia with a different pack, so it validates identically.
+  festive: trivia.triviaConfigSchema,
   bluff: bluff.bluffConfigSchema,
   survey: survey.surveySettingsSchema,
   draw: draw.drawSettingsSchema,
@@ -73,6 +82,8 @@ const SETTINGS_SCHEMAS: Record<EventGameId, Schema> = {
  */
 const PARTIAL_SCHEMAS: Record<EventGameId, Schema> = {
   trivia: trivia.triviaConfigSchema,
+  // The Christmas & Bible quiz is Trivia with a different pack, so it validates identically.
+  festive: trivia.triviaConfigSchema,
   bluff: bluff.bluffConfigSchema.omit({ prompts: true }),
   survey: survey.surveySettingsSchema,
   draw: draw.drawSettingsSchema,

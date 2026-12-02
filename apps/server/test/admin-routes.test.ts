@@ -405,10 +405,26 @@ describe('events', () => {
     const body = response.json<{
       games: { gameId: string; defaultConfig: Record<string, unknown> }[];
     }>();
-    expect(body.games).toHaveLength(5);
+    /*
+     * Six titles: the five original games plus the Christmas & Bible quiz, which is Trivia under a
+     * second id. Asserted by content rather than by count, so adding a seventh game reads as a
+     * deliberate decision in this diff instead of a silent number bump.
+     */
+    expect(body.games.map((g) => g.gameId).sort()).toEqual([
+      'bluff',
+      'colleague',
+      'draw',
+      'festive',
+      'survey',
+      'trivia',
+    ]);
     const trivia = body.games.find((g) => g.gameId === 'trivia');
     // The defaults must come from the engine, not a second copy in the admin.
     expect(trivia?.defaultConfig.questionCount).toBe(10);
+
+    // The festive quiz shares Trivia's rules, so it must expose the same defaults, not a second set.
+    const festive = body.games.find((g) => g.gameId === 'festive');
+    expect(festive?.defaultConfig).toEqual(trivia?.defaultConfig);
   });
 });
 
