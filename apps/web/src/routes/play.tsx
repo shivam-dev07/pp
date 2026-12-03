@@ -103,6 +103,36 @@ export function PlayPage() {
 
   /* ---------- terminal screens ---------- */
 
+  /*
+   * The host ended the room.
+   *
+   * This has to be distinct from a dropped connection: the seat is gone for good, so falling back to
+   * the join form would look like a network blip and invite the player to retype a code that no longer
+   * exists. The same code also arrives when a player is removed, so the copy names the situation.
+   */
+  if (terminal?.code === 'ROOM_NOT_FOUND' && snapshot === null) {
+    return (
+      <ControllerShell>
+        <EmptyState
+          title={t('play.roomClosed')}
+          description={t('play.roomEndedHint')}
+          icon={<span className="text-4xl">🎬</span>}
+          action={
+            <Button
+              variant="secondary"
+              onClick={() => {
+                useGameStore.getState().reset();
+                useGameStore.getState().setTerminal(null);
+              }}
+            >
+              {t('common.back')}
+            </Button>
+          }
+        />
+      </ControllerShell>
+    );
+  }
+
   if (terminal?.code === 'KICKED' || terminal?.code === 'BANNED') {
     return (
       <ControllerShell>

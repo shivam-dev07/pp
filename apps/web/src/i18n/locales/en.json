@@ -108,7 +108,9 @@
   "play": {
     "leaveRoom": "Leave room",
     "colleaguesPlayHere": "Stay on this screen — the next round will appear here.",
-    "kickedHint": "You can scan the screen again to rejoin if the host allows it."
+    "kickedHint": "You can scan the screen again to rejoin if the host allows it.",
+    "roomClosed": "The party's over",
+    "roomEndedHint": "The host closed this room. Scan the new code on the screen to join the next one."
   },
   "host": {
     "createTitle": "Start a party",

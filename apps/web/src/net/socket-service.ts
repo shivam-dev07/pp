@@ -356,6 +356,23 @@ export class SocketService {
         this.handlers?.onError(failure);
         break;
       }
+      /*
+       * A server-initiated notice, not a reply to anything this client asked for.
+       *
+       * It carries a terminal code ("the host ended the room", "you were removed") and used to fall
+       * through to `default` and be discarded, so the client sat on a dead room: the host pressed
+       * End room, the server closed the room and broadcast this, and the host screen stayed exactly
+       * as it was. Routing it through `onError` is what the terminal handling already understands.
+       */
+      case 'server.notice': {
+        const notice = payload as { code?: unknown; message?: unknown };
+        this.handlers?.onError({
+          ok: false,
+          code: typeof notice.code === 'string' ? notice.code : ErrorCode.INTERNAL,
+          message: typeof notice.message === 'string' ? notice.message : 'The room has closed',
+        });
+        break;
+      }
       case 'game.event':
         this.handlers?.onGameEvent(payload);
         break;

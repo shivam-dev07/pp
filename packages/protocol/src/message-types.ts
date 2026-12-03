@@ -13,6 +13,15 @@ export const SERVER_MESSAGE_TYPES = [
   'room.restore',
   'game.event',
   'error',
+  /*
+   * A server-initiated notice about the client's seat, not a reply to anything it asked for.
+   *
+   * The server has been emitting this on room end since the end-room fix, but it was never declared
+   * here, so the client's inbound switch did not recognise it and dropped it on `default`. The host
+   * pressed End room and stayed on the dead room. Declaring it is what makes the client able to
+   * receive the one message that says "you are no longer in a room".
+   */
+  'server.notice',
 ] as const;
 
 export type ServerMessageType = (typeof SERVER_MESSAGE_TYPES)[number];

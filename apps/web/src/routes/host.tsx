@@ -86,7 +86,18 @@ function HostConsole({ hostUser, onSignOut }: { hostUser: string; onSignOut: () 
     }
   }
 
-  if (!snapshot || snapshot.self?.role !== 'host') {
+  /*
+   * An ended room returns the host to the create screen.
+   *
+   * The server sets `room.status` to 'ended' and broadcasts it, but this page only ever left the room
+   * view when `snapshot` was null - which nothing did on an end - so the host kept seeing the dead
+   * room, its code and an End room button that no longer did anything. Players already rendered a
+   * final-results screen from the same field; the host had no equivalent. Treating 'ended' as "no
+   * room" is the behaviour the button has always promised.
+   */
+  const roomEnded = snapshot?.room.status === 'ended';
+
+  if (!snapshot || snapshot.self?.role !== 'host' || roomEnded) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-6">
         <ConnectionBanner
@@ -204,11 +215,18 @@ function HostLobby({
         {/* Every game needed this and only Trivia had it: the stage replaces the lobby while a game is
             active, so a finished game left the host with no route back to the game queue. Keeping the
             control here means a new game cannot ship without one. */}
-        <div className="flex justify-center pt-2">
+        <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
           <Button variant="ghost" size="md" data-testid="back-to-lobby" onClick={onBackToLobby}>
             Back to the lobby
           </Button>
+          {/* Mid-game is exactly when a room needs ending: the projector is showing the wrong game, or
+              the party is over and the room must not stay joinable. The lobby had End room and the game
+              stage did not, so the only way out mid-question was to end whichever was running first. */}
+          <Button variant="danger" size="md" onClick={onEndRoom}>
+            {t('host.endRoom')}
+          </Button>
         </div>
+        <EndRoomDialog open={confirmEnd} onDismiss={onDismissEnd} playerCount={players.length} />
       </HostStage>
     );
   }
@@ -351,35 +369,57 @@ function HostLobby({
         </div>
       </div>
 
-      <Modal
-        open={confirmEnd}
-        onOpenChange={(open) => {
-          if (!open) onDismissEnd();
-        }}
-        title={t('host.endRoom')}
-        description={t('host.endRoomConfirm')}
-        footer={
-          <>
-            <Button variant="ghost" onClick={onDismissEnd}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                void session.intent('game.facilitator', { command: { cmd: 'endRoom' } });
-                onDismissEnd();
-              }}
-            >
-              {t('host.endRoom')}
-            </Button>
-          </>
-        }
-      >
-        <p className="text-body text-text-muted">
-          {t('host.endRoomBody', { count: players.length })}
-        </p>
-      </Modal>
+      <EndRoomDialog open={confirmEnd} onDismiss={onDismissEnd} playerCount={players.length} />
     </HostStage>
+  );
+}
+
+/**
+ * The End room confirmation.
+ *
+ * Extracted so the game stage can offer it too. It used to live inside `HostLobby`, and the game
+ * stage returns before that component renders - so the dialog that "End room" opens did not exist
+ * mid-game. The button opened nothing, and the only way out of a running game was to end the game
+ * first, then the room.
+ */
+function EndRoomDialog({
+  open,
+  onDismiss,
+  playerCount,
+}: {
+  open: boolean;
+  onDismiss: () => void;
+  playerCount: number;
+}) {
+  const { t } = useTranslation();
+  const session = useSession();
+  return (
+    <Modal
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onDismiss();
+      }}
+      title={t('host.endRoom')}
+      description={t('host.endRoomConfirm')}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onDismiss}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              void session.intent('game.facilitator', { command: { cmd: 'endRoom' } });
+              onDismiss();
+            }}
+          >
+            {t('host.endRoom')}
+          </Button>
+        </>
+      }
+    >
+      <p className="text-body text-text-muted">{t('host.endRoomBody', { count: playerCount })}</p>
+    </Modal>
   );
 }
 

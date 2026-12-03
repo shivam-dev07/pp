@@ -129,6 +129,19 @@ export const errorMessagePayloadSchema = z.object({
   fatal: z.boolean().optional(),
 });
 
+/**
+ * A server-initiated notice: the same shape as an error, minus `opId`, because it answers nothing.
+ *
+ * Distinct from `error` in intent - an error fails an intent the client sent, a notice tells the
+ * client its situation has changed ("the host ended the room") - and the distinction is worth its own
+ * message type rather than an overload, because the client routes it to terminal handling rather than
+ * to a failed request.
+ */
+export const serverNoticePayloadSchema = z.object({
+  code: z.string(),
+  message: z.string().max(500),
+});
+
 export const connectionRestorePayloadSchema = z.object({
   playerId: playerIdSchema,
   seat: z.number().int().nonnegative(),
@@ -178,6 +191,7 @@ export const serverMessageSchemas = {
   'room.restore': connectionRestorePayloadSchema,
   'game.event': gameEventPayloadSchema,
   error: errorMessagePayloadSchema,
+  'server.notice': serverNoticePayloadSchema,
 } as const;
 
 export type ServerMessageTypeSchema = {

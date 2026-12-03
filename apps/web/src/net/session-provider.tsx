@@ -82,11 +82,19 @@ export type SessionApi = {
 
 const SessionContext = createContext<SessionApi | null>(null);
 
-/** Errors that mean "this seat is over" rather than "try again". */
+/**
+ * Errors that mean "this seat is over" rather than "try again".
+ *
+ * `ROOM_NOT_FOUND` belongs here: the server broadcasts it when the host ends the room, and from the
+ * client's side that is terminal - there is nothing left to rejoin. Without it the host pressed End
+ * room, the room was destroyed, and the host screen kept rendering the dead room, complete with its
+ * code and an End room button that now did nothing.
+ */
 const TERMINAL_CODES = new Set<string>([
   ErrorCode.KICKED,
   ErrorCode.BANNED,
   ErrorCode.SESSION_EXPIRED,
+  ErrorCode.ROOM_NOT_FOUND,
 ]);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -174,6 +182,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (TERMINAL_CODES.has(failure.code)) {
           clearSession();
           setSession(null);
+          /*
+           * Drop the room data too, not just the token.
+           *
+           * The snapshot outlived the session: the seat was cleared but `snapshot` still described a
+           * room the client could no longer act on, which is how the host kept rendering an ended
+           * room. The terminal screen is the only thing to show once a seat is over, so the data it
+           * replaces has to go with it.
+           */
+          store.getState().reset();
           store.getState().setTerminal({ code: failure.code, message: failure.message });
         } else {
           store.getState().setNotice({ code: failure.code, message: failure.message });

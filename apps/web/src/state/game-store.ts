@@ -70,6 +70,16 @@ export const useGameStore = create<Store>((set, get) => ({
   },
 
   applySnapshot: (snapshot) => {
+    /*
+     * A terminated seat ignores room data entirely.
+     *
+     * The server sends `server.notice` and the ended snapshot as two separate frames, in that order
+     * but close together. The notice clears the session and sets `terminal`; the snapshot that follows
+     * then repopulated the store and the player fell back to the join form - looking like a dropped
+     * connection when in fact the room was over. Once the seat is terminal there is no room left to
+     * describe, so late frames must not resurrect one.
+     */
+    if (get().terminal !== null) return;
     // Never regress to an older snapshot (a late response to an earlier requestSnapshot).
     const current = get().snapshot;
     if (
@@ -82,6 +92,9 @@ export const useGameStore = create<Store>((set, get) => ({
   },
 
   applyDelta: (delta) => {
+    // Same rule as `applySnapshot`: a terminated seat has no room to patch. A delta arriving just
+    // after the end notice would otherwise recreate the snapshot from nothing.
+    if (get().terminal !== null) return false;
     const current = get().snapshot;
     if (!current) return false;
     if (current.room.stateVersion !== delta.fromVersion) {
