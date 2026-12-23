@@ -21,6 +21,13 @@ const preset: Omit<Config, 'content'> = {
         text: {
           DEFAULT: 'var(--text)',
           muted: 'var(--text-muted)',
+          /*
+           * A third, dimmer tier for labels that sit under a value (a `dt` above a `dd`, a footer
+           * line). It maps to the muted colour *with a reduced opacity* rather than its own hex, so a
+           * tenant theme only has to move `--text-muted` and this follows - which is the point of
+           * routing colour through variables.
+           */
+          subtle: 'color-mix(in oklab, var(--text-muted) 78%, transparent)',
         },
         border: 'var(--border)',
         brand: {
@@ -74,6 +81,16 @@ const preset: Omit<Config, 'content'> = {
           'calc(1.375rem * var(--stage-scale))',
           { lineHeight: '1.2', letterSpacing: '-0.01em', fontWeight: '700' },
         ],
+        /*
+         * `h3` and `lead` were referenced by the landing page but never defined here, so those
+         * classes silently produced no style at all - the game titles and the hero paragraph were
+         * rendering at inherited size. Defined now, and at the sizes the layout actually wants.
+         */
+        h3: [
+          'calc(1.0625rem * var(--stage-scale))',
+          { lineHeight: '1.3', letterSpacing: '-0.01em', fontWeight: '700' },
+        ],
+        lead: ['calc(1.125rem * var(--stage-scale))', { lineHeight: '1.6' }],
         body: ['calc(1rem * var(--stage-scale))', { lineHeight: '1.5' }],
         label: [
           'calc(0.8125rem * var(--stage-scale))',
