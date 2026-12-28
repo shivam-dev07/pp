@@ -63,7 +63,7 @@ const GAMES: Game[] = [
     name: 'Quiz Show',
     blurb:
       'Fastest correct answer wins the most points. Speed streaks stack up across ten rounds, so a slow start is not a lost night.',
-    players: '2–499',
+    players: '2–500',
     minutes: '10–15',
     feel: 'Competitive',
     tint: 'from-[var(--game-trivia-from)] to-[var(--game-trivia-to)]',
@@ -73,7 +73,7 @@ const GAMES: Game[] = [
     name: 'Balderdash',
     blurb:
       'Everyone writes a convincing lie for a real, ridiculous fact. Then the room votes on which one is true.',
-    players: '3–499',
+    players: '3–500',
     minutes: '10–15',
     feel: 'Cheeky',
     tint: 'from-[var(--game-bluff-from)] to-[var(--game-bluff-to)]',
@@ -83,7 +83,7 @@ const GAMES: Game[] = [
     name: 'Family Feud',
     blurb:
       'Teams guess the most popular answers from a survey of your own office. The results are always more revealing than the room expects.',
-    players: '4–499',
+    players: '4–500',
     minutes: '15–20',
     feel: 'Team spirit',
     tint: 'from-[var(--game-survey-from)] to-[var(--game-survey-to)]',
@@ -93,7 +93,7 @@ const GAMES: Game[] = [
     name: 'Speed Draw',
     blurb:
       'One player draws on their phone while everyone else races to type the answer first. Skill is optional; speed is not.',
-    players: '3–499',
+    players: '3–500',
     minutes: '10–15',
     feel: 'Chaotic',
     tint: 'from-[var(--game-draw-from)] to-[var(--game-draw-to)]',
@@ -103,7 +103,7 @@ const GAMES: Game[] = [
     name: 'Guess the Colleague',
     blurb:
       'Anonymous fun facts from the people in the room. Guess who said what — it works best after people have stopped being polite.',
-    players: '5–499',
+    players: '5–500',
     minutes: '10–15',
     feel: 'Heartwarming',
     tint: 'from-[var(--game-colleague-from)] to-[var(--game-colleague-to)]',
@@ -113,7 +113,7 @@ const GAMES: Game[] = [
     name: 'Christmas & Bible Quiz',
     blurb:
       'The quiz you already know, wearing a paper crown. The Nativity, carols and scripture, drawn from a 52-question festive bank.',
-    players: '2–499',
+    players: '2–500',
     minutes: '10–15',
     feel: 'Festive',
     tint: 'from-[var(--game-festive-from)] to-[var(--game-festive-to)]',
@@ -198,7 +198,7 @@ const STEPS = [
 
 /** A short factual claim, not a statistic we cannot support. */
 const PROOF = [
-  '500 seats including the host',
+  'Up to 500 players in one room',
   'No install, no account',
   'One room code for the whole evening',
 ];
@@ -267,7 +267,7 @@ export function HomePage() {
               className="h-1.5 w-1.5 rounded-full bg-brand"
               style={{ boxShadow: '0 0 0 3px color-mix(in oklab, var(--brand) 22%, transparent)' }}
             />
-            11 games · Played on phones · No installs
+            Six games · Played on phones · No installs
           </p>
 
           <h1 className="text-balance text-display font-extrabold leading-[1.04] tracking-tight">
@@ -320,11 +320,11 @@ export function HomePage() {
             The catalogue
           </p>
           <h2 className="text-balance text-h1 font-extrabold tracking-tight">
-            Pick a game
+            Six ways to break the ice
           </h2>
           <p className="max-w-xl text-pretty text-body leading-relaxed text-text-muted">
-            Play together on the big screen or split into tables with one room code. Player counts
-            for table games are per table.
+            Run them in this order for a full evening, or pick one when you have forty minutes and a
+            room of people who do not know each other yet.
           </p>
         </div>
 
@@ -384,7 +384,7 @@ export function HomePage() {
                   <dl className="mt-1 flex items-center gap-5 border-t border-border pt-3.5">
                     <div className="flex flex-col">
                       <dt className="text-[11px] font-semibold uppercase tracking-wider text-text-subtle">
-                        {game.table === undefined ? 'Players' : 'Per table'}
+                        Players
                       </dt>
                       <dd className="text-label font-bold tabular-nums text-text">
                         {game.players}
@@ -400,24 +400,14 @@ export function HomePage() {
                       </dd>
                     </div>
                   </dl>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <Link
-                      to={`/host?game=${game.id}`}
-                      aria-label={`Host ${game.name}`}
-                      className="inline-flex min-h-tap flex-1 items-center justify-center rounded-xl bg-brand px-3 font-bold text-brand-contrast"
+                  {game.table !== undefined && (
+                    <a
+                      href={`/nightshift.html?game=${String(game.table)}`}
+                      className="mt-2 inline-flex min-h-tap items-center justify-center rounded-xl bg-brand px-3 font-bold text-brand-contrast"
                     >
-                      Host
-                    </Link>
-                    {game.table !== undefined && (
-                      <a
-                        href={`/nightshift.html?game=${String(game.table)}`}
-                        aria-label={`Try ${game.name}`}
-                        className="inline-flex min-h-tap flex-1 items-center justify-center rounded-xl border border-border px-3 font-bold"
-                      >
-                        Try it
-                      </a>
-                    )}
-                  </div>
+                      Try {game.name}
+                    </a>
+                  )}
                 </div>
               </article>
             );
@@ -433,7 +423,8 @@ export function HomePage() {
             <div className="flex flex-col gap-1">
               <h3 className="text-h3 font-bold text-brand-ink">Chain them together</h3>
               <p className="text-body leading-relaxed text-text-muted">
-                Keep the same room code when you switch games. Each table keeps its own score.
+                The leaderboard carries across every game, so one room code can run the whole
+                evening.
               </p>
             </div>
           </div>
