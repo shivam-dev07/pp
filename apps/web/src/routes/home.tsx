@@ -63,7 +63,7 @@ const GAMES: Game[] = [
     name: 'Quiz Show',
     blurb:
       'Fastest correct answer wins the most points. Speed streaks stack up across ten rounds, so a slow start is not a lost night.',
-    players: '2–500',
+    players: '2–499',
     minutes: '10–15',
     feel: 'Competitive',
     tint: 'from-[var(--game-trivia-from)] to-[var(--game-trivia-to)]',
@@ -73,7 +73,7 @@ const GAMES: Game[] = [
     name: 'Balderdash',
     blurb:
       'Everyone writes a convincing lie for a real, ridiculous fact. Then the room votes on which one is true.',
-    players: '3–500',
+    players: '3–499',
     minutes: '10–15',
     feel: 'Cheeky',
     tint: 'from-[var(--game-bluff-from)] to-[var(--game-bluff-to)]',
@@ -83,7 +83,7 @@ const GAMES: Game[] = [
     name: 'Family Feud',
     blurb:
       'Teams guess the most popular answers from a survey of your own office. The results are always more revealing than the room expects.',
-    players: '4–500',
+    players: '4–499',
     minutes: '15–20',
     feel: 'Team spirit',
     tint: 'from-[var(--game-survey-from)] to-[var(--game-survey-to)]',
@@ -93,7 +93,7 @@ const GAMES: Game[] = [
     name: 'Speed Draw',
     blurb:
       'One player draws on their phone while everyone else races to type the answer first. Skill is optional; speed is not.',
-    players: '3–500',
+    players: '3–499',
     minutes: '10–15',
     feel: 'Chaotic',
     tint: 'from-[var(--game-draw-from)] to-[var(--game-draw-to)]',
@@ -103,7 +103,7 @@ const GAMES: Game[] = [
     name: 'Guess the Colleague',
     blurb:
       'Anonymous fun facts from the people in the room. Guess who said what — it works best after people have stopped being polite.',
-    players: '5–500',
+    players: '5–499',
     minutes: '10–15',
     feel: 'Heartwarming',
     tint: 'from-[var(--game-colleague-from)] to-[var(--game-colleague-to)]',
@@ -113,7 +113,7 @@ const GAMES: Game[] = [
     name: 'Christmas & Bible Quiz',
     blurb:
       'The quiz you already know, wearing a paper crown. The Nativity, carols and scripture, drawn from a 52-question festive bank.',
-    players: '2–500',
+    players: '2–499',
     minutes: '10–15',
     feel: 'Festive',
     tint: 'from-[var(--game-festive-from)] to-[var(--game-festive-to)]',
@@ -196,7 +196,7 @@ const STEPS = [
 
 /** A short factual claim, not a statistic we cannot support. */
 const PROOF = [
-  'Up to 500 players in one room',
+  '500 seats including the host',
   'No install, no account',
   'One room code for the whole evening',
 ];
@@ -265,7 +265,7 @@ export function HomePage() {
               className="h-1.5 w-1.5 rounded-full bg-brand"
               style={{ boxShadow: '0 0 0 3px color-mix(in oklab, var(--brand) 22%, transparent)' }}
             />
-            Six games · Played on phones · No installs
+            6 stage games · 5 table games · Play on phones
           </p>
 
           <h1 className="text-balance text-display font-extrabold leading-[1.04] tracking-tight">
@@ -276,8 +276,10 @@ export function HomePage() {
           </h1>
 
           <p className="max-w-2xl text-pretty text-lead leading-relaxed text-text-muted">
-            A quiz show, a bluffing round, family feud, speed drawing and a guess-who — all run from
-            one screen, all played on the phones already in everyone&apos;s pockets.
+            A quiz show, a bluffing round, family feud, speed drawing and a guess-who on the big
+            screen — plus five quick table games: Quick Bell, Punchline Club, Blackjack, Four in a
+            Row and Crazy Eights. All from one room code, all played on the phones already in
+            everyone&apos;s pockets.
           </p>
 
           <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
@@ -318,7 +320,7 @@ export function HomePage() {
             The catalogue
           </p>
           <h2 className="text-balance text-h1 font-extrabold tracking-tight">
-            Six ways to break the ice
+            Eleven games, one room code
           </h2>
           <p className="max-w-xl text-pretty text-body leading-relaxed text-text-muted">
             Run them in this order for a full evening, or pick one when you have forty minutes and a
@@ -379,33 +381,43 @@ export function HomePage() {
                     {game.blurb}
                   </p>
 
-                  <dl className="mt-1 flex items-center gap-5 border-t border-border pt-3.5">
-                    <div className="flex flex-col">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wider text-text-subtle">
-                        Players
-                      </dt>
-                      <dd className="text-label font-bold tabular-nums text-text">
-                        {game.players}
-                      </dd>
-                    </div>
-                    <div className="h-6 w-px bg-border" aria-hidden />
-                    <div className="flex flex-col">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wider text-text-subtle">
-                        Runs
-                      </dt>
-                      <dd className="text-label font-bold tabular-nums text-text">
-                        {game.minutes} min
-                      </dd>
-                    </div>
-                  </dl>
-                  {game.table !== undefined && (
-                    <a
-                      href={`/nightshift.html?game=${String(game.table)}`}
-                      className="mt-2 inline-flex min-h-tap items-center justify-center rounded-xl bg-brand px-3 font-bold text-brand-contrast"
-                    >
-                      Try {game.name}
-                    </a>
-                  )}
+                  {/*
+                   * The meta row and the Try link share one bottom-aligned row.
+                   *
+                   * The Try link used to be a block after this row, which pushed the five new cards'
+                   * meta up by 62px relative to the original six. Sharing the row (with a min-height
+                   * so cards without a link match) puts every "Players / Runs" line on the same
+                   * baseline across the whole grid again.
+                   */}
+                  <div className="mt-1 flex min-h-tap items-center justify-between gap-3 border-t border-border pt-3.5">
+                    <dl className="flex min-h-tap items-center gap-5">
+                      <div className="flex flex-col">
+                        <dt className="text-[11px] font-semibold uppercase tracking-wider text-text-subtle">
+                          Players
+                        </dt>
+                        <dd className="text-label font-bold tabular-nums text-text">
+                          {game.players}
+                        </dd>
+                      </div>
+                      <div className="h-6 w-px bg-border" aria-hidden />
+                      <div className="flex flex-col">
+                        <dt className="text-[11px] font-semibold uppercase tracking-wider text-text-subtle">
+                          Runs
+                        </dt>
+                        <dd className="text-label font-bold tabular-nums text-text">
+                          {game.minutes} min
+                        </dd>
+                      </div>
+                    </dl>
+                    {game.table !== undefined && (
+                      <a
+                        href={`/nightshift.html?game=${String(game.table)}`}
+                        className="inline-flex min-h-tap shrink-0 items-center rounded-xl bg-brand px-3 text-label font-bold text-brand-contrast"
+                      >
+                        Try {game.name}
+                      </a>
+                    )}
+                  </div>
                 </div>
               </article>
             );

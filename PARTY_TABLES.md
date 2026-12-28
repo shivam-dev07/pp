@@ -16,4 +16,6 @@ The root files `party.html` and `nightshift.html` are standalone catalogue previ
 
 Run `node scripts/check-party-tables.mjs` from the repository root to check both previews and the five server game modes. Run the build and verification steps in [RUNBOOK.md](RUNBOOK.md) before deployment. Deploy web and server together. Preserve the existing environment and data. The web server must serve the Nightshift assets at the origin root and permit same-origin frames.
 
+`node scripts/check-nightshift-rules.mjs` covers the rules that a random playthrough rarely hits (natural blackjack and dealer stand, the wildcard eight, a forced draw, the blocked-end rule, and four-in-a-row wins in every direction). With the stack running, `node scripts/e2e-nightshift-games.mjs` drives all five games in one room through Chromium: QR join URL, three phones, the live iframe view, a result in each game, End tables, and a stage game starting again afterwards.
+
 In a fresh lobby invite guests before starting tables. End tables before returning to the original games. Tables use the existing session tokens and an authenticated polling endpoint. Keep one server process. Table scores are temporary, late arrivals wait until the next round and a disconnected player can stall a turn. Test actual venue load before a large event.
