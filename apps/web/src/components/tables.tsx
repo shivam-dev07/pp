@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { loadSession } from '../net/session.js';
 import { resolveApiBase } from '../net/socket-service.js';
 
@@ -24,7 +24,13 @@ function Sketch({bits,paint}:{bits:string;paint?:(i:number)=>void}){
     {Array.from(bits,(bit,i)=><rect key={i} x={i%20} y={Math.floor(i/20)} width="1" height="1" fill={bit==='1'?'black':'white'} onPointerDown={()=>paint?.(i)}/>)}
   </svg>;
 }
-export function Tables({host=false}:{host?:boolean}){
+export function Tables({
+  host = false,
+  children,
+}: {
+  host?: boolean;
+  children?: (games: string[], start: (index: number) => void) => ReactNode;
+}) {
   const [f,set]=useState<Frame>({});
   const [value,write]=useState('');
   const [bits,draw]=useState(blank);
@@ -84,6 +90,14 @@ export function Tables({host=false}:{host?:boolean}){
     <iframe ref={screen} title={f.name ?? 'Game table'} src="/nightshift.html#live"
       style={{width:'100%',height:'82dvh',border:0,borderRadius:18}} />
   </div>;
+  if (host && !f.id) {
+    return (
+      <>
+        {error && <p role="alert">{error}</p>}
+        {children?.(f.names ?? [], (g) => void send({ action: 'open', g }))}
+      </>
+    );
+  }
   if(!host&&!f.id&&!error)return null;
   return <section className="flex w-full flex-col gap-3 rounded-2xl border border-border bg-surface-raised p-4 text-left text-text">
     <div className="flex items-center justify-between gap-2">
@@ -92,13 +106,6 @@ export function Tables({host=false}:{host?:boolean}){
       {host&&f.id&&<button className={button} disabled={busy} onClick={()=>void send({action:'close',id:f.id})}>End tables</button>}
     </div>
     {error&&<p role="alert">{error}</p>}
-    {f.names&&<details><summary className="cursor-pointer font-bold">Choose from {f.names.length} games</summary>
-      <p className="my-3 text-sm">Invite everyone first. Starting a game assigns guests to tables.</p>
-      <div className="grid max-h-[48vh] gap-2 overflow-y-auto">
-        {f.names.map((name,g)=><button key={name} disabled={busy} className="rounded-xl border border-border p-3 text-left hover:bg-surface-sunken" onClick={()=>void send({action:'open',g})}>
-          <strong>{g<5?'★ ':''}{name}</strong><span className="block text-sm">{f.rules?.[g]}</span>
-        </button>)}
-      </div></details>}
     <p>{f.rule}</p>
     {f.results&&<><strong>{f.results.filter(r=>r.done).length} / {f.results.length} tables finished</strong>
       <ol className="max-h-[48vh] overflow-y-auto">{f.results.map((r,i)=><li key={i} className="border-b border-border py-3">

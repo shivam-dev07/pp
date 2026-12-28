@@ -46,6 +46,7 @@ import {
 
 type Game = {
   id: string;
+  table?: number;
   name: string;
   blurb: string;
   players: string;
@@ -116,6 +117,61 @@ const GAMES: Game[] = [
     minutes: '10–15',
     feel: 'Festive',
     tint: 'from-[var(--game-festive-from)] to-[var(--game-festive-to)]',
+  },
+  {
+    id: 'quick-bell',
+    table: 0,
+    name: 'Quick Bell',
+    blurb:
+      'Buzz first to get 12 seconds to answer. Miss and your rivals get a shot at the same question.',
+    players: '2–16',
+    minutes: '3–5',
+    feel: 'Fastest finger',
+    tint: 'from-[var(--game-trivia-from)] to-[var(--game-trivia-to)]',
+  },
+  {
+    id: 'punchline',
+    table: 1,
+    name: 'Punchline Club',
+    blurb:
+      'Write a funny response, then vote for a favourite. The writers are revealed after each vote.',
+    players: '3–12',
+    minutes: '5–10',
+    feel: 'Comedy',
+    tint: 'from-[var(--game-bluff-from)] to-[var(--game-bluff-to)]',
+  },
+  {
+    id: 'blackjack',
+    table: 2,
+    name: 'Blackjack',
+    blurb:
+      'Hit or stand against the dealer. Get as close to 21 as you can without going over.',
+    players: '1–5',
+    minutes: '2–5',
+    feel: 'Cards',
+    tint: 'from-[var(--game-colleague-from)] to-[var(--game-colleague-to)]',
+  },
+  {
+    id: 'four',
+    table: 3,
+    name: 'Four in a Row',
+    blurb:
+      'Drop a disc into any open column. Line up four in any direction before your opponent does.',
+    players: '2',
+    minutes: '5–10',
+    feel: 'Strategy',
+    tint: 'from-[var(--game-survey-from)] to-[var(--game-survey-to)]',
+  },
+  {
+    id: 'eights',
+    table: 4,
+    name: 'Crazy Eights',
+    blurb:
+      'Match the suit or rank. Play an eight to switch suits and race to empty your hand.',
+    players: '2–8',
+    minutes: '5–10',
+    feel: 'Cards',
+    tint: 'from-[var(--game-draw-from)] to-[var(--game-draw-to)]',
   },
 ];
 
@@ -211,7 +267,7 @@ export function HomePage() {
               className="h-1.5 w-1.5 rounded-full bg-brand"
               style={{ boxShadow: '0 0 0 3px color-mix(in oklab, var(--brand) 22%, transparent)' }}
             />
-            29 table games · 6 stage games · Play on phones
+            11 games · Played on phones · No installs
           </p>
 
           <h1 className="text-balance text-display font-extrabold leading-[1.04] tracking-tight">
@@ -264,11 +320,11 @@ export function HomePage() {
             The catalogue
           </p>
           <h2 className="text-balance text-h1 font-extrabold tracking-tight">
-            Six games for the big screen
+            Pick a game
           </h2>
           <p className="max-w-xl text-pretty text-body leading-relaxed text-text-muted">
-            Run them in this order for a full evening, or pick one when you have forty minutes and a
-            room of people who do not know each other yet.
+            Play together on the big screen or split into tables with one room code. Player counts
+            for table games are per table.
           </p>
         </div>
 
@@ -328,7 +384,7 @@ export function HomePage() {
                   <dl className="mt-1 flex items-center gap-5 border-t border-border pt-3.5">
                     <div className="flex flex-col">
                       <dt className="text-[11px] font-semibold uppercase tracking-wider text-text-subtle">
-                        Players
+                        {game.table === undefined ? 'Players' : 'Per table'}
                       </dt>
                       <dd className="text-label font-bold tabular-nums text-text">
                         {game.players}
@@ -344,6 +400,24 @@ export function HomePage() {
                       </dd>
                     </div>
                   </dl>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Link
+                      to={`/host?game=${game.id}`}
+                      aria-label={`Host ${game.name}`}
+                      className="inline-flex min-h-tap flex-1 items-center justify-center rounded-xl bg-brand px-3 font-bold text-brand-contrast"
+                    >
+                      Host
+                    </Link>
+                    {game.table !== undefined && (
+                      <a
+                        href={`/nightshift.html?game=${String(game.table)}`}
+                        aria-label={`Try ${game.name}`}
+                        className="inline-flex min-h-tap flex-1 items-center justify-center rounded-xl border border-border px-3 font-bold"
+                      >
+                        Try it
+                      </a>
+                    )}
+                  </div>
                 </div>
               </article>
             );
@@ -359,8 +433,7 @@ export function HomePage() {
             <div className="flex flex-col gap-1">
               <h3 className="text-h3 font-bold text-brand-ink">Chain them together</h3>
               <p className="text-body leading-relaxed text-text-muted">
-                The leaderboard carries across every game, so one room code can run the whole
-                evening.
+                Keep the same room code when you switch games. Each table keeps its own score.
               </p>
             </div>
           </div>
@@ -378,22 +451,6 @@ export function HomePage() {
       </section>
 
       {/* ---------- how ---------- */}
-      <section className="mx-auto max-w-6xl px-5 pb-16">
-        <h2 className="text-h1 font-extrabold">Table games</h2>
-        <a href="/nightshift.html" className="mt-3 inline-flex rounded-xl bg-brand px-5 py-3 font-bold text-brand-contrast">
-          Play the featured five
-        </a>
-        <a className="ml-3 underline" href="/party-tables.html">Original demos</a>
-        <p className="my-4">Join one room. The host starts a short game and everyone gets a table on their phone.</p>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {([["Quick Bell","Buzz first, then choose an answer. A miss opens the question to rivals. Five questions, 100 points each."],["Punchline Club","Write a line, then vote anonymously for a rival. Each vote earns 100 points. Three rounds."],["Blackjack","Get closer to 21 than the dealer. Aces count as 1 or 11. Dealer stands on 17. Win 2, tie 1, natural win 3."],["Four in a Row","Take turns dropping discs. Link four horizontally, vertically or diagonally."],["Crazy Eights","Match the suit or rank. An eight lets you name the next suit. Draw one and pass if stuck. Empty your hand first."],["Mind Link","The leader picks secretly. Predict their pick."],["Fuse Deck","Draw a card or spend your one pass. Avoid the fuse."],["Bank or Break","Roll to grow your pot. Bank to keep it. A one loses the pot."],["Fleet Hunt","Three hidden ships per side. Hit all three first."],["Hue Hunt","Describe the secret colour in words. Others pick the matching swatch."],["Code Pair","Give one clue connecting two secret words. Others guess one."],["Sketch Chain","Alternate drawing and describing what the last person sent."],["Face Finder","Ask about one feature per turn or guess the secret face."],["Five Card Draw","Replace one card or keep all five. Best poker hand wins."],["Same Wave","Type a word. Earn one point for every matching teammate."],["City Loop","Roll and buy streets. Land on a rival’s street to pay rent."],["Tile Sprint","Draw a tile and discard one. Collect three equal or consecutive tiles."],["Block Trade","Draw a deed or trade with the market. Collect three of one district."],["Odd Brief","One spy gets no topic. Give clues, then vote out the spy."],["Island Works","Gather resources and build settlements. Highest score wins."],["Rail Link","Connect towns in order using matching train tickets."],["Case File","Investigate clues or solve the case. Wrong guesses cost a turn."],["Castle Trail","Extend the shared trail. Score for completed castles."],["Bluff Stack","Play a hidden card claiming the required rank. Challenge a bluff or accept."],["Gem Studio","Take gems or buy workshops for points and permanent discounts."],["Containment","Work together. Treat outbreaks before a city reaches six."],["Block Raid","Draw or steal a random deed. Collect three of one district."],["Harbour Cards","Pick a resource card and trade pairs for harbour points."],["Island Duel","Two rivals race to build forts or charge a toll."]] as const).map(([title,rule])=>(
-            <details key={title} className="rounded-xl border border-border bg-surface-raised p-4">
-              <summary className="cursor-pointer font-bold">{title}</summary>
-              <p className="mt-2 text-text-muted">{rule}</p>
-            </details>
-          ))}
-        </div>
-      </section>
       <section id="how" className="scroll-mt-20 border-y border-border bg-[var(--surface-sunken)]">
         <div className="mx-auto max-w-6xl px-5 py-16">
           <div className="mb-9 flex flex-col gap-2.5">

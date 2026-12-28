@@ -2,7 +2,7 @@
 
 ## Nightshift preview
 
-Start at `/nightshift.html` for the redesigned five. Choose solo with bots or pass the device between turns. The quiz rotates first access on a shared device. On separate phones the first buzz accepted by the server gets 12 seconds. Use the starred titles in the host lobby for multiplayer. A shared screen shows table scores while guests play on their own phones. No new database or account setup is required.
+Start at `/nightshift.html` for the redesigned five. Choose solo with bots or pass the device between turns. The quiz rotates first access on a shared device. On separate phones the first buzz accepted by the server gets 12 seconds. Use Host on a game card. The matching title is highlighted in the lobby picker after the room opens. A shared screen shows table scores while guests play on their own phones. No new database or account setup is required.
 
 - Quick Bell uses five questions from a bank of 15. Other players can buzz after a miss or timeout.
 - Punchline Club has three anonymous writing and voting rounds. The preview bots use scripted lines.
@@ -16,10 +16,10 @@ The checks exercise the rules and simulated UI. Verify a real browser, the TypeS
 
 ## What changed
 
-The original six stage games remain available. The homepage now lists 29 short table games and links to a separate single-device demo. These are original variants with simplified rules. The earlier Crowd Night installer is independent and is not required.
+The original six stage games remain available. The homepage shows the six original cards followed by Quick Bell, Punchline Club, Blackjack, Four in a Row and Crazy Eights in one grid. Try it launches that game against bots. The full host picker retains the other 24 table games. These are original variants with simplified rules. The earlier Crowd Night installer is independent and is not required.
 
 - Open `/party-tables.html` for solo play with bots or pass-and-play on one device. The demo is self-contained and resets on refresh. Word and sketch bots use sample responses.
-- Use `/host` to create a fresh lobby. Invite phones through the usual QR code or `/play`. Wait until everyone joins, then choose **Table games** and a title. Each connected guest is assigned to a table. The host sees scores and can end all tables. Close tables before starting a stage game.
+- Use `/host` to create a fresh lobby. Invite phones through the usual QR code or `/play`. Wait until everyone joins, then open the game picker and choose a title. Each connected guest is assigned to a table. The host sees scores and can end all tables. Close tables before starting a stage game.
 - Four in a Row, Fleet Hunt and Island Duel use pairs. An odd guest gets a bot. Other titles split guests across balanced tables. Quick Bell runs independently per table.
 - The multiplayer server uses the existing session token and room membership. It handles actions and private views through `POST /api/rooms/:code/tables`. Each client polls about once every 1.4 seconds. Table data lives in the server process. No new database migration, Redis service or dependency is required for this feature.
 

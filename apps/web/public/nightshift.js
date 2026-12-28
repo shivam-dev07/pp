@@ -489,7 +489,11 @@ function art(g){
 function clear5(){clearTimeout(timer);clearInterval(clock);nonce++;root.replaceChildren()}
 function el(tag,txt,cls,parent=root){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;parent.append(e);return e}
 function btn(txt,fn,cls,parent){const b=el('button',txt,cls,parent);b.onclick=fn;return b}
-function brand(){const h=el('header');el('div',null,'logo',h).innerHTML='<i>✳</i> Nightshift';if(t)btn('All games',menu,'',h);else el('small','Table club  /  01','label',h)}
+function brand(){const h=el('header');el('div',null,'logo',h).innerHTML='<i>✳</i> Nightshift';if(t){
+ const nav=el('div',null,'row',h)
+ if(location.search)btn(mode?'Solo vs bots':'Pass & play',()=>{mode=mode?0:1;start5(t.g)},'',nav)
+ btn('All games',()=>{if(location.search)location.href='/#games';else menu()},'',nav)
+ }else el('small','Table club  /  01','label',h)}
 const seats=[4,4,2,2,2]
 function menu(){
  clear5();t=null;last=-1;brand()
@@ -650,4 +654,8 @@ if(live){
   if(focus)root.querySelector('input')?.focus()
  })
  parent.postMessage({kind:'night-ready'},location.origin)
-}else menu()
+} else {
+  const chosen = /^\?game=([0-4])$/.exec(location.search || '')
+  if (chosen) start5(Number(chosen[1]))
+  else menu()
+}

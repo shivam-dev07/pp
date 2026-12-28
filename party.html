@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Party Platform · Eleven games</title>
+  <style>*{box-sizing:border-box}body{margin:0;background:#101124;color:#fff9ec;font:16px/1.4 "Avenir Next",system-ui,sans-serif}button,input{font:inherit;color:inherit}button{border:0;background:#303150;cursor:pointer;border-radius:15px;padding:13px 18px;font-weight:800;transition:transform .15s,filter .15s;touch-action:manipulation}button:hover:not(:disabled){transform:translateY(-3px);filter:brightness(1.08)}button:active:not(:disabled){transform:translateY(2px)}button:disabled{cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #f6d875;outline-offset:4px}main{max-width:960px;margin:auto;padding:24px;display:grid;gap:18px}header,.row,.switch{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}.logo{letter-spacing:-1px;font-weight:1000;font-size:23px}.logo i{color:#c6fd6c;font-style:normal}h1,h2,p{margin:0}h1{font-size:clamp(32px,6vw,58px);letter-spacing:-.055em;line-height:1.06}h2{letter-spacing:-.03em;line-height:1.2}p{color:#c5c5d9}small,.label{font-weight:900;letter-spacing:.13em;text-transform:uppercase;font-size:11px}.label{color:#c6fd6c}.switch{background:#21213c;padding:5px;border-radius:17px;width:fit-content;gap:3px}.switch button{background:none;padding:10px 15px}.switch .on,.primary{background:#c6fd6c;color:#15162a}.catalog{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}.poster{position:relative;grid-column:span 2;overflow:hidden;padding:0;text-align:left;border-radius:24px;color:#181730;box-shadow:inset 0 -6px #16163020}.poster:nth-child(-n+2){grid-column:span 3}.poster svg{display:block;width:100%;height:155px}.poster .caption{display:flex;align-items:center;justify-content:space-between;padding:10px 19px 22px;gap:4px}.poster b{display:block;font-size:clamp(18px,2.45vw,26px);letter-spacing:-.05em}.arrow{display:grid;place-items:center;min-width:36px;height:36px;background:#17172d;color:white;border-radius:50%;font-size:19px}.score{display:flex;align-items:center;gap:8px;border:1px solid #464767;border-radius:20px;padding:6px 12px;font-size:14px;font-weight:700}.score.me{background:#f9f4e7;color:#19192c}.pip{width:12px;height:12px;border-radius:50%;display:inline-block}.stage{border-radius:25px;padding:23px;display:grid;gap:17px;text-align:center;justify-items:center;overflow:hidden;min-width:0;background:#252647}.stage>*{min-width:0;max-width:100%;overflow-wrap:anywhere}.g2,.g4{background:radial-gradient(ellipse at top,#206752,#0c3839);border:2px solid #45826c;box-shadow:inset 0 0 0 6px #0a252833}.g0{background:radial-gradient(ellipse at top,#4c3884,#241f48)}.g1{background:#45305a}.g3{background:#1b2344}.action{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:510px}.action button{background:#f8eddb;color:#171729}.action button:nth-child(2){background:#a8e8fa}.action button:nth-child(3){background:#ffac99}.action button:nth-child(4){background:#d5fc86}.bell{width:148px;height:148px;margin:12px;border:7px solid #f97555;border-radius:50%;font-size:31px;letter-spacing:-.04em;color:#fff;background:radial-gradient(circle at 42% 20%,#ff9379,#eb3159 75%);box-shadow:0 10px #991a43,0 14px 0 7px #191633,0 17px 0 8px #8275ba}.grid{width:min(100%,470px);display:grid;grid-template-columns:repeat(7,1fr);gap:4px;background:#4657ca;padding:9px;border-radius:18px;box-shadow:0 7px #2b3696}.column{background:none;padding:2px;display:grid;gap:6px;align-content:start;border-radius:30px;font-size:12px}.column:hover:not(:disabled){background:#ffffff26}.hole{display:block;aspect-ratio:1;width:100%;background:#151c44;box-shadow:inset 0 4px #12153380;border-radius:50%}.red,.gold{background:#ff696e;box-shadow:inset 0 -4px #0002,inset 0 3px #fff5}.gold{background:#ffda67}.won{outline:3px solid white;outline-offset:-4px}.new{animation:drop .34s ease-out}@keyframes drop{from{transform:translateY(-230%);opacity:.2}to{transform:none}}.hand{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px}.playing{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:6px 9px;width:clamp(56px,10vw,82px);aspect-ratio:.7;background:#fff9ec;color:#15152a;border-radius:9px;line-height:1;box-shadow:0 4px 0 #0003;font-size:21px;font-weight:950}.playing span{align-self:center;font-size:1.6em}.playing em{font-style:normal;font-size:14px;align-self:flex-end;transform:rotate(180deg)}.heart{color:#c12846}.back{background:repeating-linear-gradient(45deg,#6151cc 0 4px,#8e83ed 4px 7px);border:4px solid #fff8df}.legal{outline:3px solid #c6fd6c;outline-offset:1px}.dim{opacity:.62}.paper{position:relative;background:#ffedd3;color:#281931;border-radius:19px 19px 19px 3px;padding:20px;width:100%;max-width:540px;text-align:left;overflow-wrap:anywhere}.paper b{display:block;color:#89495e}.write{border:2px solid #b794d6;color:white;border-radius:14px;padding:14px;background:#2d1f43;width:100%;max-width:540px}.write::placeholder{color:#e6cefc}.note{color:#e1dff4;font-size:14px}.result{color:#ceff83;font-size:23px;font-weight:900}.hero{display:flex;align-items:end;justify-content:space-between;gap:18px;flex-wrap:wrap}details{color:#c4c3de}summary{cursor:pointer;font-weight:750}body.live main{padding:6px;gap:10px}body.live h1{font-size:25px}body.live .stage{padding:14px}body.live .grid{max-width:340px}@media(max-width:680px){main{padding:14px;gap:13px}.catalog{grid-template-columns:repeat(2,1fr);gap:10px}.poster,.poster:nth-child(-n+2){grid-column:span 1}.poster:first-child{grid-column:span 2}.poster svg{height:110px}.poster .caption{padding:9px 12px 16px}.poster .arrow{display:none}.stage{padding:15px}.column{padding:0}.grid{gap:3px;padding:7px}.score{font-size:12px;padding:5px 9px}.playing{width:52px;font-size:17px;padding:6px}.poster small{font-size:9px}.action button{padding:13px 6px}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}body.front{background:#f7f7fb;color:#0b0f1a}body.front main{max-width:1160px;padding:0 20px 35px;gap:0}body.front button{border-radius:12px;color:#fff;background:#4f2bff;min-height:44px;padding:10px 18px}body.front .outline{background:white;border:1px solid #dddde9;color:#151729}body.front header{padding:11px 0;border-bottom:1px solid #e2e2ef}body.front .intro{text-align:center;padding:50px 10px;display:grid;gap:18px;justify-items:center;background:radial-gradient(ellipse at 50% 0%,#e3ddff,transparent 70%)}.intro h1{max-width:760px}.intro h1 span{background:linear-gradient(120deg,#4f2bff,#ff3d7f);background-clip:text;color:transparent}.intro p{max-width:650px;font-size:18px}body.front p{color:#555a70}body.front .intro small{color:#4524bd;text-transform:none;letter-spacing:0;background:#e9e5ff;padding:8px 14px;border-radius:22px;font-size:13px}.front .logo{font-size:19px}.front .logo i{background:#4f2bff;color:white;border-radius:9px;padding:4px 9px}.front .label{color:#4f2bff}.front h2{font-size:34px;margin:5px 0 10px}.deck{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:18px;margin:26px 0}.deck article{overflow:hidden;border-radius:18px;background:white;border:1px solid #e5e6ef;display:flex;flex-direction:column;box-shadow:0 2px 5px #22214b0a;transition:transform .2s}.deck article:hover{transform:translateY(-3px)}.cover{position:relative;display:flex;align-items:center;padding:20px;gap:12px;height:104px;overflow:hidden;color:white}.cover svg{width:44px;height:44px;padding:10px;background:#fff3;border-radius:13px}.cover svg:first-child{position:absolute;right:-20px;bottom:-16px;opacity:.17;width:130px;height:130px;padding:0;background:transparent}.cover b{background:#0004;padding:6px 10px;border-radius:22px;font-size:13px}.body{padding:19px;display:flex;flex-direction:column;gap:12px;flex:1}.body h3{margin:0;letter-spacing:-.6px;font-size:21px}.body p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:15px;line-height:1.55}.stats{display:flex;gap:25px;margin-top:auto;border-top:1px solid #ececf4;padding:13px 0 4px}.stats small{display:block;font-size:10px;color:#666b80}.body button{flex:1}.front dialog{max-width:min(90vw,420px);border:0;padding:26px;border-radius:20px}.front dialog::backdrop{background:#17152c99}.front dialog p{margin:16px 0}@media(max-width:900px){.deck{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:590px){.deck{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}.front .logo{font-size:15px}body.front main{padding:0 12px 20px}body.front .intro{padding:30px 0}.front .intro p{font-size:16px}.front .row{justify-content:center}}.front .intro{position:relative;overflow:hidden;border-radius:22px;background:radial-gradient(ellipse at 20% 0,#146453,transparent 64%),linear-gradient(135deg,#083634,#112142);color:white;margin:15px 0 26px;padding:48px 18px}.front .intro h1 span{color:#ffda7c;background:none}.front .intro p{color:#d7eee8}.front .intro small{background:#ffffff19;color:#ffe5a4}.front .intro button{background:#ffc858;color:#142e35}.front .intro:before{content:'✦　 ❄　 ✧　 ❅　 ✦　 ❄　 ✧　 ❅　 ✦　 ❄　 ✧　 ❅　 ✦　 ❄　 ✧';position:absolute;color:#ffdf91;white-space:nowrap;top:7px;letter-spacing:6px}.slab{padding:12px;background:#303150;border-radius:10px}.stacked{display:grid;gap:6px}.winter{background:linear-gradient(130deg,#074137,#16564f)}.sketch{width:100%;max-width:600px;background:white;border-radius:16px;touch-action:none}</style>
+</head>
+<body>
+  <main></main>
+  <script>// Tables share a room but never expose a second player's private hand.
+const range=n=>Array.from({length:n},(_,i)=>i)
+const random=n=>Math.floor(Math.random()*n)
+function shuffle(a){
+  const b=a.slice()
+  for(let i=b.length-1;i>0;i--){
+    const j=random(i+1)
+    ;[b[i],b[j]]=[b[j],b[i]]
+  }
+  return b
+}
+const faces='A23456789TJQK'
+const card=c=>faces[c%13]+'♠♥♦♣'[Math.floor(c/13)]
+function total(hand){
+  let n=hand.reduce((v,c)=>v+Math.min(c%13+1,10),0)
+  return n<=11&&hand.some(c=>c%13===0)?n+10:n
+}
+function poker(hand){
+  const ranks=hand.map(c=>c%13||13).sort((a,b)=>b-a)
+  const groups=[...new Set(ranks)].map(r=>[ranks.filter(x=>x===r).length,r]).sort((a,b)=>b[0]-a[0]||b[1]-a[1])
+  const flush=hand.every(c=>Math.floor(c/13)===Math.floor(hand[0]/13))
+  const low=ranks.join()==='13,4,3,2,1'
+  const straight=groups.length===5&&(ranks[0]-ranks[4]===4||low)
+  const a=groups[0][0],b=groups[1][0]
+  const tier=straight&&flush?8:a===4?7:a===3&&b===2?6:flush?5:straight?4:a===3?3:a===2&&b===2?2:a===2?1:0
+  return range(5).reduce((v,i)=>14*v+(low?4-i:groups[i]?.[1]||0),tier)
+}
+const names=['Quick Bell','Punchline Club','Blackjack','Four in a Row','Crazy Eights','Mind Link','Fuse Deck','Bank or Break','Fleet Hunt','Hue Hunt','Code Pair','Sketch Chain','Face Finder','Five Card Draw','Same Wave','City Loop','Tile Sprint','Block Trade','Odd Brief','Island Works','Rail Link','Case File','Castle Trail','Bluff Stack','Gem Studio','Containment','Block Raid','Harbour Cards','Island Duel']
+const rules=[
+'First correct tap wins each question. One try per question.',
+'Write a funny ending. Vote for someone else’s line.',
+'Hit or stand. Beat the dealer without passing 21.',
+'Drop a piece. Connect four across, down or diagonally.',
+'Match suit or rank. Play an eight to change suit. Empty your hand.',
+'The leader picks secretly. Predict their pick.',
+'Draw a card or spend your one pass. Avoid the fuse.',
+'Roll to grow your pot. Bank to keep it. A one loses the pot.',
+'Three hidden ships per side. Hit all three first.',
+'Describe the secret colour in words. Others pick the matching swatch.',
+'Give one clue connecting two secret words. Others guess one.',
+'Alternate drawing and describing what the last person sent.',
+'Ask about one feature per turn or guess the secret face.',
+'Replace one card or keep all five. Best poker hand wins.',
+'Type a word. Earn one point for every matching teammate.',
+'Roll and buy streets. Land on a rival’s street to pay rent.',
+'Draw a tile and discard one. Collect three equal or consecutive tiles.',
+'Draw a deed or trade with the market. Collect three of one district.',
+'One spy gets no topic. Give clues, then vote out the spy.',
+'Gather resources and build settlements. Highest score wins.',
+'Connect towns in order using matching train tickets.',
+'Investigate clues or solve the case. Wrong guesses cost a turn.',
+'Extend the shared trail. Score for completed castles.',
+'Play a hidden card claiming the required rank. Challenge a bluff or accept.',
+'Take gems or buy workshops for points and permanent discounts.',
+'Work together. Treat outbreaks before a city reaches six.',
+'Draw or steal a random deed. Collect three of one district.',
+'Pick a resource card and trade pairs for harbour points.',
+'Two rivals race to build forts or charge a toll.'
+]
+const topics=['A terrible name for a spaceship','A surprise inside a samosa','An awkward wedding toast','A strange office perk','The last thing a pilot should say']
+const words=['Moon','River','Crown','Tiger','Glass','Boot','Drum','Star']
+const hues=['#fe675a','#ffb12a','#f6e65a','#67ce88','#2dd4bf','#38bdf8','#818cf8','#c084fc','#f472b6']
+const facesList=['Red hat','Red glasses','Blue hat','Blue glasses','Green hat','Green glasses']
+function table(g,users){
+  const n=users.length,deck=shuffle(range(52))
+  const ps=users.map((u,i)=>({...u,i,score:0,hand:[],bag:[0,0,0],position:0,shots:[],ships:shuffle(range(16)).slice(0,3)}))
+  const t={g,ps,n,deck,turn:0,step:0,rev:0,log:[],grid:Array(42).fill(-1),target:random(6),pair:shuffle(words).slice(0,2),topic:random(5),spy:random(n),market:[0,1,2],cities:[2,2,2],pot:0,rank:0}
+  if([2,4,13,23].includes(g))for(const p of ps)p.hand=deck.splice(0,g===2?2:5)
+  if(g===2)t.dealer=deck.splice(0,2)
+  if(g===4){t.top=deck.pop();t.suit=Math.floor(t.top/13)}
+  if(g===15)ps.forEach(p=>p.score=12)
+  if(g===16)ps.forEach(p=>p.hand=[random(9)+1,random(9)+1])
+  if(g===9)t.target=random(9)
+  if(g===21)t.target=random(8)
+  if(g<5)setup5(t)
+  if(g===6)t.fuse=random(n*2)+1
+  return t
+}
+const titles5=['Quick Bell','Punchline Club','Blackjack','Four in a Row','Crazy Eights']
+const rules5=[
+'Buzz first, then choose an answer. A miss opens the question to rivals. Five questions, 100 points each.',
+'Write a line, then vote anonymously for a rival. Each vote earns 100 points. Three rounds.',
+'Get closer to 21 than the dealer. Aces count as 1 or 11. Dealer stands on 17. Win 2, tie 1, natural win 3.',
+'Take turns dropping discs. Link four horizontally, vertically or diagonally.',
+'Match the suit or rank. An eight lets you name the next suit. Draw one and pass if stuck. Empty your hand first.'
+]
+const bank5=[
+['What is the only even prime?','2','0','4','6'],
+['Which ocean is largest?','Pacific','Arctic','Indian','Atlantic'],
+['How many sides does a dodecagon have?','12','8','10','20'],
+['Which planet spins on its side?','Uranus','Mercury','Mars','Earth'],
+['What is the capital of Australia?','Canberra','Sydney','Perth','Melbourne'],
+['What is the square root of 169?','13','17','11','14'],
+['Which is a mammal?','Orca','Tuna','Stingray','Shark'],
+['What is 15% of 240?','36','32','24','42'],
+['Which piece moves in an L in chess?','Knight','Rook','Queen','Bishop'],
+['Which element has the symbol K?','Potassium','Krypton','Calcium','Carbon'],
+['Which is the smallest unit?','Bit','Byte','Kilobyte','Megabyte'],
+['Which colour sits opposite blue on a traditional artist’s wheel?','Orange','Violet','Yellow','Green'],
+['How many minutes are in a week?','10,080','7,200','8,640','12,000'],
+['Which city is on the Yamuna?','Agra','Pune','Kochi','Mumbai'],
+['Which is the largest moon of Saturn?','Titan','Europa','Io','Triton']]
+const jokes5=['The worst thing to hear from your dentist','An honest slogan for Monday morning','The real reason dinosaurs went extinct','A terrible feature for a dating app','A suspicious item in a hotel minibar','The last thing you want your GPS to say','An unusual excuse for missing a meeting','What your dog would name its autobiography','A terrible name for a budget airline','A rejected ice cream flavour']
+const suits5=['♠','♥','♦','♣']
+function setup5(t){
+ t.round=0;t.phase='play';t.history=[];t.pile=[];t.passed=0
+ if(t.g===0)t.questions=shuffle(bank5).slice(0,5).map(([q,a,...others])=>({q,a,opts:shuffle([a,...others])}))
+ if(t.g===1)t.prompts=shuffle(jokes5).slice(0,3)
+ if(t.g===4&&t.n===2)for(const p of t.ps)p.hand.push(...t.deck.splice(0,2))
+}
+function winning5(grid,i){
+ const r=Math.floor(i/7),c=i%7
+ for(const [dy,dx] of [[0,1],[1,0],[1,1],[1,-1]]){
+  const hits=[i]
+  for(const s of [-1,1])for(let k=1;k<=3;k++){
+   const y=r+dy*k*s,x=c+dx*k*s
+   if(y<0||x<0||y>=6||x>=7||grid[y*7+x]!==grid[i])break
+   hits.push(y*7+x)
+  }
+  if(hits.length>=4)return hits
+ }
+ return []
+}
+function feature5(t,p){
+ const {g,ps,n}=t,choices=[],add=(label,run)=>choices.push({label,run})
+ const data={g,me:p.i,round:t.round+1,phase:t.phase,active:t.turn,history:t.history}
+ let prompt='',input=''
+ const say=s=>{t.log=[s,...t.log].slice(0,4)}
+ const finish=s=>{t.done=s;t.phase='end'}
+ const next=()=>{t.turn=(t.turn+1)%n}
+ const done=()=>ps.every(q=>q.pick!==undefined)
+ if(g===0){
+  const current=t.questions[t.round]
+  prompt=current.q
+  if(t.buzz!=null&&Date.now()>t.expires){ps[t.buzz].miss=true;t.buzz=null;t.rev++;if(ps.every(q=>q.miss))resolve(false);return feature5(t,p)}
+  function resolve(hit){
+   say(current.a+' · '+(hit?p.name+' +100':'No correct answer'))
+   t.buzz=null
+   if(t.round===4)finish('Five questions complete')
+   else{t.round++;ps.forEach(q=>{q.miss=false})}
+  }
+  data.buzz=t.buzz;data.miss=p.miss;data.expires=t.expires
+  if(!t.done&&t.buzz===p.i)current.opts.forEach(a=>add(a,()=>{
+   t.buzz=null
+   if(a===current.a){p.score+=100;resolve(true)}
+   else{p.miss=true;say(p.name+' missed');if(ps.every(q=>q.miss))resolve(false)}
+  }))
+  else if(!t.done&&t.buzz==null&&!p.miss)add('Buzz',()=>{t.buzz=p.i;t.expires=Date.now()+12000})
+ }
+ if(g===1){
+  prompt=t.prompts[t.round]
+  if(t.phase==='play'&&p.text===undefined){
+   input='text';add('Submit line',s=>{p.text=s;if(ps.every(x=>x.text!==undefined)){t.phase='vote';t.order=shuffle(range(n))}})
+  }else if(t.phase==='vote'&&p.pick===undefined){
+   for(const k of t.order)if(k!==p.i)add(ps[k].text,()=>{
+    p.pick=k
+    if(done()){
+     const tally=ps.map(q=>ps.filter(x=>x.pick===q.i).length)
+     t.history=ps.map(q=>({name:q.name,line:q.text,count:tally[q.i]})).sort((a,b)=>b.count-a.count)
+     ps.forEach(q=>{q.score+=100*tally[q.i];delete q.text;delete q.pick})
+     if(t.round===2)finish('That’s a wrap')
+     else{t.round++;t.phase='play'}
+    }
+   })
+  }
+  data.count=ps.filter(q=>t.phase==='vote'?q.pick!==undefined:q.text!==undefined).length
+ }
+ if(g===2){
+  data.cards=p.hand.map(card);data.total=total(p.hand);data.dealer=t.done?t.dealer.map(card):[card(t.dealer[0]),'?']
+  data.dealerValue=t.done?total(t.dealer):null;data.outcome=p.outcome
+  function stand(){
+   p.pick=true
+   if(!done())return
+   while(total(t.dealer)<17)t.dealer.push(t.deck.pop())
+   const d=total(t.dealer),natural=d===21&&t.dealer.length===2
+   for(const q of ps){
+    const v=total(q.hand),bj=v===21&&q.hand.length===2
+    q.score=v>21?0:bj?(natural?1:3):natural?0:d>21||v>d?2:v===d?1:0
+    q.outcome=v>21?'Bust':q.score===3?'Blackjack!':q.score===2?'Win':q.score===1?'Push':'Dealer wins'
+   }
+   finish('Dealer · '+d)
+  }
+  if(!p.pick&&!t.done){
+   if(data.total<21)add('Hit',()=>{p.hand.push(t.deck.pop());if(total(p.hand)>=21)stand()})
+   add('Stand',stand)
+  }
+ }
+ if(g===3){
+  data.grid=t.grid.slice();data.last=t.last;data.win=t.win
+  if(!t.done&&p.i===t.turn)for(let c=0;c<7;c++){
+   let i=35+c
+   while(i>=0&&t.grid[i]>=0)i-=7
+   if(i>=0)add(String(c+1),()=>{
+    t.grid[i]=p.i;t.last=i;t.win=winning5(t.grid,i)
+    if(t.win.length){p.score=1;finish(p.name+' connects four')}
+    else if(!t.grid.includes(-1))finish('Draw')
+    else next()
+   })
+  }
+ }
+ if(g===4){
+  data.cards=p.hand.map(card);data.top=card(t.top);data.suit=suits5[t.suit];data.left=t.deck.length;data.counts=ps.map(q=>q.hand.length)
+  if(!t.done&&p.i===t.turn){
+   p.hand.forEach((c,i)=>{
+    const play=s=>{
+     t.pile.push(t.top);t.top=c;t.suit=s;t.passed=0;p.hand.splice(i,1)
+     say(p.name+' played '+card(c)+(c%13===7?' → '+suits5[s]:''))
+     if(!p.hand.length){p.score=1;finish(p.name+' goes out')}else next()
+    }
+    if(c%13===7)suits5.forEach((s,j)=>add(card(c)+' → '+s,()=>play(j)))
+    else if(c%13===t.top%13||Math.floor(c/13)===t.suit)add(card(c),()=>play(Math.floor(c/13)))
+   })
+   if(!choices.length)add(t.deck.length||t.pile.length?'Draw & pass':'Pass',()=>{
+    if(!t.deck.length){t.deck=shuffle(t.pile);t.pile=[]}
+    if(t.deck.length){p.hand.push(t.deck.pop());t.passed=0;say(p.name+' drew a card')}
+    else if(++t.passed===n){ps.forEach(q=>q.score=-q.hand.length);finish('Blocked · shortest hand wins')}
+    next()
+   })
+  }
+ }
+ return {choices,prompt,input,data}
+}
+function controls(t,p){
+  if(t.g<5)return feature5(t,p)
+  const {g,ps,n,deck}=t
+  const choices=[],add=(label,run)=>choices.push({label,run})
+  let prompt=rules[g],board='',input='',art=''
+  const say=s=>{t.log=[s,...t.log].slice(0,8)}
+  const end=s=>{t.done=s||'Final scores'}
+  const win=who=>{who.score++;end(who.name+' wins')}
+  const next=(limit=12*n)=>{t.turn=(t.turn+1)%n;if(++t.step>=limit){if(g===4||g===23)for(const q of ps)q.score=-q.hand.length;end()}}
+  const active=t.turn===p.i,other=ps[(p.i+1)%n]
+  const all=key=>ps.every(q=>q[key]!==undefined)
+  const hand=()=>p.hand.map(card).join(' ')
+  const bag=()=>p.bag.join(' / ')
+  const collect=(labels,cap=8)=>labels.forEach((s,i)=>add(s,()=>{p.bag[i]++;next(n*cap)}))
+  const reveal=()=>{if(all('pick'))end('Round complete')}
+  if(!t.done || g===3 || g===8)switch(g){
+    case 14:case 18:{
+      const topic=words[t.target]
+      prompt=g===1?topics[t.topic]:g===14?'One word for '+topic:g===18&&p.i===t.spy?'You are the spy. Blend in.':'Give a clue for '+topic
+      if(p.text===undefined){input='text';add('Submit',s=>{
+        p.text=s
+        if(all('text')&&g===14){
+          for(const q of ps)q.score=ps.filter(x=>x!==q&&x.text.toLowerCase()===q.text.toLowerCase()).length
+          end(ps.map(x=>x.text).join(' · '))
+        }
+        if(all('text'))t.order=shuffle(range(n))
+      })}
+      else if(all('text')&&p.pick===undefined){
+        prompt=g===1?'Vote for the funniest':'Find the spy'
+        for(const j of t.order)if(j!==p.i)add((g===18?ps[j].name+' · ':'')+ps[j].text,()=>{
+          p.pick=j
+          if(g===1)ps[j].score++
+          if(all('pick')){
+            if(g===18){
+              const hits=ps.filter(x=>x.pick===t.spy).length
+              for(const x of ps)x.score=x.i===t.spy?Number(hits*2<=n):Number(x.pick===t.spy)
+              end('Spy · '+ps[t.spy].name)
+            }else end(ps.map(x=>x.name+' · '+x.text).join(' / '))
+          }
+        })
+      }
+      break
+    }
+    case 5:case 9:case 10:{
+      const labels=g===9?hues:words
+      if(!t.clue&&p.i===0){
+        if(g===5)labels.forEach((s,i)=>add(s,()=>{t.target=i;t.clue='What did '+p.name+' choose?';p.pick=i}))
+        else{prompt='Describe '+(g===9?labels[t.target]:t.pair.join(' + '));input='text';add('Send clue',s=>{t.clue=s;p.pick=-1})}
+      }else if(t.clue&&p.pick===undefined){
+        prompt=t.clue
+        labels.forEach((s,i)=>add(s,()=>{p.pick=i;if(g===10?t.pair.includes(s):t.target===i){p.score++;ps[0].score++}
+          if(all('pick'))end(g===10?t.pair.join(' + '):labels[t.target])}))
+      }
+      break
+    }
+    case 6:
+      if(active){
+        add('Draw',()=>{if(--t.fuse===0){p.score=-1;end(p.name+' drew the fuse')}else{p.score++;next()}})
+        if(!p.pass)add('Pass',()=>{p.pass=true;next()})
+      }break
+    case 7:
+      board='At risk · '+t.pot
+      if(active){
+        add('Roll',()=>{const r=random(6)+1;say(p.name+' rolled '+r);if(r===1){t.pot=0;next(n*3)}else t.pot+=r})
+        add('Bank',()=>{p.score+=t.pot;t.pot=0;next(n*3)})
+      }break
+    case 8:
+      board='Your fleet · '+p.ships.map(i=>i+1).join(', ')+'\nHits · '+p.shots.filter(i=>other.ships.includes(i)).map(i=>i+1).join(', ')
+      if(active)range(16).forEach(i=>{if(!p.shots.includes(i))add(String(i+1),()=>{
+        p.shots.push(i);const hit=other.ships.includes(i);say(p.name+' · '+(i+1)+(hit?' hit':' miss'))
+        if(hit)p.score++
+        if(p.score===3)end(p.name+' wins');else next(32)
+      })});break
+    case 11:
+      if(active){
+        if(t.step%2===0){prompt='Draw '+(t.previous||words[t.target]);input='draw'}
+        else{prompt='Describe the sketch';art=t.previous;input='text'}
+        add('Pass it on',s=>{t.previous=s;if(t.step%2===1)t.captions=[...(t.captions||[]),s];next(n);if(t.done)t.log=t.captions||[];if(t.done)end('Started with '+words[t.target]+(t.step%2===1?' · Final sketch below':''))})
+      }break
+    case 12:case 21:{
+      const set=g===12?facesList:words
+      if(active){
+        const secret=set[t.target]
+        const features=g===12?['Red','Blue','Green','hat']:['Contains o','Contains r','Contains a','Four letters']
+        features.forEach((s,i)=>add(s+'?',()=>{
+          const yes=g===12?secret.includes(s):i===3?secret.length===4:secret.toLowerCase().includes(s.slice(-1))
+          say(s+'? '+(yes?'Yes':'No'));next()
+        }))
+        set.forEach((s,i)=>add('Guess '+s,()=>{if(i===t.target)win(p);else{say(s+' is out');next()}}))
+      }break
+    }
+    case 13:
+      board=hand()
+      if(!p.pick){
+        const show=()=>{p.pick=true;if(all('pick')){
+          const ranks=ps.map(x=>poker(x.hand))
+          ps.forEach(q=>q.score=Number(ranks[q.i]===Math.max(...ranks)))
+          end(ps.map(x=>x.name+' '+x.hand.map(card).join(' ')).join(' / '))
+        }}
+        p.hand.forEach((c,i)=>add('Replace '+card(c),()=>{p.hand[i]=deck.pop();show()}))
+        add('Keep',show)
+      }break
+    case 15:
+      board='Streets · '+t.grid.slice(0,8).map(v=>v<0?'—':ps[v].name).join(' / ')+'\nLocation '+p.position
+      if(active){
+        if(t.buy)add('Buy for 3',()=>{p.score-=3;t.grid[p.position]=p.i;t.buy=false;next()})
+        if(t.buy)add('Skip',()=>{t.buy=false;next()})
+        else add('Roll',()=>{
+          p.position+=1+random(6);if(p.position>=8)p.score+=4;p.position%=8
+          const owner=t.grid[p.position]
+          if(owner<0&&p.score>=3)t.buy=true
+          else{if(owner>=0&&owner!==p.i){ps[owner].score+=2;p.score-=2}next()}
+        })
+      }break
+    case 16:
+      board='Tiles · '+p.hand.join(' ')
+      if(active){
+        if(p.hand.length===2)add('Draw',()=>p.hand.push(random(9)+1))
+        else{
+          const [a,b,c]=p.hand.slice().sort((x,y)=>x-y)
+          if(a===c||(a+1===b&&b+1===c))add('Claim set',()=>win(p))
+          else p.hand.forEach((v,i)=>add('Discard '+v,()=>{p.hand.splice(i,1);next()}))
+        }
+      }break
+    case 17:case 26:{
+      const districts=['Park','Hill','Bay']
+      board='Park / Hill / Bay · '+bag()
+      if(active){
+        const check=()=>{if(p.bag.includes(3))win(p);else next()}
+        add('Draw deed',()=>{p.bag[random(3)]++;check()})
+        if(g===17)t.market.forEach((v,i)=>p.bag.forEach((amount,j)=>{
+          if(amount&&j!==v)add(districts[j]+' → '+districts[v],()=>{p.bag[j]--;p.bag[v]++;t.market[i]=j;check()})
+        }))
+        else if(other.bag.some(Boolean))add('Raid '+other.name,()=>{const j=shuffle(range(3).filter(i=>other.bag[i]))[0];other.bag[j]--;p.bag[j]++;check()})
+      }break
+    }
+    case 19:case 20:case 24:case 27:case 28:{
+      const labels=g===20?['Red','Blue','Gold']:g===24?['Ruby','Jade','Opal']:['Wood','Stone','Fish']
+      board=labels.join(' / ')+' · '+bag()
+      if(active){
+        collect(labels)
+        const spend=(cost,value,title)=>{
+          if(cost.every((v,i)=>v<=p.bag[i]))add(title+' +'+value,()=>{cost.forEach((v,i)=>p.bag[i]-=v);p.score+=value;next(n*8)})
+        }
+        if(g===20){
+          const i=p.score%3;board+='\nNext station · '+labels[i];spend(range(3).map(j=>Number(i===j)),1,'Connect')
+        }else if(g===24){
+          spend([1,1,Number(!p.score)],3,'Workshop');spend([0,0,2],1,'Mine')
+        }else if(g===27)labels.forEach((s,i)=>spend(range(3).map(j=>i===j?2:0),i+1,'Ship '+s))
+        else{
+          spend([1,1,0],2,'Build');spend([0,1,2],4,'Port')
+          if(g===28&&p.bag[2]&&other.score>0)add('Toll',()=>{p.bag[2]--;other.score--;p.score++;next(n*8)})
+        }
+      }break
+    }
+    case 22:
+      board='Trail · '+(t.trail||'Gate')
+      if(active)for(const type of ['Road','Tower','Wall'])add(type,()=>{
+        t.trail=((t.trail||'')+' '+type).trim();p.score++
+        if(t.trail.endsWith('Road Wall Tower')){p.score+=4;t.trail='';say(p.name+' finished a castle')}
+        next(6*n)
+      })
+      prompt='Finish Road → Wall → Tower for four bonus points.';break
+    case 23:{
+      board=hand()+' · Claim '+faces[t.rank]
+      if(active){
+        if(t.claim){
+          const {i,c}=t.claim
+          add('Challenge',()=>{const loser=c%13===t.rank?p:ps[i];loser.hand.push(c);say(card(c)+' · '+loser.name+' takes it');t.claim=null;t.rank=(t.rank+1)%13;if(!ps[i].hand.length)win(ps[i])})
+          add('Accept',()=>{t.claim=null;t.rank=(t.rank+1)%13;if(!ps[i].hand.length)win(ps[i])})
+        }else p.hand.forEach((c,i)=>add('Play '+card(c),()=>{p.hand.splice(i,1);t.claim={i:p.i,c};next(80)}))
+      }break
+    }
+    case 25:
+      board='North / East / West · '+t.cities.join(' / ')
+      if(active)t.cities.forEach((v,i)=>{if(v)add('Treat '+['North','East','West'][i],()=>{
+        t.cities[i]=Math.max(0,v-2);p.score++;next(8*n)
+        if(!t.cities.some(Boolean))end('All cities safe')
+        else if(++t.cities[random(3)]>=6)end('Outbreak · team lost')
+      })});break
+  }
+  if(t.done&&g===11&&t.step%2===1)art=t.previous
+  return {prompt,board,input,art,choices}
+}
+function createNight(g,users,id){
+  const size=[3,8,28].includes(g)?2:g===13?8:g===2?5:g===0?16:g===1?12:g===4?8:6
+  const tables=[]
+  const groups=Math.ceil(users.length/size)
+  for(let i=0;i<groups;i++){
+    const batch=users.filter((_,j)=>j%groups===i)
+    if(batch.length===1&&size===2)batch.push({...batch[0],id:'cpu',name:'Robot'})
+    tables.push(table(g,batch))
+  }
+  return {id,g,tables}
+}
+function move(t,p,index,value,rev){
+  if(t.done||rev!==version(t,p)||!Number.isInteger(index))return false
+  const {choices,input}=controls(t,p)
+  if(rev!==version(t,p)||!choices[index])return false
+  if(input==='text'&&(typeof value!=='string'||!value.trim()||value.length>90))return false
+  if(input==='draw'&&(typeof value!=='string'||!/^([01]{400})$/.test(value)))return false
+  choices[index].run(input?value.trim():undefined)
+  p.actions=(p.actions||0)+1
+  t.rev++
+  while(!t.done&&t.ps[t.turn].id==='cpu'){
+    const bot=controls(t,t.ps[t.turn]).choices
+    if(!bot.length)break
+    bot[random(bot.length)].run()
+  }
+  return true
+}
+function view(t,p){
+  const {choices,...rest}=controls(t,p)
+  return {...rest,choices:t.done?[]:choices.map(c=>c.label),rev:version(t,p),done:t.done,log:t.log,
+    scores:t.ps.map(x=>[x.name,x.score]),turn:[0,1,2,5,9,10,13,14,18].includes(t.g)?'':t.ps[t.turn].name}
+}
+function version(t,p){
+  return t.g===0?t.rev:[1,2,5,9,10,13,14,18].includes(t.g)?(p.actions||0):t.rev
+}
+
+names.splice(0,5,...titles5)
+rules.splice(0,5,...rules5)
+const nights=new WeakMap()
+function hasTables(room){return nights.has(room)}
+function dispatch(room,member,body,id){
+  const host=member.seat===0
+  let night=nights.get(room)
+  if(host&&body.action==='close'&&night&&night.id===body.id){nights.delete(room);night=null}
+  if(host&&body.action==='open'&&!night){
+    const g=body.g
+    if(!Number.isInteger(g)||!names[g])return {error:'Unknown game'}
+    const users=[...room.members.values()].filter(x=>x.seat!==0&&x.connected&&!x.kicked).map(x=>({id:x.id,name:x.name}))
+    const min=[1,18].includes(g)?3:[2,7,13,25].includes(g)?1:2
+    if(users.length<min)return {error:'Invite at least '+min+' guests'}
+    night=createNight(g,shuffle(users),id())
+    nights.set(room,night)
+  }
+  if(!night)return host?{names,rules}:{}
+  const common={id:night.id,name:names[night.g],rule:rules[night.g]}
+  if(host){
+    const results=night.tables.map(t=>({done:t.done||'',scores:t.ps.map(p=>[p.name,p.score]),turn:t.ps[t.turn].name}))
+    return {...common,results}
+  }
+  const i=night.tables.findIndex(t=>t.ps.some(p=>p.id===member.id))
+  if(i<0)return {...common,waiting:true}
+  const t=night.tables[i],p=t.ps.find(x=>x.id===member.id)
+  if(body.action==='play'&&(night.id!==body.id||!move(t,p,body.index,body.value,body.rev)))
+    return {...common,...view(t,p),table:i+1,error:'Turn changed. Check the board.'}
+  return {...common,...view(t,p),table:i+1}
+}
+
+const root=document.querySelector('main')
+const live=false
+let t,mode=0,last=-1,timer,clock,pending='',selected='',current,nonce=0
+const ink='#19172d',cream='#fff6d9',cols=['#ffa77f','#d7adff','#76dfbd','#98baff','#ffdb70']
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+function art(g){
+ const text=(x,y,s,size,color=ink)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+size+'" font-weight="1000" fill="'+color+'" stroke="none">'+s+'</text>'
+ const cardArt=(x,y,r,s,c)=>'<g transform="translate('+x+' '+y+') rotate('+r+')"><rect x="-35" y="-48" width="70" height="96" rx="9" fill="'+ink+'"/><rect x="-38" y="-53" width="70" height="96" rx="9" fill="'+cream+'"/>'+text(-23,-30,g===4?'8':r<0?'A':'K',19,c)+text(0,21,s,51,c)+'</g>'
+ let a=''
+ if(g===0)a='<ellipse cx="147" cy="120" rx="80" ry="10" fill="'+ink+'"/><path d="M70 107V90Q140 53 210 90V107Q140 137 70 107Z" fill="#554ca8"/><ellipse cx="140" cy="90" rx="70" ry="17" fill="'+cream+'"/><path d="M88 89C88 12 192 12 192 89Q140 112 88 89Z" fill="#ff415c"/><path d="M108 65Q113 53 127 52" stroke="white" fill="none" stroke-width="7"/><path d="M140 19V6M93 32L80 17M186 32L199 17"/>'
+ if(g===1)a='<path d="M65 23H182Q198 23 198 40V75Q198 90 181 90H102L75 110V90Q48 90 48 72V42Q48 23 65 23Z" fill="#ffdc63"/>'+text(106,69,'?!',39)+'<path d="M136 60H220Q237 60 237 78V101Q237 116 222 116H211V134L185 116H137Q120 116 120 100V76Q120 60 136 60Z" fill="'+cream+'"/>'+text(179,100,'•••',33)
+ if(g===2||g===4)a=cardArt(110,78,-16,'♠',ink)+cardArt(172,73,16,'♥','#df3657')
+ if(g===3)a='<g transform="translate(140 73) rotate(-7)"><rect x="-84" y="-55" width="168" height="114" rx="15" fill="#5657cf"/>'+range(24).map(i=>'<circle cx="'+(-65+i%6*26)+'" cy="'+(-38+Math.floor(i/6)*26)+'" r="10" stroke-width="2.5" fill="'+([3,8,13,18].includes(i)?'#ffda60':[9,14,15,19,20,21,23].includes(i)?'#ff716c':ink)+'"/>').join('')+'</g>'
+ return '<svg viewBox="0 0 280 148" aria-hidden="true"><g stroke="'+ink+'" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">'+text(31,62,'✦',31)+text(247,98,'✦',25)+a+'</g></svg>'
+}
+function clear5(){clearTimeout(timer);clearInterval(clock);nonce++;root.replaceChildren()}
+function el(tag,txt,cls,parent=root){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;parent.append(e);return e}
+function btn(txt,fn,cls,parent){const b=el('button',txt,cls,parent);b.onclick=fn;return b}
+function brand(){const h=el('header');el('div',null,'logo',h).innerHTML='<i>✦</i> Party Platform';if(t){
+ const nav=el('div',null,'row',h)
+ btn(mode?'Solo vs bots':'Pass & play',()=>{mode=mode?0:1;start5(t.g)},'',nav)
+ btn('All games',()=>{menu()},'',nav)
+ }else el('small','Table club  /  01','label',h)}
+const seats=[4,4,2,2,2]
+const listing=[{"id":"trivia","name":"Quiz Show","blurb":"Fastest correct answer wins the most points. Speed streaks stack up across ten rounds, so a slow start is not a lost night.","players":"2–499","minutes":"10–15","feel":"Competitive","tint":"from-[var(--game-trivia-from)] to-[var(--game-trivia-to)]","colors":["#4f2bff","#8b6bff"],"icon":"\n      <path d=\"M21 11.5a8.4 8.4 0 0 1-8.5 8.4 9 9 0 0 1-3.8-.8L3 21l1.9-5.1A8.3 8.3 0 0 1 4 11.5 8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5Z\" />\n      <path d=\"M9.8 9.3a2.3 2.3 0 0 1 4.5.7c0 1.5-2.3 2.2-2.3 3.4\" />\n      <path d=\"M12 16.6h.01\" />\n    "},{"id":"bluff","name":"Balderdash","blurb":"Everyone writes a convincing lie for a real, ridiculous fact. Then the room votes on which one is true.","players":"3–499","minutes":"10–15","feel":"Cheeky","tint":"from-[var(--game-bluff-from)] to-[var(--game-bluff-to)]","colors":["#ff3d7f","#ff8a5c"],"icon":"\n      <path d=\"M4 4.5c2.7-.6 5.3-.6 8 0v6.2a4 4 0 0 1-4 4 4 4 0 0 1-4-4V4.5Z\" />\n      <path d=\"M12 3.2c2.7-.6 5.3-.6 8 0v9.6a6.4 6.4 0 0 1-6.4 6.4\" />\n      <path d=\"M6.6 8.2h.01M9.4 8.2h.01\" />\n      <path d=\"M6.7 11c.9.7 1.7.7 2.6 0\" />\n    "},{"id":"survey","name":"Family Feud","blurb":"Teams guess the most popular answers from a survey of your own office. The results are always more revealing than the room expects.","players":"4–499","minutes":"15–20","feel":"Team spirit","tint":"from-[var(--game-survey-from)] to-[var(--game-survey-to)]","colors":["#0ea5a5","#38d9a9"],"icon":"\n      <rect x=\"3\" y=\"9\" width=\"5\" height=\"11\" rx=\"1\" />\n      <rect x=\"9.5\" y=\"4\" width=\"5\" height=\"16\" rx=\"1\" />\n      <rect x=\"16\" y=\"12.5\" width=\"5\" height=\"7.5\" rx=\"1\" />\n    "},{"id":"draw","name":"Speed Draw","blurb":"One player draws on their phone while everyone else races to type the answer first. Skill is optional; speed is not.","players":"3–499","minutes":"10–15","feel":"Chaotic","tint":"from-[var(--game-draw-from)] to-[var(--game-draw-to)]","colors":["#f59f00","#ffd43b"],"icon":"\n      <path d=\"M15.6 3.4a2.2 2.2 0 0 1 3.1 0l1.9 1.9a2.2 2.2 0 0 1 0 3.1l-8.3 8.3-5.6 1.2 1.2-5.6 7.7-8.9Z\" />\n      <path d=\"m7.4 15.6 4.4 4.4\" />\n      <path d=\"m13.7 5.3 5 5\" />\n    "},{"id":"colleague","name":"Guess the Colleague","blurb":"Anonymous fun facts from the people in the room. Guess who said what — it works best after people have stopped being polite.","players":"5–499","minutes":"10–15","feel":"Heartwarming","tint":"from-[var(--game-colleague-from)] to-[var(--game-colleague-to)]","colors":["#7048e8","#e599f7"],"icon":"\n      <circle cx=\"10\" cy=\"7.8\" r=\"3.3\" />\n      <path d=\"M3.6 20.2a6.4 6.4 0 0 1 12.8 0\" />\n      <circle cx=\"17.4\" cy=\"16\" r=\"3.1\" />\n      <path d=\"m19.8 18.4 1.8 1.8\" />\n    "},{"id":"festive","name":"Christmas & Bible Quiz","blurb":"The quiz you already know, wearing a paper crown. The Nativity, carols and scripture, drawn from a 52-question festive bank.","players":"2–499","minutes":"10–15","feel":"Festive","tint":"from-[var(--game-festive-from)] to-[var(--game-festive-to)]","colors":["#0f5132","#c9a227"],"icon":"\n      <path d=\"M12 2.6 13.4 5h-2.8L12 2.6Z\" />\n      <path d=\"M12 6.4 7.6 11h8.8L12 6.4Z\" />\n      <path d=\"M12 10.6 6.2 16h11.6L12 10.6Z\" />\n      <path d=\"M12 16v3.2\" />\n      <path d=\"M9.4 21.4h5.2\" />\n    "},{"id":"quick-bell","table":0,"name":"Quick Bell","blurb":"Buzz first to get 12 seconds to answer. Miss and your rivals get a shot at the same question.","players":"2–16","minutes":"3–5","feel":"Fastest finger","tint":"from-[var(--game-trivia-from)] to-[var(--game-trivia-to)]","colors":["#4f2bff","#8b6bff"],"icon":"\n      <path d=\"M3 18h18v3H3zM5 18a7 7 0 0 1 14 0M12 3v4M3 6l3 3M21 6l-3 3\" />\n    "},{"id":"punchline","table":1,"name":"Punchline Club","blurb":"Write a funny response, then vote for a favourite. The writers are revealed after each vote.","players":"3–12","minutes":"5–10","feel":"Comedy","tint":"from-[var(--game-bluff-from)] to-[var(--game-bluff-to)]","colors":["#ff3d7f","#ff8a5c"],"icon":"\n      <path d=\"M4 4h16v13h-6l-5 4v-4H4zM8 9h.2M16 9h.2M9 12q3 3 6 0\" />\n    "},{"id":"blackjack","table":2,"name":"Blackjack","blurb":"Hit or stand against the dealer. Get as close to 21 as you can without going over.","players":"1–5","minutes":"2–5","feel":"Cards","tint":"from-[var(--game-colleague-from)] to-[var(--game-colleague-to)]","colors":["#7048e8","#e599f7"],"icon":"\n      <rect x=\"5\" y=\"2\" width=\"14\" height=\"20\" rx=\"2\" />\n      <path d=\"m12 7 4 5-4 5-4-5z\" />\n    "},{"id":"four","table":3,"name":"Four in a Row","blurb":"Drop a disc into any open column. Line up four in any direction before your opponent does.","players":"2","minutes":"5–10","feel":"Strategy","tint":"from-[var(--game-survey-from)] to-[var(--game-survey-to)]","colors":["#0ea5a5","#38d9a9"],"icon":"<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><circle cx=\"4.5\" cy=\"17\" r=\"1.4\"/><circle cx=\"9.5\" cy=\"13.75\" r=\"1.4\"/><circle cx=\"14.5\" cy=\"10.5\" r=\"1.4\"/><circle cx=\"19.5\" cy=\"7.25\" r=\"1.4\"/>"},{"id":"eights","table":4,"name":"Crazy Eights","blurb":"Match the suit or rank. Play an eight to switch suits and race to empty your hand.","players":"2–8","minutes":"5–10","feel":"Cards","tint":"from-[var(--game-draw-from)] to-[var(--game-draw-to)]","colors":["#f59f00","#ffd43b"],"icon":"\n      <rect x=\"6\" y=\"3\" width=\"13\" height=\"18\" rx=\"2\" transform=\"rotate(10 12 12)\" />\n      <circle cx=\"13\" cy=\"9\" r=\"2.5\" />\n      <circle cx=\"12\" cy=\"14.5\" r=\"3\" />\n    "}]
+let scrollBack=0
+const packs={"festive":[{"id":"x-nat-01","category":"The Nativity","text":"In which town was Jesus born?","options":["Nazareth","Bethlehem","Jerusalem","Jericho"],"correctIndex":1,"explanation":"Bethlehem, in Judea. Luke's Gospel ties the birth there to the census of Caesar Augustus."},{"id":"x-nat-02","category":"The Nativity","text":"What was Jesus laid in after he was born?","options":["A wooden cradle","A manger","A woven basket","A bed of straw"],"correctIndex":1,"explanation":"A manger — the feeding trough for animals. The word means 'to eat' in French."},{"id":"x-nat-03","category":"The Nativity","text":"Who was the Roman emperor when the census that brought Mary and Joseph to Bethlehem was ordered?","options":["Nero","Tiberius","Caesar Augustus","Julius Caesar"],"correctIndex":2,"explanation":"Luke 2 begins: 'In those days Caesar Augustus issued a decree that a census should be taken.'"},{"id":"x-nat-04","category":"The Nativity","text":"Which angel told Mary she would give birth to Jesus?","options":["Michael","Raphael","Gabriel","Uriel"],"correctIndex":2,"explanation":"Gabriel also appears to Zechariah and, in Matthew, to Joseph — but in a dream."},{"id":"x-nat-05","category":"The Nativity","text":"What did the angel tell the shepherds they would find as a sign?","options":["A baby in a manger","A star over the town","Three kings arriving","A choir in the temple"],"correctIndex":0,"explanation":"Luke 2:12. The most ordinary image possible, offered as the sign of something extraordinary."},{"id":"x-nat-06","category":"The Nativity","text":"How many wise men does the Bible say visited?","options":["Three","Two","Twelve","It does not say"],"correctIndex":3,"explanation":"Matthew mentions three gifts — gold, frankincense and myrrh — and never a number of men. Three is an inference everyone has made for centuries."},{"id":"x-nat-07","category":"The Nativity","text":"What were the three gifts brought by the Magi?","options":["Gold, salt and oil","Gold, frankincense and myrrh","Silver, frankincense and wine","Gold, linen and spices"],"correctIndex":1,"explanation":"Gold for a king, frankincense used in worship, myrrh used in burial — the gifts foreshadow the whole story."},{"id":"x-nat-08","category":"The Nativity","text":"Who warned the Magi in a dream not to return to Herod?","options":["An angel","Joseph","A prophet in the temple","The prophetess Anna"],"correctIndex":0,"explanation":"Matthew 2:12. They went home by another route, which is when Herod's plan collapsed."},{"id":"x-nat-09","category":"The Nativity","text":"Jesus's mother was Mary. Who was his earthly father?","options":["Joseph","Zechariah","Simeon","Nicodemus"],"correctIndex":0,"explanation":"Joseph, a carpenter by trade, described as a righteous man."},{"id":"x-nat-10","category":"The Nativity","text":"Which Gospel opens with 'In the beginning was the Word'?","options":["Matthew","Mark","Luke","John"],"correctIndex":3,"explanation":"John's Gospel does not tell the nativity story at all — it starts before creation and works back."},{"id":"x-nat-11","category":"The Nativity","text":"The family escaped to which country to escape Herod?","options":["Egypt","Babylon","Syria","Greece"],"correctIndex":0,"explanation":"Matthew 2:13. The flight to Egypt echoes Israel's own story of being called out of Egypt."},{"id":"x-nat-12","category":"The Nativity","text":"What did the host of angels say to the shepherds, in the famous opening words?","options":["'Fear not, I bring you good tidings'","'Glory to God in the highest'","'Behold, a child is born this day'","'Peace be with you on this night'"],"correctIndex":0,"explanation":"Luke 2:10. The 'Glory to God in the highest' comes a few verses later, from the heavenly host."},{"id":"x-bib-01","category":"The Bible","text":"How many books are in the Protestant Bible?","options":["66","39","72","27"],"correctIndex":0,"explanation":"39 in the Old Testament and 27 in the New. Catholic and Orthodox canons include additional books."},{"id":"x-bib-02","category":"The Bible","text":"Which is the shortest book of the Bible by number of words?","options":["Jude","Obadiah","3 John","Philemon"],"correctIndex":2,"explanation":"3 John, with roughly 219 words in the Greek — barely a page."},{"id":"x-bib-03","category":"The Bible","text":"Which book of the Bible has the most chapters?","options":["Genesis","Isaiah","Psalms","Jeremiah"],"correctIndex":2,"explanation":"Psalms has 150 chapters, and also the most verses of any book."},{"id":"x-bib-04","category":"The Bible","text":"Who led the Israelites out of slavery in Egypt?","options":["Abraham","Joshua","Moses","Aaron"],"correctIndex":2,"explanation":"Moses, with his brother Aaron as his spokesman. Joshua led them into Canaan afterwards."},{"id":"x-bib-05","category":"The Bible","text":"What did David use to defeat Goliath?","options":["A sword","A spear","A sling and a stone","A bow and arrow"],"correctIndex":2,"explanation":"1 Samuel 17. He famously refused the king's armour because he had not tested it."},{"id":"x-bib-06","category":"The Bible","text":"Who was swallowed by a great fish?","options":["Jonah","Job","Elijah","Elisha"],"correctIndex":0,"explanation":"The book of Jonah. He was running from an errand in Nineveh, and the fish was the interruption."},{"id":"x-bib-07","category":"The Bible","text":"How many days and nights did it rain during the flood?","options":["7","40","100","120"],"correctIndex":1,"explanation":"40 days and 40 nights — a recurring number in scripture, also the length of Moses on Sinai and Jesus in the wilderness."},{"id":"x-bib-08","category":"The Bible","text":"Which disciple walked on water toward Jesus?","options":["John","James","Peter","Andrew"],"correctIndex":2,"explanation":"Peter did — and briefly sank, which is the part everyone remembers."},{"id":"x-bib-09","category":"The Bible","text":"What is the first book of the Bible?","options":["Exodus","Genesis","Job","Psalms"],"correctIndex":1,"explanation":"Genesis, whose name means 'origin' or 'beginning'."},{"id":"x-bib-10","category":"The Bible","text":"Which garden was Adam and Eve placed in?","options":["Eden","Gethsemane","Nain","Hebron"],"correctIndex":0,"explanation":"The Garden of Eden. Gethsemane is where Jesus prayed on the night he was arrested — much later, much smaller."},{"id":"x-bib-11","category":"The Bible","text":"How many disciples did Jesus choose as his apostles?","options":["7","10","12","70"],"correctIndex":2,"explanation":"Twelve, matching the twelve tribes of Israel. He also sent out seventy others later."},{"id":"x-bib-12","category":"The Bible","text":"Which sea did Moses part?","options":["The Dead Sea","The Sea of Galilee","The Red Sea","The Mediterranean"],"correctIndex":2,"explanation":"The Red Sea, in the book of Exodus. The Sea of Galilee is where Jesus later calmed a storm."},{"id":"x-bib-13","category":"The Bible","text":"Who betrayed Jesus for thirty pieces of silver?","options":["Peter","Thomas","Judas Iscariot","Matthew"],"correctIndex":2,"explanation":"Judas Iscariot, the group's treasurer. The sum was the price set for a slave in Exodus."},{"id":"x-bib-14","category":"The Bible","text":"Which book of the Bible comes last?","options":["Revelation","Acts","Jude","Malachi"],"correctIndex":0,"explanation":"Revelation — the only book with a promise of blessing for anyone who reads it aloud."},{"id":"x-bib-15","category":"The Bible","text":"What was the name of the garden where Jesus prayed before his arrest?","options":["Eden","Gethsemane","Bethany","Cana"],"correctIndex":1,"explanation":"Gethsemane, at the foot of the Mount of Olives, meaning 'oil press'."},{"id":"x-bib-16","category":"The Bible","text":"At which event did Jesus turn water into wine?","options":["A wedding in Cana","The Last Supper","The feeding of the five thousand","His baptism"],"correctIndex":0,"explanation":"The wedding at Cana, in John's Gospel — his first recorded miracle, and a good one for a party quiz."},{"id":"x-chr-01","category":"Christmas","text":"In which month is Christmas celebrated?","options":["November","December","January","March"],"correctIndex":1,"explanation":"25 December in the Western churches; 7 January for many Orthodox churches still on the Julian calendar."},{"id":"x-chr-02","category":"Christmas","text":"What is the traditional colour of Santa's suit?","options":["Green","Blue","Red","Purple"],"correctIndex":2,"explanation":"Red and white, cemented in the popular imagination by 20th-century advertising illustration."},{"id":"x-chr-03","category":"Christmas","text":"Which reindeer is said to have a very shiny nose?","options":["Dasher","Rudolph","Blitzen","Comet"],"correctIndex":1,"explanation":"Rudolph — and he was invented by a department-store copywriter in 1939, not by folklore."},{"id":"x-chr-04","category":"Christmas","text":"What plant with white berries is traditionally hung for kissing?","options":["Holly","Mistletoe","Ivy","Poinsettia"],"correctIndex":1,"explanation":"Mistletoe. Holly and ivy are the other two in the old carol 'The Holly and the Ivy'."},{"id":"x-chr-05","category":"Christmas","text":"In the song 'The Twelve Days of Christmas', what is given on the first day?","options":["Two turtle doves","A partridge in a pear tree","Three French hens","Five gold rings"],"correctIndex":1,"explanation":"A partridge in a pear tree — and the gifts accumulate, so there are 364 in total by day twelve."},{"id":"x-chr-06","category":"Christmas","text":"What do people traditionally hang on the fireplace for Santa to fill?","options":["A wreath","A stocking","A garland","A bell"],"correctIndex":1,"explanation":"Stockings, from the legend of coins dropped down a chimney into stockings hung to dry."},{"id":"x-chr-07","category":"Christmas","text":"Which bird is traditionally eaten for Christmas dinner in many countries?","options":["Chicken","Turkey","Duck","Pheasant"],"correctIndex":1,"explanation":"Turkey — though goose was the earlier English tradition, and still is in much of Europe."},{"id":"x-chr-08","category":"Christmas","text":"In much of India, what does the star on a Christmas display represent?","options":["The North Star","The Star of Bethlehem","The morning star","A guiding lantern"],"correctIndex":1,"explanation":"The Star of Bethlehem that the Magi followed. In Kerala and Goa, star lanterns are hung in windows through December."},{"id":"x-chr-09","category":"Christmas","text":"What is the name of the traditional Christmas cake eaten in Kerala?","options":["Plum cake","Stollen","Panettone","Fruitcake"],"correctIndex":0,"explanation":"Plum cake, though it usually contains no plums — the name survived, the fruit did not. What's in it is raisins, candied peel and spice."},{"id":"x-chr-10","category":"Christmas","text":"Which carol begins 'Silent night, holy night'?","options":["Silent Night","O Holy Night","Away in a Manger","Hark! The Herald Angels Sing"],"correctIndex":0,"explanation":"Written in German in 1818 ('Stille Nacht') and now sung in around 300 languages."},{"id":"x-chr-11","category":"Christmas","text":"What is traditionally placed at the top of a Christmas tree?","options":["A star or an angel","A wreath","A candle","A bell"],"correctIndex":0,"explanation":"Usually a star for the Star of Bethlehem, or an angel for the heavenly host."},{"id":"x-chr-12","category":"Christmas","text":"In the Nordic countries, who traditionally leads the Christmas greeting?","options":["Julbock, a straw goat","Little Joseph","A gnome in a red hat","Saint Nicholas"],"correctIndex":0,"explanation":"The Yule goat, a straw figure from Norse tradition. Gavle's giant version is famous for being burned down."},{"id":"x-chr-13","category":"Christmas","text":"What is the traditional sweet bread of Italy at Christmas?","options":["Panettone","Stollen","Gingerbread","Brioche"],"correctIndex":0,"explanation":"Panettone, from Milan; Stollen is its German counterpart. Both are dense, dried-fruit breads."},{"id":"x-chr-14","category":"Christmas","text":"What is the name of the eight-sided spinning top played at Hanukkah?","options":["Dreidel","Menorah","Latke","Sufganiyah"],"correctIndex":0,"explanation":"A dreidel, bearing four Hebrew letters. It's a different festival to Christmas — awkwardly so, in a party quiz."},{"id":"x-chr-15","category":"Christmas","text":"Which plant's red and green leaves are the classic Christmas houseplant?","options":["Poinsettia","Holly","Amaryllis","Cyclamen"],"correctIndex":0,"explanation":"The poinsettia, native to Mexico, where it's called 'Flower of the Holy Night'."},{"id":"x-chr-16","category":"Christmas","text":"What do you call a house-to-house group singing Christmas songs?","options":["Carol singers","A choir","A band","A chorus"],"correctIndex":0,"explanation":"Carol singing. In Goa and Kerala, carol groups often carry instruments through the neighbourhood late into the night."},{"id":"x-mix-1","category":"Festive Mix","text":"Which Gospel opens with the nativity story and a census?","options":["Matthew","Mark","Luke","John"],"correctIndex":2,"explanation":"Luke, who also gives us the shepherds and the manger. Matthew tells a different version, with the Magi and the flight to Egypt."},{"id":"x-mix-2","category":"Festive Mix","text":"Who was the king of Judea when Jesus was born?","options":["Herod the Great","Caesar Augustus","Pontius Pilate","Herod Antipas"],"correctIndex":0,"explanation":"Herod the Great. His son, Herod Antipas, is the one active later during Jesus's ministry and the trial."},{"id":"x-mix-3","category":"Festive Mix","text":"What is the name of the song in which an angel says 'Do not be afraid'?","options":["Angels We Have Heard on High","Hark! The Herald Angels Sing","O Come All Ye Faithful","Joy to the World"],"correctIndex":1,"explanation":"'Hark! The Herald Angels Sing', written by Charles Wesley. 'Do not be afraid' is the angel's recurring opening line across scripture."},{"id":"x-mix-4","category":"Festive Mix","text":"Which prophet foretold the birth in Bethlehem?","options":["Isaiah","Micah","Jeremiah","Amos"],"correctIndex":1,"explanation":"Micah 5:2 names Bethlehem specifically. Matthew quotes it when the Magi arrive in Jerusalem."},{"id":"x-mix-5","category":"Festive Mix","text":"How old was Jesus when he was found in the temple teaching?","options":["8","12","15","20"],"correctIndex":1,"explanation":"Twelve. His parents found him after a day of travelling home, then three days of searching."},{"id":"x-mix-6","category":"Festive Mix","text":"What did the shepherds see before the angel appeared to them?","options":["A bright light","A star falling","The glory of the Lord","A choir on the hill"],"correctIndex":2,"explanation":"Luke 2:9 — 'the glory of the Lord shone around them, and they were terrified.' Which is why the first words were 'Do not be afraid'."},{"id":"x-mix-7","category":"Festive Mix","text":"Which of these is NOT one of the traditional names for the Christmas season?","options":["Yuletide","Noel","Advent","Lent"],"correctIndex":3,"explanation":"Lent is the forty days before Easter. Advent is the four weeks running up to Christmas."},{"id":"x-mix-8","category":"Festive Mix","text":"In the carol 'O Come, All Ye Faithful', what word is repeated in the chorus?","options":["Hallelujah","Glorious","Emmanuel","Bethlehem"],"correctIndex":0,"explanation":"'O come, let us adore him, Christ the Lord' — and 'Hallelujah' recurs in the Latin original, 'Adeste Fideles'."}],"trivia":[{"id":"in-01","category":"India","text":"What is the capital of India?","options":["Mumbai","New Delhi","Kolkata","Chennai"],"correctIndex":1,"explanation":"New Delhi has been the capital since 1911, when the British moved it from Kolkata."},{"id":"in-02","category":"India","text":"Which Indian city is known as the 'Silicon Valley of India'?","options":["Hyderabad","Pune","Bengaluru","Gurugram"],"correctIndex":2,"explanation":"Bengaluru earned the name from its concentration of IT services and startups."},{"id":"in-03","category":"India","text":"How many minutes is a standard lunch break in most Indian offices?","options":["30 minutes","45 minutes","60 minutes","90 minutes"],"correctIndex":0,"explanation":"Thirty minutes is the most common, though the chai break afterwards is non-negotiable."},{"id":"in-04","category":"India","text":"Which festival is known as the 'Festival of Lights'?","options":["Holi","Diwali","Pongal","Onam"],"correctIndex":1,"explanation":"Diwali celebrates the triumph of light over darkness with lamps and fireworks."},{"id":"in-05","category":"India","text":"What is the national animal of India?","options":["Asian elephant","Bengal tiger","Indian peacock","Snow leopard"],"correctIndex":1,"explanation":"The Bengal tiger was declared the national animal in 1973."},{"id":"in-06","category":"India","text":"Which Indian state has the longest coastline?","options":["Gujarat","Tamil Nadu","Andhra Pradesh","Maharashtra"],"correctIndex":0,"explanation":"Gujarat's coastline runs about 1,600 km along the Arabian Sea."},{"id":"in-07","category":"India","text":"The 'Chai' in a typical Indian office is usually served with what?","options":["Milk and sugar","Lemon only","No milk, no sugar","Iced"],"correctIndex":0,"explanation":"Masala chai is brewed with milk, sugar and spices — the default in most offices."},{"id":"in-08","category":"India","text":"Which technology hub is home to the Indian headquarters of many global IT firms in the north?","options":["Bengaluru","Gurugram","Kochi","Bhubaneswar"],"correctIndex":1,"explanation":"Gurugram, next to Delhi, hosts the northern offices of many multinationals."},{"id":"in-09","category":"India","text":"What does the abbreviation 'NRI' stand for?","options":["Non-Resident Indian","National Railway Institute","New Retail Investor","Northern Region Index"],"correctIndex":0,"explanation":"NRI means Non-Resident Indian — an Indian citizen living abroad."},{"id":"in-10","category":"India","text":"Which Indian city hosts the famous 'Marine Drive' promenade?","options":["Mumbai","Goa","Visakhapatnam","Puri"],"correctIndex":0,"explanation":"Marine Drive in Mumbai glows at night and is nicknamed the 'Queen's Necklace'."},{"id":"gk-01","category":"General","text":"How many continents are there?","options":["5","6","7","8"],"correctIndex":2,"explanation":"Most systems count seven: Africa, Antarctica, Asia, Europe, North and South America, and Oceania."},{"id":"gk-02","category":"General","text":"What is the largest planet in our solar system?","options":["Earth","Saturn","Jupiter","Neptune"],"correctIndex":2,"explanation":"Jupiter is so large that every other planet could fit inside it."},{"id":"gk-03","category":"General","text":"Which company created the first mass-market smartphone with a multi-touch screen?","options":["Nokia","Apple","BlackBerry","Samsung"],"correctIndex":1,"explanation":"The original iPhone in 2007 set the template every phone still follows."},{"id":"gk-04","category":"General","text":"What does 'HTTP' stand for?","options":["HyperText Transfer Protocol","High Transfer Text Protocol","Hyperlink Text Transport Process","Host Transfer Type Protocol"],"correctIndex":0,"explanation":"HyperText Transfer Protocol is how browsers and servers exchange pages."},{"id":"gk-05","category":"General","text":"How many colours are in a rainbow in the traditional seven-colour list?","options":["5","6","7","8"],"correctIndex":2,"explanation":"Seven: red, orange, yellow, green, blue, indigo, violet. A rainbow is really a continuum."},{"id":"gk-06","category":"General","text":"Which of these is NOT a JavaScript data type?","options":["symbol","bigint","boolean","integer"],"correctIndex":3,"explanation":"JavaScript has `number`, not `integer` as a distinct type."},{"id":"gk-07","category":"General","text":"What is the chemical symbol for gold?","options":["Go","Gd","Au","Ag"],"correctIndex":2,"explanation":"Au comes from the Latin 'aurum'. Ag is silver."},{"id":"gk-08","category":"General","text":"In a standard deck of cards, how many hearts are there?","options":["12","13","14","26"],"correctIndex":1,"explanation":"Thirteen per suit — ace through king."},{"id":"gk-09","category":"General","text":"Which ocean is the largest?","options":["Atlantic","Indian","Pacific","Arctic"],"correctIndex":2,"explanation":"The Pacific covers about a third of Earth's surface."},{"id":"gk-10","category":"General","text":"What does 'CPU' stand for?","options":["Central Processing Unit","Computer Power Unit","Core Program Utility","Central Program Unit"],"correctIndex":0,"explanation":"Central Processing Unit — the chip that executes instructions."},{"id":"wk-01","category":"Work","text":"In agile software teams, what does 'MVP' most often stand for?","options":["Most Valuable Player","Minimum Viable Product","Main Version Plan","Multi-Vector Protocol"],"correctIndex":1,"explanation":"Minimum Viable Product: the smallest release that teaches you something."},{"id":"wk-02","category":"Work","text":"What is the purpose of a 'stand-up' meeting?","options":["To assign blame","To share progress and blockers briefly","To write documentation","To plan the quarter"],"correctIndex":1,"explanation":"A short daily sync on what was done, what's next and what's blocked."},{"id":"wk-03","category":"Work","text":"In a code review, what does 'LGTM' usually mean?","options":["Let's Go To Meeting","Looks Good To Me","Long Gaps To Merge","Let's Get To Modernise"],"correctIndex":1,"explanation":"Looks Good To Me — informal approval."},{"id":"wk-04","category":"Work","text":"What does a 'retrospective' at the end of a sprint focus on?","options":["Estimating the next sprint","What went well and what to change","Demoing features to customers","Signing off the budget"],"correctIndex":1,"explanation":"The retro is about the team's process, not the product demo."},{"id":"wk-05","category":"Work","text":"Which of these is a common cause of 'Zoom fatigue'?","options":["Too many back-to-back video calls","Using a microphone","Taking notes","Muting yourself"],"correctIndex":0,"explanation":"Back-to-back calls with no breaks is the most cited cause."},{"id":"wk-06","category":"Work","text":"In project management, what does a 'critical path' describe?","options":["The shortest possible project","The sequence of tasks that determines the project length","The riskiest task","The most expensive task"],"correctIndex":1,"explanation":"Any delay on the critical path delays the whole project."},{"id":"wk-07","category":"Work","text":"What is a 'burn-down chart' used for?","options":["Tracking remaining work over time","Tracking team morale","Tracking server load","Tracking expenses"],"correctIndex":0,"explanation":"It shows work remaining against time, ideal versus actual."},{"id":"wk-08","category":"Work","text":"What does 'OKR' stand for in goal setting?","options":["Objectives and Key Results","Operational Key Requirements","Outcome KPI Review","Organised Key Results"],"correctIndex":0,"explanation":"Objectives (the goal) and Key Results (how you measure it)."},{"id":"wk-09","category":"Work","text":"In a typical office, what does the 'reply all' button most often cause?","options":["Faster decisions","An email storm","Better documentation","Fewer meetings"],"correctIndex":1,"explanation":"A reply-all storm is a genuine corporate hazard."},{"id":"wk-10","category":"Work","text":"What is 'technical debt'?","options":["Money owed to a software vendor","The future cost of shortcuts taken now","A licence fee","A hardware loan"],"correctIndex":1,"explanation":"Shortcuts now cost more to fix later — that accumulated cost is the debt."}],"survey":[{"id":"survey-001","prompt":"Name something everyone does in the first ten minutes at work.","answers":[{"id":"survey-001-a1","text":"Check email","points":34,"aliases":["Email","Emails","Inbox","Check inbox","Mail"]},{"id":"survey-001-a2","text":"Get coffee","points":27,"aliases":["Coffee","Chai","Tea","Make tea","Grab a coffee"]},{"id":"survey-001-a3","text":"Say good morning","points":18,"aliases":["Greet everyone","Morning greetings","Say hi","Good morning"]},{"id":"survey-001-a4","text":"Log in","points":12,"aliases":["Login","Sign in","Log on","Open laptop"]},{"id":"survey-001-a5","text":"Check the group chat","points":9,"aliases":["WhatsApp","Slack","Check notifications","Team chat"]}]},{"id":"survey-002","prompt":"Name the most common excuse for being late to a meeting.","answers":[{"id":"survey-002-a1","text":"Traffic","points":38,"aliases":["Bad traffic","Jams","Traffic jam","Stuck in traffic"]},{"id":"survey-002-a2","text":"Was in another meeting","points":24,"aliases":["Another meeting","Previous call","Overran","Back to back"]},{"id":"survey-002-a3","text":"Network issue","points":15,"aliases":["Internet down","Bad connection","Wifi problem","Connection issue"]},{"id":"survey-002-a4","text":"Did not see the invite","points":12,"aliases":["Missed the invite","No invite","Calendar issue"]},{"id":"survey-002-a5","text":"Overslept","points":8,"aliases":["Slept in","Alarm did not ring","Woke up late"]}]},{"id":"survey-003","prompt":"Name a food people bring to an office party.","answers":[{"id":"survey-003-a1","text":"Samosa","points":31,"aliases":["Samosas","Samose","Singara"]},{"id":"survey-003-a2","text":"Cake","points":26,"aliases":["Birthday cake","Pastry","Brownie"]},{"id":"survey-003-a3","text":"Pizza","points":20,"aliases":["Pizzas","Margherita"]},{"id":"survey-003-a4","text":"Biryani","points":14,"aliases":["Briyani","Biryani rice","Pulao"]},{"id":"survey-003-a5","text":"Chips","points":9,"aliases":["Crisps","Nachos","Wafers","Lays"]}]},{"id":"survey-004","prompt":"Name something you would find in a colleague's desk drawer.","answers":[{"id":"survey-004-a1","text":"Pen","points":29,"aliases":["Pens","Stationery","Ballpoint","Marker"]},{"id":"survey-004-a2","text":"Snacks","points":25,"aliases":["Biscuits","Chocolate","Chips","Namkeen","Cadbury"]},{"id":"survey-004-a3","text":"Charger","points":19,"aliases":["Phone charger","Cable","Adapter","Power bank"]},{"id":"survey-004-a4","text":"Headphones","points":15,"aliases":["Earphones","Earbuds","Airpods"]},{"id":"survey-004-a5","text":"Notebook","points":12,"aliases":["Diary","Notepad","Sticky notes","Post its"]}]},{"id":"survey-005","prompt":"Name the most annoying habit a coworker can have.","answers":[{"id":"survey-005-a1","text":"Talking too loudly","points":33,"aliases":["Loud talking","Loud","Shouting","Being loud"]},{"id":"survey-005-a2","text":"Interrupting","points":27,"aliases":["Cutting in","Interrupts","Talking over people"]},{"id":"survey-005-a3","text":"Being late","points":18,"aliases":["Always late","Latecomer","Lateness"]},{"id":"survey-005-a4","text":"Micromanaging","points":12,"aliases":["Micromanager","Micromanagement","Bossy"]},{"id":"survey-005-a5","text":"Replying all","points":10,"aliases":["Reply all","CCing everyone","Reply all email"]}]},{"id":"survey-006","prompt":"Name a drink that keeps the office running.","answers":[{"id":"survey-006-a1","text":"Coffee","points":36,"aliases":["Filter coffee","Cold coffee","Espresso","Latte"]},{"id":"survey-006-a2","text":"Tea","points":31,"aliases":["Chai","Masala chai","Chaay","Cup of tea"]},{"id":"survey-006-a3","text":"Water","points":16,"aliases":["Bottled water","Water bottle","Plain water"]},{"id":"survey-006-a4","text":"Green tea","points":9,"aliases":["Herbal tea","Matcha"]},{"id":"survey-006-a5","text":"Buttermilk","points":8,"aliases":["Lassi","Chaas","Curd drink"]}]},{"id":"survey-007","prompt":"Name something you say when the internet goes down.","answers":[{"id":"survey-007-a1","text":"Is it just me?","points":32,"aliases":["Is anyone else disconnected","Just me","Only me"]},{"id":"survey-007-a2","text":"Turn it off and on","points":25,"aliases":["Restart","Reboot the router","Switch it off and on"]},{"id":"survey-007-a3","text":"Call IT","points":20,"aliases":["Raise a ticket","Helpdesk","IT support","Call the IT team"]},{"id":"survey-007-a4","text":"Check the wifi","points":13,"aliases":["WiFi","Check network","Connect to wifi","Hotspot"]},{"id":"survey-007-a5","text":"Use mobile data","points":10,"aliases":["Hotspot from phone","Mobile hotspot","Tether","4G"]}]},{"id":"survey-008","prompt":"Name a place colleagues go for a team lunch.","answers":[{"id":"survey-008-a1","text":"Restaurant","points":30,"aliases":["Restaurants","Fine dining","Sit down place"]},{"id":"survey-008-a2","text":"Cafe","points":26,"aliases":["Coffee shop","Cafeteria","Canteen"]},{"id":"survey-008-a3","text":"Buffet place","points":18,"aliases":["Buffet","Unlimited thali","Thali place"]},{"id":"survey-008-a4","text":"Food court","points":15,"aliases":["Mall food court","Food Court"]},{"id":"survey-008-a5","text":"Street food","points":11,"aliases":["Chaat","Golgappa","Pani puri","Street stalls"]}]},{"id":"survey-009","prompt":"Name something you would never say to your manager.","answers":[{"id":"survey-009-a1","text":"I have nothing to do","points":31,"aliases":["Nothing to do","I am free","No work"]},{"id":"survey-009-a2","text":"That is a bad idea","points":27,"aliases":["Bad idea","That is stupid","Terrible idea"]},{"id":"survey-009-a3","text":"I forgot","points":19,"aliases":["Forgot it","I forgot about it","Slipped my mind"]},{"id":"survey-009-a4","text":"Your meeting was pointless","points":13,"aliases":["Waste of time","Pointless meeting","That meeting was useless"]},{"id":"survey-009-a5","text":"I am resigning","points":10,"aliases":["I quit","Here is my resignation","Resignation"]}]},{"id":"survey-010","prompt":"Name the most used emoji in work chats.","answers":[{"id":"survey-010-a1","text":"Thumbs up","points":35,"aliases":["Thumbsup","Like","Ok hand","Thumb"]},{"id":"survey-010-a2","text":"Laughing","points":28,"aliases":["LOL","Tears of joy","Laughing emoji","Haha"]},{"id":"survey-010-a3","text":"Praying hands","points":17,"aliases":["Namaste","Thanks emoji","Folded hands","Please"]},{"id":"survey-010-a4","text":"Crying","points":11,"aliases":["Sad","Sobbing","Tears"]},{"id":"survey-010-a5","text":"Rocket","points":9,"aliases":["Launch","Lets go","Ship it"]}]},{"id":"survey-011","prompt":"Name a thing people do in the last hour of work.","answers":[{"id":"survey-011-a1","text":"Clear the inbox","points":29,"aliases":["Check email","Email cleanup","Reply to pending mail"]},{"id":"survey-011-a2","text":"Plan tomorrow","points":26,"aliases":["Make a to do list","Tomorrow's plan","Update tracker"]},{"id":"survey-011-a3","text":"Pack up","points":20,"aliases":["Shut the laptop","Get ready to leave","Tidy the desk"]},{"id":"survey-011-a4","text":"Take one last tea break","points":13,"aliases":["Tea break","Chai break","Last coffee"]},{"id":"survey-011-a5","text":"Finish a quick task","points":12,"aliases":["Last few tasks","Wrap up work","Close tickets"]}]},{"id":"survey-012","prompt":"Name something found in every conference room.","answers":[{"id":"survey-012-a1","text":"Whiteboard","points":32,"aliases":["White board","Caution board","Marker board"]},{"id":"survey-012-a2","text":"Projector","points":27,"aliases":["Screen","TV","Display","Monitor"]},{"id":"survey-012-a3","text":"Chairs","points":18,"aliases":["Chair","Seats","Office chairs"]},{"id":"survey-012-a4","text":"A dead marker","points":13,"aliases":["Marker","Pen","Dry marker","Markers"]},{"id":"survey-012-a5","text":"Water bottles","points":10,"aliases":["Water","Bottles","Glasses"]}]}],"draw":[{"id":"draw-001","word":"sun","tier":1},{"id":"draw-002","word":"moon","tier":1},{"id":"draw-003","word":"star","tier":1},{"id":"draw-004","word":"tree","tier":1},{"id":"draw-005","word":"house","tier":1},{"id":"draw-006","word":"car","tier":1},{"id":"draw-007","word":"boat","tier":1},{"id":"draw-008","word":"fish","tier":1},{"id":"draw-009","word":"bird","tier":1},{"id":"draw-010","word":"cat","tier":1},{"id":"draw-011","word":"dog","tier":1},{"id":"draw-012","word":"hat","tier":1}],"bluff":[{"id":"bluff-001","prompt":"The world's most common workplace pet is the ___.","truth":"The office plant","placeholders":["A goldfish named Kevin","The printer","A very tired fern"],"category":"work"},{"id":"bluff-002","prompt":"The longest recorded meeting in corporate history lasted ___ hours.","truth":"72","placeholders":["11","36","9"],"category":"work"},{"id":"bluff-003","prompt":"The average office worker drinks ___ cups of coffee a week.","truth":"13","placeholders":["4","22","7"],"category":"work"},{"id":"bluff-004","prompt":"The most-ordered dish in Indian office canteens is ___.","truth":"Veg biryani","placeholders":["Poha","Masala dosa","Rajma chawal"],"category":"india"},{"id":"bluff-005","prompt":"The Indian city with the longest average commute is ___.","truth":"Bengaluru","placeholders":["Mumbai","Pune","Delhi"],"category":"india"},{"id":"bluff-006","prompt":"The busiest railway station in India by passenger volume is ___.","truth":"Howrah Junction","placeholders":["New Delhi","Chhatrapati Shivaji Terminus","Chennai Central"],"category":"india"},{"id":"bluff-007","prompt":"India's national bird is the ___.","truth":"Indian peafowl","placeholders":["Sparrow","Kingfisher","Parakeet"],"category":"india"},{"id":"bluff-008","prompt":"The Indian festival with the most public holidays attached is ___.","truth":"Diwali","placeholders":["Holi","Dussehra","Ganesh Chaturthi"],"category":"india"},{"id":"bluff-009","prompt":"The most widely spoken mother tongue in India is ___.","truth":"Hindi","placeholders":["Bengali","Marathi","Telugu"],"category":"india"},{"id":"bluff-010","prompt":"The first Indian city to get a metro rail system was ___.","truth":"Kolkata","placeholders":["Delhi","Mumbai","Chennai"],"category":"india"},{"id":"bluff-011","prompt":"The highest-grossing film genre worldwide in 2024 was ___.","truth":"Animation","placeholders":["Superhero","Horror","Romance"],"category":"general"},{"id":"bluff-012","prompt":"The most common password leaked in data breaches is ___.","truth":"123456","placeholders":["password","qwerty","iloveyou"],"category":"general"}]}
+function fireworks(){
+ if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return
+ const canvas=document.createElement('canvas')
+ canvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1000'
+ document.body.append(canvas)
+ const w=canvas.width=window.innerWidth,h=canvas.height=window.innerHeight,c=canvas.getContext('2d')
+ const colors=['#ffca58','#40f3c1','#ff6489','#fffdf1','#ac9fff']
+ const particles=range(280).map(i=>{
+ const burst=i%4,a=Math.random()*6.2832,s=45+Math.random()*155
+ return {x:w*[.2,.8,.32,.68][burst],y:h*[.25,.24,.38,.34][burst],delay:burst*.32,vx:s*Math.cos(a),vy:s*Math.sin(a),tone:colors[i%5],a,chip:i%3===1}
+ })
+ const start=performance.now()
+ function drawFrame(now){
+ const sec=(now-start)/1000
+ c.clearRect(0,0,w,h)
+ if(sec>3.5){canvas.remove();return}
+ for(const p of particles){
+ const age=sec-p.delay
+ if(age<0)continue
+ const x=p.x+p.vx*age,y=p.y+p.vy*age+100*age*age
+ c.save();c.translate(x,y);c.rotate(p.a+age*(p.chip?6:0));c.globalAlpha=Math.max(0,1-age/(p.chip?2.5:1.15));c.fillStyle=p.tone
+ c.fillRect(-4,-1,p.chip?9:13,p.chip?5:2);c.restore()
+ }
+ requestAnimationFrame(drawFrame)
+ }
+ requestAnimationFrame(drawFrame)
+}
+function oldGame(g){
+ document.body.className='';window.scrollTo(0,0)
+ const heading=()=>{
+ clear5()
+ const n=el('header')
+ el('div','✦ Party Platform','logo',n);btn('All games',menu,'',n)
+ el('h1',g.name)
+ }
+ heading()
+ if(g.id==='survey'){
+ const q=shuffle(packs.survey)[0],hits=new Set()
+ el('h2',q.prompt)
+ const out=el('div',null,'stacked'),scores=el('b'),msg=el('p'),input=el('input',null,'write')
+ input.placeholder='Type a survey answer'
+ let strikes=0,score=0
+ function renderSurvey(){
+ out.replaceChildren()
+ q.answers.forEach((a,i)=>el('div',hits.has(i)||strikes===3?a.text+' · '+a.points:'Answer '+(i+1)+'   • • •','slab',out))
+ scores.textContent=score+' points · '+strikes+' / 3 strikes'
+ }
+ const guess=btn('Guess',()=>{
+ const v=input.value.trim().toLowerCase();if(!v)return
+ const j=q.answers.findIndex(a=>[a.text,...(a.aliases||[])].some(s=>s.toLowerCase()===v))
+ if(j===-1){strikes++;msg.textContent='Try another answer.'}
+ else if(hits.has(j))msg.textContent='Already on the board.'
+ else{hits.add(j);score+=q.answers[j].points;msg.textContent='On the board!'}
+ input.value='';renderSurvey()
+ if(hits.size===q.answers.length||strikes===3){input.disabled=guess.disabled=true;msg.textContent='Round complete';if(hits.size===q.answers.length)fireworks();btn('New survey',()=>oldGame(g))}
+ },'primary')
+ input.onkeydown=e=>{if(e.key==='Enter'&&!guess.disabled)guess.onclick()}
+ renderSurvey();return
+ }
+ if(g.id==='draw'){
+ const word=shuffle(packs.draw)[0].word
+ el('p','Two players · The artist gets a secret word. The other player guesses from the drawing.')
+ btn('Artist · reveal word',()=>{
+ heading();el('h2','Draw '+word)
+ const c=el('canvas',null,'sketch');c.width=600;c.height=380
+ const x=c.getContext('2d');x.lineWidth=6;x.lineCap='round';x.strokeStyle='#292349'
+ function point(e){const r=c.getBoundingClientRect();return [(e.clientX-r.left)*600/r.width,(e.clientY-r.top)*380/r.height]}
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);x.beginPath();x.moveTo(...point(e))}
+ c.onpointermove=e=>{if(e.buttons){x.lineTo(...point(e));x.stroke()}}
+ btn('Clear',()=>x.clearRect(0,0,600,380))
+ btn('Hide word & pass',()=>{
+ heading();root.append(c);c.onpointerdown=c.onpointermove=null
+ const field=el('input',null,'write');field.placeholder='What is it?'
+ const note=el('p')
+ const go=btn('Check guess',()=>{if(field.value.trim().toLowerCase()===word.toLowerCase()){note.textContent='Correct!';go.disabled=true;fireworks()}else note.textContent='Try again.'},'primary')
+ btn('Reveal word',()=>{go.disabled=true;note.textContent=word});btn('Play again',()=>oldGame(g))
+ },'primary')
+ },'primary');return
+ }
+ if(g.id==='colleague'){
+ const group=[]
+ function entry(){
+ heading();el('p','Pass the device privately. Three or more players each enter a name and a fun fact. Entries stay in memory for this round.')
+ const a=el('input',null,'write'),b=el('input',null,'write');a.placeholder='Player '+(group.length+1)+' name';b.placeholder='Something surprising about you'
+ const note=el('p')
+ btn('Save and pass',()=>{const name=a.value.trim(),fact=b.value.trim();if(!name||!fact||group.some(x=>x.name.toLowerCase()===name.toLowerCase())){note.textContent='Enter a unique name and a fact.';return}group.push({name,fact});entry()},'primary')
+ if(group.length>=3)btn('Start guessing',()=>quiz(shuffle(group).map(x=>({text:x.fact,options:group.map(y=>y.name),correctIndex:group.indexOf(x)}))))
+ }
+ entry();return
+ }
+ function quiz(items){
+ let n=0,score=0
+ function step(){
+ heading()
+ if(n===items.length){el('h2',score+' / '+n+' correct');fireworks();btn('Play again',()=>oldGame(g),'primary');return}
+ const q=items[n]
+ const panel=el('div',null,'stage '+(g.id==='festive'?'winter':'g0'))
+ el('small',(g.id==='festive'?'❄ Christmas round · ':'')+(n+1)+' / '+items.length,'',panel)
+ el('h2',q.text,null,panel)
+ const row=el('div',null,'action',panel),buttons=[]
+ const note=el('p',null,'note',panel)
+ q.options.forEach((s,i)=>buttons.push(btn(s,()=>{
+ buttons.forEach((b,k)=>{b.disabled=true;b.style.background=k===q.correctIndex?'#aff797':'#e2dfec'})
+ const hit=i===q.correctIndex
+ if(hit){score++;if(g.id==='festive')fireworks()}
+ note.textContent=(hit?'Correct! ':'Answer · '+q.options[q.correctIndex]+'. ')+(q.explanation||'')
+ n++;btn(n===items.length?'Show score':'Next →',step,'primary',panel)
+ },'',row)))
+ }
+ step()
+ }
+ if(g.id==='bluff'){
+ el('p','Pass the screen. One player writes a bluff. The next player picks the original answer from the game pack.')
+ const q=shuffle(packs.bluff)[0]
+ el('h2',q.prompt)
+ const lie=el('input',null,'write');lie.placeholder='Make up a convincing answer'
+ btn('Hide my bluff & pass',()=>{if(!lie.value.trim())return;const options=shuffle([...new Set([q.truth,lie.value.trim(),...q.placeholders])]);quiz([{text:q.prompt,options,correctIndex:options.indexOf(q.truth)}])},'primary')
+ return
+ }
+ quiz(shuffle(packs[g.id]).slice(0,5))
+}
+function menu(){
+ clear5();t=null;last=-1;document.body.className='front'
+ const nav=el('header')
+ el('div',null,'logo',nav).innerHTML='<i>✦</i> Party Platform'
+ function info(title){const d=el('dialog');el('h2',title,null,d);el('p','Live rooms require the game server. Try the five new games on this device with the Try it buttons.',null,d);btn('Back to games',()=>{d.close();d.remove()},'',d);d.showModal()}
+ el('small','One-device preview','label',nav)
+ const intro=el('section',null,'intro')
+ el('small','Christmas edition · 11 games','',intro)
+ el('h1','',null,intro).innerHTML='One room. <span>Eleven games.</span>'
+ el('p','Start with the Christmas quiz, then race to the buzzer or challenge a friend to Four in a Row.',null,intro)
+ const bar=el('div',null,'row',intro)
+ btn('❄ Play Christmas quiz',()=>oldGame(listing[5]),'',bar);btn('Celebrate ✦',fireworks,'outline',bar)
+ el('small','The catalogue','label');el('h2','Pick a game')
+ el('p','Play a sample round here. Player counts below refer to hosted rooms.')
+ const deck=el('div',null,'deck')
+ for(const g of listing){
+ const tile=el('article',null,'',deck),cover=el('div',null,'cover',tile)
+ cover.style.background='linear-gradient(120deg,'+g.colors.join(',')+')'
+ const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+g.icon+'</svg>'
+ cover.innerHTML=icon+icon;el('b',g.feel,null,cover)
+ const body=el('div',null,'body',tile)
+ el('h3',g.name,null,body);el('p',g.blurb,null,body)
+ const stats=el('div',null,'stats',body)
+ stats.innerHTML='<b><small>'+(g.table===undefined?'Players':'Per table')+'</small>'+g.players+'</b><b><small>Runs</small>'+g.minutes+' min</b>'
+ const actions=el('div',null,'row',body)
+ if(g.table===undefined)btn('Play',()=>{scrollBack=window.scrollY;oldGame(g)},'',actions)
+ if(g.table!==undefined)btn('Play',()=>{scrollBack=window.scrollY;document.body.className='';mode=0;start5(g.table);window.scrollTo(0,0)},'',actions)
+ }
+ window.scrollTo(0,scrollBack)
+}
+function start5(g){
+ selected='';pending='';last=-1
+ t=table(g,range(seats[g]).map(i=>({id:String(i),name:mode?'Player '+(i+1):['You','Nia','Max','Sam'][i]})))
+ advance5()
+}
+function bot5(q){
+ const v=view(t,q),g=t.g
+ let j=random(v.choices.length),s=''
+ if(g===0&&v.choices.length>1&&random(4)!==0)j=v.choices.indexOf(t.questions[t.round].a)
+ if(g===1)s=[['Please hold my sandwich.','The drill has a new intern.','That was the practice tooth.'],['Now with twice the Monday.','Your weekend has expired.','One more email and we cry.'],['They muted the asteroid alert.','Too many group chats.','They tried a juice cleanse.'],['Reviews from your mum.','Automatic wedding invites.','A live awkwardness meter.'],['A tiny eviction notice.','A half-finished detective novel.','My own toothbrush.'],['You drive. I give up.','Turn left into the lake.','Welcome back to the start.'],['My chair joined another call.','My cat declined the invite.','I was buffering in person.'],['Sit Happens','Who Took My Ball?','The Mailman Files'],['Maybe Air','Last Resort Express','Some Assembly Required'],['Warm printer ink','Pickle surprise','Mint and toothpaste']][jokes5.indexOf(t.prompts[t.round])][q.i-1]
+ if(g===2)j=total(q.hand)>=16?v.choices.length-1:0
+ if(g===3){
+  j=Math.floor(v.choices.length/2)
+  for(const side of [1-q.i,q.i])v.choices.forEach((c,k)=>{
+   let i=34+Number(c);while(t.grid[i]>=0)i-=7
+   const grid=t.grid.slice();grid[i]=side;if(winning5(grid,i).length)j=k
+  })
+ }
+ if(g===4){const k=v.choices.findIndex(x=>!x.includes('→'));if(k>=0)j=k}
+ move(t,q,j,s,v.rev)
+}
+function advance5(){
+ clear5();brand()
+ const ready=t.ps.filter(p=>view(t,p).choices.length)
+ const p=t.done?t.ps[0]:(t.g===0&&mode?ready.find(x=>x.i===t.round%t.n):null)||ready[0]
+ if(!p){el('p','Round unavailable');return}
+ if(!t.done&&mode&&last!==p.i){
+  el('small','Private turn','label');el('h1','Pass to '+p.name)
+  btn('Show my hand',()=>{last=p.i;advance5()},'primary');return
+ }
+ if(!mode&&!t.done&&p.i!==0){
+  display(view(t,t.ps[0]),true)
+  timer=setTimeout(()=>{bot5(p);advance5()},540);return
+ }
+ display(view(t,p),false)
+ if(!mode&&!t.done&&t.g===0&&t.buzz==null&&p.i===0){
+  timer=setTimeout(()=>{const q=ready.find(x=>x.i!==0);if(q){bot5(q);advance5()}},2200+random(2000))
+ }
+}
+
+function display(v,waiting=false){
+ current=v
+ const d=v.data,g=d.g,me=d.me
+ el('h1',titles5[g])
+ const row=el('div',null,'row')
+ v.scores.forEach(([name,score],i)=>{
+  const b=el('div',null,'score'+(me===i?' me':''),row)
+  if(g===3)el('span',null,'pip '+(i?'gold':'red'),b)
+  el('span',name+(g===4?' · '+d.counts[i]+' cards':g===3?'':' · '+score),null,b)
+ })
+ const box=el('div',null,'stage g'+g),options=v.choices
+ function submit(i,s=''){
+  if(live){parent.postMessage({kind:'night-play',index:i,value:s,rev:v.rev,id:v.id},location.origin);return}
+  if(move(t,t.ps[me],i,s,v.rev)){pending='';selected='';advance5()}
+ }
+ function face(c,h,click,extra=''){
+  const b=click?btn('',click,'',h):el('div',null,'',h)
+  b.className='playing '+(c==='?'?'back':/[♥♦]/.test(c)?'heart':'')+' '+extra
+  if(c!=='?'){const rank=c[0]==='T'?'10':c[0];el('strong',rank,null,b);el('span',c[1],null,b);el('em',rank,null,b)}
+  return b
+ }
+ if(v.done){
+  const high=Math.max(...v.scores.map(x=>x[1])),w=v.scores.filter(x=>x[1]===high)
+  el('div',g===2?d.outcome:g===3||g===4?v.done:w.length===v.scores.length?'Draw':w.map(x=>x[0]).join(' & ')+' win','result',box)
+ }
+ if(g===3){
+  if(!v.done)el('b',options.length?'Your drop · '+(me?'gold':'coral'):v.turn+' is choosing…','',box)
+  const grid=el('div',null,'grid',box)
+  range(7).forEach(c=>{
+   const j=options.indexOf(String(c+1)),b=btn(String(c+1),()=>submit(j),'column',grid);b.disabled=j<0
+   b.setAttribute('aria-label','Drop in column '+(c+1))
+   for(let i=c;i<42;i+=7)el('span',null,'hole '+(d.grid[i]<0?'':d.grid[i]?'gold':'red')+(i===d.last?' new':'')+(d.win?.includes(i)?' won':''),b)
+  })
+ }
+ if(g===2){
+  el('small','Dealer'+(v.done?' · '+d.dealerValue:''),'',box)
+  const top=el('div',null,'hand',box);d.dealer.forEach(c=>face(c,top))
+  el('small','Your hand · '+d.total,'label',box)
+  const lower=el('div',null,'hand',box);d.cards.forEach(c=>face(c,lower))
+  const acts=el('div',null,'action',box)
+  options.forEach((x,i)=>btn(x,()=>submit(i),'',acts))
+  if(!options.length&&!v.done)el('p','Waiting for the other hands…','note',box)
+ }
+ if(g===4){
+  el('b',v.done?'Final discard':(options.length?'Your turn':v.turn+' to play')+' · Suit '+d.suit,'',box)
+  const top=el('div',null,'hand',box);face('?',top);face(d.top,top)
+  el('small',d.left+' in stock · '+d.cards.length+' in hand','',box)
+  const hand=el('div',null,'hand',box)
+  d.cards.forEach(c=>{
+   const j=options.findIndex(x=>x.startsWith(c))
+   face(c,hand,j<0?null:()=>{if(c[0]==='8'){selected=c;showSuits()}else submit(j)},j<0?'dim':'legal')
+  })
+  const suits=el('div',null,'row',box)
+  function showSuits(){suits.replaceChildren();el('b','Choose suit','',suits);options.forEach((x,i)=>{if(x.startsWith(selected+' →'))btn(x.slice(-1),()=>{selected='';submit(i)},'primary',suits)})}
+  if(selected&&options.some(x=>x.startsWith(selected)))showSuits()
+  if(options[0]?.includes('ass'))btn(options[0],()=>submit(0),'primary',box)
+  else if(options.length)el('p','Play a highlighted card. Eights are wild.','note',box)
+ }
+ if(g===0){
+  el('small','Question '+d.round+' of 5','label',box)
+  el('h2',v.prompt,'',box)
+  if(!v.done){
+   if(options[0]==='Buzz')btn('BUZZ',()=>submit(0),'bell',box)
+   else if(d.buzz!=null){
+    const counter=el('b','','',box)
+    const tick=()=>{const secs=Math.max(0,Math.ceil((d.expires-Date.now())/1000));counter.textContent=v.scores[d.buzz][0]+' · '+secs+'s';if(!secs&&!live)advance5()}
+    clock=setInterval(tick,250);tick()
+    const a=el('div',null,'action',box);options.forEach((s,i)=>btn(s,()=>submit(i),'',a))
+   }else el('p','You missed. Rivals can buzz now.','note',box)
+  }
+ }
+ if(g===1){
+  el('small','Round '+d.round+' of 3 · '+(d.phase==='play'?'Write':d.phase==='vote'?'Vote':'Results'),'label',box)
+  el('h2',v.prompt,'paper',box)
+  if(v.input){
+   const x=el('input',null,'write',box);x.placeholder='Your punchline…';x.maxLength=90;x.value=pending
+   const b=btn('Submit line',()=>{if(x.value.trim()){submit(0,x.value);pending=''}},'primary',box)
+   x.oninput=()=>{pending=x.value;b.disabled=!pending.trim()};x.oninput()
+   x.onkeydown=e=>{if(e.key==='Enter'&&!b.disabled)b.onclick()}
+  }else options.forEach((s,i)=>btn(s,()=>submit(i),'paper',box))
+  if(!options.length&&!v.done)el('p','Locked in · '+d.count+' of '+v.scores.length+' ready','note',box)
+  if(d.history.length){
+   el('small','Last vote','',box)
+   d.history.forEach(x=>{const s=el('div',x.line,'paper',box);el('b',x.name+' · '+x.count+' votes','',s)})
+  }
+ }
+ if(v.done&&!live)btn('Play again',()=>start5(g),'primary',box)
+ if(v.log.length)el('p',v.log.slice(0,2).join('  /  '),'note')
+ const more=el('details');el('summary','How to play','',more);el('p',rules5[g],null,more)
+}
+if(live){
+ document.body.className='live'
+ let signature=''
+ window.addEventListener('message',e=>{
+  if(e.source!==parent||e.origin!==location.origin||e.data?.kind!=='night-frame')return
+  const v=e.data.frame,key=JSON.stringify(v)
+  if(key===signature)return
+  if(v.id!==current?.id||v.rev!==current?.rev){selected='';pending=''}
+  signature=key
+  const focus=document.activeElement?.tagName==='INPUT'
+  clear5();display(v)
+  if(focus)root.querySelector('input')?.focus()
+ })
+ parent.postMessage({kind:'night-ready'},location.origin)
+} else {
+  menu();fireworks()
+}</script>
+</body>
+</html>

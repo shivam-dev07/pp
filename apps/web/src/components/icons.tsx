@@ -161,4 +161,35 @@ export const GAME_ICONS: Record<string, (props: IconProps) => ReactElement> = {
   draw: IconDraw,
   colleague: IconColleague,
   festive: IconFestive,
+  'quick-bell': (props) => (
+    <svg {...base} {...props}>
+      <path d="M3 18h18v3H3zM5 18a7 7 0 0 1 14 0M12 3v4M3 6l3 3M21 6l-3 3" />
+    </svg>
+  ),
+  punchline: (props) => (
+    <svg {...base} {...props}>
+      <path d="M4 4h16v13h-6l-5 4v-4H4zM8 9h.2M16 9h.2M9 12q3 3 6 0" />
+    </svg>
+  ),
+  blackjack: (props) => (
+    <svg {...base} {...props}>
+      <rect x="5" y="2" width="14" height="20" rx="2" />
+      <path d="m12 7 4 5-4 5-4-5z" />
+    </svg>
+  ),
+  four: (props) => (
+    <svg {...base} {...props}>
+      <rect x="2" y="4" width="20" height="16" rx="2" />
+      {[5, 10, 15, 20].map((x) => (
+        <circle key={x} cx={x - 0.5} cy={17 - (x - 5) * 0.65} r="1.4" />
+      ))}
+    </svg>
+  ),
+  eights: (props) => (
+    <svg {...base} {...props}>
+      <rect x="6" y="3" width="13" height="18" rx="2" transform="rotate(10 12 12)" />
+      <circle cx="13" cy="9" r="2.5" />
+      <circle cx="12" cy="14.5" r="3" />
+    </svg>
+  ),
 };

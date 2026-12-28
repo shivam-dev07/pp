@@ -1,4 +1,3 @@
-import { Tables } from '../components/tables';
 import { GAME_IDS } from '@party/protocol/runtime';
 import {
   Badge,
@@ -23,6 +22,7 @@ import { ColleagueSubmissions } from '../components/colleague-submissions';
 import { DegradationNotice } from '../components/degradation-notice';
 import { GameStage } from '../components/game-stage';
 import { PlayerList } from '../components/player-list';
+import { Tables } from '../components/tables';
 import { HostLoginScreen } from '../host/host-login';
 import { useHostAuth } from '../host/use-host-auth';
 import { errorKey } from '../net/error-messages';
@@ -350,8 +350,20 @@ function HostLobby({
          * footer is content the host cannot reach.
          */}
         <div className="flex min-h-0 flex-col gap-4 max-lg:overflow-visible lg:overflow-y-auto">
-          {room.status === 'lobby' && <Tables host />}
-          <GameQueuePanel queue={room.gameQueue} currentIndex={room.currentGameIndex} />
+          {room.status === 'lobby' ? (
+            <Tables host>
+              {(games, startTable) => (
+                <GameQueuePanel
+                  queue={room.gameQueue}
+                  currentIndex={room.currentGameIndex}
+                  tables={games}
+                  startTable={startTable}
+                />
+              )}
+            </Tables>
+          ) : (
+            <GameQueuePanel queue={room.gameQueue} currentIndex={room.currentGameIndex} />
+          )}
           <ColleagueSubmissions
             roomCode={room.code}
             sessionToken={session.session?.sessionToken ?? ''}
@@ -429,8 +441,25 @@ function EndRoomDialog({
  * Game queue picker. The host composes a queue; the server keeps `gameQueue` authoritative and
  * `currentGameIndex` drives which game is live.
  */
-function GameQueuePanel({ queue, currentIndex }: { queue: string[]; currentIndex: number }) {
+const tableSlugs = ['quick-bell', 'punchline', 'blackjack', 'four', 'eights'];
+
+function GameQueuePanel({
+  queue,
+  currentIndex,
+  tables = [],
+  startTable,
+}: {
+  queue: string[];
+  currentIndex: number;
+  tables?: string[];
+  startTable?: (game: number) => void;
+}) {
+  const requested = new URLSearchParams(window.location.search).get('game');
   const { t } = useTranslation();
+  const suggested = requested
+    ? tables[tableSlugs.indexOf(requested)] ??
+      (GAME_IDS.some((id) => id === requested) ? t(`games.${requested}`) : null)
+    : null;
   const session = useSession();
   const [open, setOpen] = useState(false);
   const [gameError, setGameError] = useState<string | null>(null);
@@ -457,7 +486,9 @@ function GameQueuePanel({ queue, currentIndex }: { queue: string[]; currentIndex
       }
     >
       {queue.length === 0 ? (
-        <p className="text-body text-text-muted">{t('host.queueEmpty')}</p>
+        <p className="text-body text-text-muted">
+          {suggested ? `Invite your players, then choose ${suggested}.` : t('host.queueEmpty')}
+        </p>
       ) : (
         <ol className="flex flex-col gap-1.5">
           {queue.map((gameId, index) => (
@@ -491,11 +522,11 @@ function GameQueuePanel({ queue, currentIndex }: { queue: string[]; currentIndex
       ) : null}
 
       <Modal open={open} onOpenChange={setOpen} title={t('host.addGame')}>
-        <ul className="flex flex-col gap-2">
+        <ul className="flex max-h-[60dvh] flex-col gap-2 overflow-y-auto">
           {GAME_IDS.map((gameId) => (
             <li key={gameId}>
               <Button
-                variant="secondary"
+                variant={requested === gameId ? 'primary' : 'secondary'}
                 fullWidth
                 disabled={!PLAYABLE.has(gameId)}
                 onClick={() => {
@@ -518,6 +549,21 @@ function GameQueuePanel({ queue, currentIndex }: { queue: string[]; currentIndex
                 }}
               >
                 {t(`games.${gameId}`)}
+              </Button>
+            </li>
+          ))}
+          {tables.map((name, index) => (
+            <li key={name}>
+              <Button
+                variant={requested === tableSlugs[index] ? 'primary' : 'secondary'}
+                fullWidth
+                onClick={() => {
+                  setGameError(null);
+                  setOpen(false);
+                  startTable?.(index);
+                }}
+              >
+                {name}
               </Button>
             </li>
           ))}
