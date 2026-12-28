@@ -1,0 +1,52 @@
+Rebuild the landing page and game cards to a professional standard
+
+The client said the landing page and game cards did not look professional. Rather
+than restyle by eye, I measured the rendered page first and fixed what the numbers
+and the code showed.
+
+What was actually wrong:
+
+- Emoji as product icons. Eight of them, rendered at 56px (a brain, a masks, a
+  ballot box, a palette, a detective, a tree). Every OS draws these differently,
+  they carry their own colour that fights the card's gradient, and they cannot
+  inherit text colour or align with type. Replaced with a hand-drawn SVG icon set
+  in `components/icons.tsx`: one 24px grid, uniform stroke, `currentColor`.
+
+- Cards in the same row were different heights - 276px next to 300px - because
+  each sized to its own blurb text. A row of unequal cards is the loudest signal
+  that a page is unfinished. Cards are now `h-full` in an `auto-rows-fr` grid with
+  a clamped blurb: all six measure exactly 320px at every width, and their meta
+  rows sit at the same offset.
+
+- Two type tokens the page used did not exist. `text-h3` and `text-text-subtle`
+  are not in the Tailwind preset, so those classes produced no CSS at all - the
+  game titles and the "Players"/"Runs" labels were rendering at inherited size.
+  This was a live bug on the old page, not just a new one. Both are now defined,
+  alongside a `lead` size for the hero and `h3` at 1.0625rem.
+
+- Nine of twelve tap targets were under 44px on desktop, three on mobile. All now
+  pass the 44px minimum.
+
+- The card header was a flat 24px rainbow strip that read as a progress bar. It is
+  now a 104px art panel: the game's gradient as a field, a large watermark glyph
+  bleeding out of the corner at low opacity, and a frosted icon tile. Colour now
+  reads as identity rather than as a state.
+
+- Hover had no motion. Cards lift 4px and their shadow deepens over 200ms; arrows
+  slide; all of it collapses under `prefers-reduced-motion`, which the design
+  system already handles globally.
+
+- The hero carried a badge that said "Five games" when there were six, and three
+  unsupported-sounding claims. It now lists three things that are literally true
+  (500 players, no install, one code for the evening) with check marks.
+
+Structure otherwise kept: nav, hero, catalogue, how it works, hosting/playing,
+footer. The copy is rewritten for confidence and specificity where it was vague,
+but no claim was invented - there are no fake statistics or testimonials.
+
+Verification is by measurement, not by eye: `scripts/e2e-landing-design.mjs`
+(12/12) asserts the gradient header paints, the icons are SVG, every card is the
+same height and the meta rows align - in light, dark and mobile. A contrast audit
+of every text element on the page passes AA at both widths, horizontal overflow is
+zero, and no interactive element is under 44px. The full gate and every existing
+browser suite still pass.
