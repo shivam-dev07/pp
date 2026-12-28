@@ -144,8 +144,7 @@ const GAMES: Game[] = [
     id: 'blackjack',
     table: 2,
     name: 'Blackjack',
-    blurb:
-      'Hit or stand against the dealer. Get as close to 21 as you can without going over.',
+    blurb: 'Hit or stand against the dealer. Get as close to 21 as you can without going over.',
     players: '1–5',
     minutes: '2–5',
     feel: 'Cards',
@@ -166,8 +165,7 @@ const GAMES: Game[] = [
     id: 'eights',
     table: 4,
     name: 'Crazy Eights',
-    blurb:
-      'Match the suit or rank. Play an eight to switch suits and race to empty your hand.',
+    blurb: 'Match the suit or rank. Play an eight to switch suits and race to empty your hand.',
     players: '2–8',
     minutes: '5–10',
     feel: 'Cards',

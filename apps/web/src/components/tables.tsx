@@ -1,16 +1,38 @@
 import { useEffect, useRef, useState } from 'react';
+
 import { loadSession } from '../net/session.js';
 import { resolveApiBase } from '../net/socket-service.js';
 
-type Scores = [string,number][];
+type Scores = [string, number][];
 type Frame = {
   data?: { g: number };
-  names?:string[];rules?:string[];error?:string;id?:string;name?:string;rule?:string;
-  results?:{done:string;scores:Scores;turn:string}[];
-  scores?:Scores;turn?:string;done?:string;table?:number;prompt?:string;board?:string;
-  choices?:string[];rev?:number;input?:string;art?:string;log?:string[];waiting?:boolean;
+  names?: string[];
+  rules?: string[];
+  error?: string;
+  id?: string;
+  name?: string;
+  rule?: string;
+  results?: { done: string; scores: Scores; turn: string }[];
+  scores?: Scores;
+  turn?: string;
+  done?: string;
+  table?: number;
+  prompt?: string;
+  board?: string;
+  choices?: string[];
+  rev?: number;
+  input?: string;
+  art?: string;
+  log?: string[];
+  waiting?: boolean;
 };
-export const tableNames = ['Quick Bell', 'Punchline Club', 'Blackjack', 'Four in a Row', 'Crazy Eights'];
+export const tableNames = [
+  'Quick Bell',
+  'Punchline Club',
+  'Blackjack',
+  'Four in a Row',
+  'Crazy Eights',
+];
 
 export async function openTable(g: number) {
   const s = loadSession();
@@ -27,37 +49,51 @@ export async function openTable(g: number) {
 }
 
 export function Tables({ host = false }: { host?: boolean }) {
-  const [f,set]=useState<Frame>({});
-  const [busy,lock]=useState(false);
-  const [error,warn]=useState('');
+  const [f, set] = useState<Frame>({});
+  const [busy, lock] = useState(false);
+  const [error, warn] = useState('');
   const screen = useRef<HTMLIFrameElement>(null);
-  const seq=useRef(0);
-  const sending=useRef(false);
-  async function send(body:Record<string,unknown>={}){
-    const s=loadSession();
-    if(!s||sending.current)return;
-    const ticket=++seq.current;
-    if(body['action']){sending.current=true;lock(true);}
-    try{
-      const r=await fetch(resolveApiBase()+'/api/rooms/'+s.roomCode+'/tables',{
-        method:'POST',headers:{'content-type':'application/json','x-session-token':s.sessionToken},
-        body:JSON.stringify(body),signal:AbortSignal.timeout(6000)
+  const seq = useRef(0);
+  const sending = useRef(false);
+  async function send(body: Record<string, unknown> = {}) {
+    const s = loadSession();
+    if (!s || sending.current) return;
+    const ticket = ++seq.current;
+    if (body.action) {
+      sending.current = true;
+      lock(true);
+    }
+    try {
+      const r = await fetch(resolveApiBase() + '/api/rooms/' + s.roomCode + '/tables', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-session-token': s.sessionToken },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(6000),
       });
-      if(!r.ok)throw Error();
-      const frame=await r.json() as Frame;
-      if(ticket!==seq.current)return;
-      if(frame.id||!frame.error)set(frame);
-      if(body['action']||frame.error)warn(frame.error??'');else warn(old=>old.startsWith('Table unavailable')?'':old);
-
-    }catch{if(ticket===seq.current)warn('Table unavailable. Retrying…');}
-    finally{if(body['action']){sending.current=false;lock(false);}}
+      if (!r.ok) throw Error();
+      const frame = (await r.json()) as Frame;
+      if (ticket !== seq.current) return;
+      if (frame.id || !frame.error) set(frame);
+      if (body.action || frame.error) warn(frame.error ?? '');
+      else warn((old) => (old.startsWith('Table unavailable') ? '' : old));
+    } catch {
+      if (ticket === seq.current) warn('Table unavailable. Retrying…');
+    } finally {
+      if (body.action) {
+        sending.current = false;
+        lock(false);
+      }
+    }
   }
-  useEffect(()=>{
-    let live=true;
-    let timer:number;
-    async function poll(){
+  useEffect(() => {
+    let live = true;
+    let timer: number;
+    // `seq` is a numeric ticket counter, not a DOM node: alias the ref inside the effect so the
+    // cleanup invalidates in-flight polls against the same object the poller writes to.
+    const ticket = seq;
+    async function poll() {
       await send();
-      if(live)timer=window.setTimeout(()=>void poll(),1200+Math.random()*400);
+      if (live) timer = window.setTimeout(() => void poll(), 1200 + Math.random() * 400);
     }
     void poll();
     const refresh = () => void send();
@@ -66,31 +102,47 @@ export function Tables({ host = false }: { host?: boolean }) {
       live = false;
       window.removeEventListener('table-opened', refresh);
       window.clearTimeout(timer);
-      seq.current++;
+      ticket.current++;
     };
-  },[]);
+  }, []);
 
   useEffect(() => {
     if (!f.data || host) return;
     const child = screen.current?.contentWindow;
-    const sync = () => child?.postMessage({kind:'night-frame',frame:f},location.origin);
+    const sync = () => child?.postMessage({ kind: 'night-frame', frame: f }, location.origin);
+    /** Message posted by the Nightshift iframe. Same-origin and child-checked below. */
+    type NightMessage = {
+      kind?: string;
+      id?: string;
+      index?: number;
+      value?: string;
+      rev?: number;
+    };
     function receive(e: MessageEvent) {
       if (!child || e.source !== child || e.origin !== location.origin) return;
-      if (e.data?.kind === 'night-ready') sync();
-      if (e.data?.kind === 'night-play' && e.data.id === f.id && !sending.current) {
-        const {index, value, rev} = e.data;
-        void send({action:'play',id:f.id,index,value,rev});
+      const data = e.data as NightMessage | null | undefined;
+      if (data?.kind === 'night-ready') sync();
+      if (data?.kind === 'night-play' && data.id === f.id && !sending.current) {
+        const { index, value, rev } = data;
+        void send({ action: 'play', id: f.id, index, value, rev });
       }
     }
-    window.addEventListener('message',receive);
+    window.addEventListener('message', receive);
     sync();
-    return () => window.removeEventListener('message',receive);
-  },[f,host]);
-  if(!host&&f.data)return <div>
-    {error&&<p role="alert">{error}</p>}
-    <iframe ref={screen} title={f.name ?? 'Game table'} src="/nightshift.html#live"
-      style={{width:'100%',height:'82dvh',border:0,borderRadius:18}} />
-  </div>;
+    return () => window.removeEventListener('message', receive);
+  }, [f, host]);
+  if (!host && f.data)
+    return (
+      <div>
+        {error && <p role="alert">{error}</p>}
+        <iframe
+          ref={screen}
+          title={f.name ?? 'Game table'}
+          src="/nightshift.html#live"
+          style={{ width: '100%', height: '82dvh', border: 0, borderRadius: 18 }}
+        />
+      </div>
+    );
   if (!f.id) return null;
   if (!host) return <p>Join the next round of {f.name}.</p>;
   return (

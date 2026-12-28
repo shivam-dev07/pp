@@ -72,6 +72,19 @@ export default tseslint.config(
     },
   },
   {
+    /*
+     * Deliberately plain JavaScript (currently `apps/server/src/party-tables.js`).
+     *
+     * It is compiled with `checkJs: false` and is expressly outside static type checking - see
+     * PARTY_TABLES.md, "the JS rules are outside static type checking". Type-aware rules need real
+     * types, so running them over untyped JS reports hundreds of unsafe-`any` errors for code that
+     * is typed to be untyped. Disable the type-checked rule set for JS sources only; the plain JS
+     * rules from `js.configs.recommended` (no-undef, no-unused-vars, …) still apply.
+     */
+    files: ['**/*.js'],
+    ...tseslint.configs.disableTypeChecked,
+  },
+  {
     files: ['**/*.test.ts', '**/*.test.tsx', '**/test/**/*.ts', '**/e2e/**/*.ts'],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',

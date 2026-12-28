@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { randomUUID as tableId } from 'node:crypto';
 import { join } from 'node:path';
 
 import cookie from '@fastify/cookie';
@@ -30,10 +31,9 @@ import { GameSession, type ResultsRecorder } from './games/session.js';
 import type { Seat } from './games/types.js';
 import { startLagSampler } from './lib/event-loop-lag.js';
 import { createMetrics, publishLag, type Metrics } from './lib/metrics.js';
+import { dispatch, hasTables } from './party-tables.js';
 import { createGateway, type GameSocket } from './realtime/gateway.js';
 import { isElevated } from './realtime/views.js';
-import { randomUUID as tableId } from 'node:crypto';
-import { dispatch, hasTables } from './party-tables.js';
 import { RoomManager, type Room, type RoomMember } from './rooms/room-manager.js';
 import { SnapshotService } from './rooms/snapshot-service.js';
 import {
@@ -368,8 +368,8 @@ export async function buildApp(opts: BuildAppOptions) {
       const seat = requireSeatedMember(request, room);
       if (!seat.ok || seat.member.kicked || !seat.member.connected) return reply.code(403).send({});
       if (room.status !== 'lobby') return {};
-      reply.header('Cache-Control','no-store');
-      return dispatch(room,seat.member,request.body,tableId);
+      reply.header('Cache-Control', 'no-store');
+      return dispatch(room, seat.member, request.body, tableId);
     },
   );
 
@@ -416,7 +416,10 @@ export async function buildApp(opts: BuildAppOptions) {
       }
       // A bad game config is the caller's mistake, not a server fault: the runner reports it as
       // `INVALID_GAME_CONFIG` and the response is a 400, never a 500 from a thrown ZodError.
-      if (hasTables(room)) return reply.code(409).send({ok:false,code:'TABLES_ACTIVE',message:'End the tables first.'});
+      if (hasTables(room))
+        return reply
+          .code(409)
+          .send({ ok: false, code: 'TABLES_ACTIVE', message: 'End the tables first.' });
       const started = session.runner.start(
         request.body.gameId as GameId,
         (request.body.config as Record<string, unknown> | undefined) ?? {},

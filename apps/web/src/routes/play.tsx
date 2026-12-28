@@ -1,4 +1,3 @@
-import { Tables } from '../components/tables';
 import {
   Avatar,
   Badge,
@@ -19,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 
 import { GameController } from '../components/game-stage';
+import { Tables } from '../components/tables';
 import { errorKey } from '../net/error-messages';
 import { loadName, saveName } from '../net/session';
 import { useResumeOnMount, useSession } from '../net/session-provider';
