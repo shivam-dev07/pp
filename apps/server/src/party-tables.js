@@ -72,23 +72,156 @@ function table(g,users){
   if(g===16)ps.forEach(p=>p.hand=[random(9)+1,random(9)+1])
   if(g===9)t.target=random(9)
   if(g===21)t.target=random(8)
-  if(g===0)t.quiz=shuffle(range(5))
+  if(g<5)setup5(t)
   if(g===6)t.fuse=random(n*2)+1
   return t
 }
-function line(grid,i){
-  const row=Math.floor(i/7),col=i%7
-  return [[0,1],[1,0],[1,1],[1,-1]].some(([y,x])=>{
-    let count=1
-    for(const sign of [-1,1])for(let k=1;k<=3;k++){
-      const r=row+y*k*sign,c=col+x*k*sign
-      if(r<0||r>=6||c<0||c>=7||grid[r*7+c]!==grid[i])break
-      count++
+const titles5=['Quick Bell','Punchline Club','Blackjack','Four in a Row','Crazy Eights']
+const rules5=[
+'Buzz first, then choose an answer. A miss opens the question to rivals. Five questions, 100 points each.',
+'Write a line, then vote anonymously for a rival. Each vote earns 100 points. Three rounds.',
+'Get closer to 21 than the dealer. Aces count as 1 or 11. Dealer stands on 17. Win 2, tie 1, natural win 3.',
+'Take turns dropping discs. Link four horizontally, vertically or diagonally.',
+'Match the suit or rank. An eight lets you name the next suit. Draw one and pass if stuck. Empty your hand first.'
+]
+const bank5=[
+['What is the only even prime?','2','0','4','6'],
+['Which ocean is largest?','Pacific','Arctic','Indian','Atlantic'],
+['How many sides does a dodecagon have?','12','8','10','20'],
+['Which planet spins on its side?','Uranus','Mercury','Mars','Earth'],
+['What is the capital of Australia?','Canberra','Sydney','Perth','Melbourne'],
+['What is the square root of 169?','13','17','11','14'],
+['Which is a mammal?','Orca','Tuna','Stingray','Shark'],
+['What is 15% of 240?','36','32','24','42'],
+['Which piece moves in an L in chess?','Knight','Rook','Queen','Bishop'],
+['Which element has the symbol K?','Potassium','Krypton','Calcium','Carbon'],
+['Which is the smallest unit?','Bit','Byte','Kilobyte','Megabyte'],
+['Which colour sits opposite blue on a traditional artist’s wheel?','Orange','Violet','Yellow','Green'],
+['How many minutes are in a week?','10,080','7,200','8,640','12,000'],
+['Which city is on the Yamuna?','Agra','Pune','Kochi','Mumbai'],
+['Which is the largest moon of Saturn?','Titan','Europa','Io','Triton']]
+const jokes5=['The worst thing to hear from your dentist','An honest slogan for Monday morning','The real reason dinosaurs went extinct','A terrible feature for a dating app','A suspicious item in a hotel minibar','The last thing you want your GPS to say','An unusual excuse for missing a meeting','What your dog would name its autobiography','A terrible name for a budget airline','A rejected ice cream flavour']
+const suits5=['♠','♥','♦','♣']
+function setup5(t){
+ t.round=0;t.phase='play';t.history=[];t.pile=[];t.passed=0
+ if(t.g===0)t.questions=shuffle(bank5).slice(0,5).map(([q,a,...others])=>({q,a,opts:shuffle([a,...others])}))
+ if(t.g===1)t.prompts=shuffle(jokes5).slice(0,3)
+ if(t.g===4&&t.n===2)for(const p of t.ps)p.hand.push(...t.deck.splice(0,2))
+}
+function winning5(grid,i){
+ const r=Math.floor(i/7),c=i%7
+ for(const [dy,dx] of [[0,1],[1,0],[1,1],[1,-1]]){
+  const hits=[i]
+  for(const s of [-1,1])for(let k=1;k<=3;k++){
+   const y=r+dy*k*s,x=c+dx*k*s
+   if(y<0||x<0||y>=6||x>=7||grid[y*7+x]!==grid[i])break
+   hits.push(y*7+x)
+  }
+  if(hits.length>=4)return hits
+ }
+ return []
+}
+function feature5(t,p){
+ const {g,ps,n}=t,choices=[],add=(label,run)=>choices.push({label,run})
+ const data={g,me:p.i,round:t.round+1,phase:t.phase,active:t.turn,history:t.history}
+ let prompt='',input=''
+ const say=s=>{t.log=[s,...t.log].slice(0,4)}
+ const finish=s=>{t.done=s;t.phase='end'}
+ const next=()=>{t.turn=(t.turn+1)%n}
+ const done=()=>ps.every(q=>q.pick!==undefined)
+ if(g===0){
+  const current=t.questions[t.round]
+  prompt=current.q
+  if(t.buzz!=null&&Date.now()>t.expires){ps[t.buzz].miss=true;t.buzz=null;t.rev++;if(ps.every(q=>q.miss))resolve(false);return feature5(t,p)}
+  function resolve(hit){
+   say(current.a+' · '+(hit?p.name+' +100':'No correct answer'))
+   t.buzz=null
+   if(t.round===4)finish('Five questions complete')
+   else{t.round++;ps.forEach(q=>{q.miss=false})}
+  }
+  data.buzz=t.buzz;data.miss=p.miss;data.expires=t.expires
+  if(!t.done&&t.buzz===p.i)current.opts.forEach(a=>add(a,()=>{
+   t.buzz=null
+   if(a===current.a){p.score+=100;resolve(true)}
+   else{p.miss=true;say(p.name+' missed');if(ps.every(q=>q.miss))resolve(false)}
+  }))
+  else if(!t.done&&t.buzz==null&&!p.miss)add('Buzz',()=>{t.buzz=p.i;t.expires=Date.now()+12000})
+ }
+ if(g===1){
+  prompt=t.prompts[t.round]
+  if(t.phase==='play'&&p.text===undefined){
+   input='text';add('Submit line',s=>{p.text=s;if(ps.every(x=>x.text!==undefined)){t.phase='vote';t.order=shuffle(range(n))}})
+  }else if(t.phase==='vote'&&p.pick===undefined){
+   for(const k of t.order)if(k!==p.i)add(ps[k].text,()=>{
+    p.pick=k
+    if(done()){
+     const tally=ps.map(q=>ps.filter(x=>x.pick===q.i).length)
+     t.history=ps.map(q=>({name:q.name,line:q.text,count:tally[q.i]})).sort((a,b)=>b.count-a.count)
+     ps.forEach(q=>{q.score+=100*tally[q.i];delete q.text;delete q.pick})
+     if(t.round===2)finish('That’s a wrap')
+     else{t.round++;t.phase='play'}
     }
-    return count>=4
-  })
+   })
+  }
+  data.count=ps.filter(q=>t.phase==='vote'?q.pick!==undefined:q.text!==undefined).length
+ }
+ if(g===2){
+  data.cards=p.hand.map(card);data.total=total(p.hand);data.dealer=t.done?t.dealer.map(card):[card(t.dealer[0]),'?']
+  data.dealerValue=t.done?total(t.dealer):null;data.outcome=p.outcome
+  function stand(){
+   p.pick=true
+   if(!done())return
+   while(total(t.dealer)<17)t.dealer.push(t.deck.pop())
+   const d=total(t.dealer),natural=d===21&&t.dealer.length===2
+   for(const q of ps){
+    const v=total(q.hand),bj=v===21&&q.hand.length===2
+    q.score=v>21?0:bj?(natural?1:3):natural?0:d>21||v>d?2:v===d?1:0
+    q.outcome=v>21?'Bust':q.score===3?'Blackjack!':q.score===2?'Win':q.score===1?'Push':'Dealer wins'
+   }
+   finish('Dealer · '+d)
+  }
+  if(!p.pick&&!t.done){
+   if(data.total<21)add('Hit',()=>{p.hand.push(t.deck.pop());if(total(p.hand)>=21)stand()})
+   add('Stand',stand)
+  }
+ }
+ if(g===3){
+  data.grid=t.grid.slice();data.last=t.last;data.win=t.win
+  if(!t.done&&p.i===t.turn)for(let c=0;c<7;c++){
+   let i=35+c
+   while(i>=0&&t.grid[i]>=0)i-=7
+   if(i>=0)add(String(c+1),()=>{
+    t.grid[i]=p.i;t.last=i;t.win=winning5(t.grid,i)
+    if(t.win.length){p.score=1;finish(p.name+' connects four')}
+    else if(!t.grid.includes(-1))finish('Draw')
+    else next()
+   })
+  }
+ }
+ if(g===4){
+  data.cards=p.hand.map(card);data.top=card(t.top);data.suit=suits5[t.suit];data.left=t.deck.length;data.counts=ps.map(q=>q.hand.length)
+  if(!t.done&&p.i===t.turn){
+   p.hand.forEach((c,i)=>{
+    const play=s=>{
+     t.pile.push(t.top);t.top=c;t.suit=s;t.passed=0;p.hand.splice(i,1)
+     say(p.name+' played '+card(c)+(c%13===7?' → '+suits5[s]:''))
+     if(!p.hand.length){p.score=1;finish(p.name+' goes out')}else next()
+    }
+    if(c%13===7)suits5.forEach((s,j)=>add(card(c)+' → '+s,()=>play(j)))
+    else if(c%13===t.top%13||Math.floor(c/13)===t.suit)add(card(c),()=>play(Math.floor(c/13)))
+   })
+   if(!choices.length)add(t.deck.length||t.pile.length?'Draw & pass':'Pass',()=>{
+    if(!t.deck.length){t.deck=shuffle(t.pile);t.pile=[]}
+    if(t.deck.length){p.hand.push(t.deck.pop());t.passed=0;say(p.name+' drew a card')}
+    else if(++t.passed===n){ps.forEach(q=>q.score=-q.hand.length);finish('Blocked · shortest hand wins')}
+    next()
+   })
+  }
+ }
+ return {choices,prompt,input,data}
 }
 function controls(t,p){
+  if(t.g<5)return feature5(t,p)
   const {g,ps,n,deck}=t
   const choices=[],add=(label,run)=>choices.push({label,run})
   let prompt=rules[g],board='',input='',art=''
@@ -103,19 +236,7 @@ function controls(t,p){
   const collect=(labels,cap=8)=>labels.forEach((s,i)=>add(s,()=>{p.bag[i]++;next(n*cap)}))
   const reveal=()=>{if(all('pick'))end('Round complete')}
   if(!t.done || g===3 || g===8)switch(g){
-    case 0:{
-      const qs=[['7 × 8',56],['12²',144],['Half of 94',47],['11 × 13',143],['9 × 9',81]]
-      const [q,a]=qs[t.quiz[t.step]];prompt=q+' = ?'
-      if(p.tried!==t.step)range(4).forEach(i=>add(String(a+i-(a%4)),()=>{
-        p.tried=t.step
-        if(i===a%4||ps.every(x=>x.tried===t.step)){
-          if(i===a%4){p.score++;say(p.name+' got '+a)}
-          if(++t.step===qs.length)end()
-        }
-      }))
-      break
-    }
-    case 1:case 14:case 18:{
+    case 14:case 18:{
       const topic=words[t.target]
       prompt=g===1?topics[t.topic]:g===14?'One word for '+topic:g===18&&p.i===t.spy?'You are the spy. Blend in.':'Give a clue for '+topic
       if(p.text===undefined){input='text';add('Submit',s=>{
@@ -142,40 +263,6 @@ function controls(t,p){
       }
       break
     }
-    case 2:{
-      board='Dealer · '+card(t.dealer[0])+'  ?\nYou · '+hand()+' ('+total(p.hand)+')'
-      if(!p.pick){
-        const settle=()=>{
-          p.pick=true
-          if(all('pick')){
-            while(total(t.dealer)<17)t.dealer.push(deck.pop())
-            const d=total(t.dealer)
-            for(const q of ps){const v=total(q.hand);q.score=v>21?0:d>21||v>d?2:v===d?1:0}
-            end('Dealer '+d+' · '+ps.map(q=>q.name+' '+total(q.hand)).join(' / '))
-          }
-        }
-        if(total(p.hand)<21)add('Hit',()=>{p.hand.push(deck.pop());if(total(p.hand)>=21)settle()})
-        add('Stand',settle)
-      }
-      break
-    }
-    case 3:
-      board=range(6).map(r=>t.grid.slice(r*7,r*7+7).map(v=>v<0?'·':v?'O':'X').join(' ')).join('\n')
-      prompt=p.i?'You play O':'You play X'
-      if(active)range(7).forEach(c=>{let i=35+c;while(i>=0&&t.grid[i]>=0)i-=7
-        if(i>=0)add(String(c+1),()=>{t.grid[i]=p.i;if(line(t.grid,i))win(p);else next(42)})})
-      break
-    case 4:
-      board='Top '+card(t.top)+' · '+'♠♥♦♣'[t.suit]+'\n'+hand()
-      if(active){
-        p.hand.forEach((c,i)=>{
-          const play=s=>{p.hand.splice(i,1);t.top=c;t.suit=s;if(!p.hand.length)win(p);else next(80)}
-          if(c%13===7)range(4).forEach(s=>add(card(c)+' → '+'♠♥♦♣'[s],()=>play(s)))
-          else if(c%13===t.top%13||Math.floor(c/13)===t.suit)add(card(c),()=>play(Math.floor(c/13)))
-        })
-        add('Draw & pass',()=>{if(deck.length)p.hand.push(deck.pop());else if(choices.length===1){for(const q of ps)q.score=-q.hand.length;end('Deck empty · fewest cards wins');return}next(80)})
-      }
-      break
     case 5:case 9:case 10:{
       const labels=g===9?hues:words
       if(!t.clue&&p.i===0){
@@ -318,7 +405,7 @@ function controls(t,p){
   return {prompt,board,input,art,choices}
 }
 export function createNight(g,users,id){
-  const size=[3,8,28].includes(g)?2:g===13?8:g===2?5:6
+  const size=[3,8,28].includes(g)?2:g===13?8:g===2?5:g===0?16:g===1?12:g===4?8:6
   const tables=[]
   const groups=Math.ceil(users.length/size)
   for(let i=0;i<groups;i++){
@@ -331,7 +418,7 @@ export function createNight(g,users,id){
 export function move(t,p,index,value,rev){
   if(t.done||rev!==version(t,p)||!Number.isInteger(index))return false
   const {choices,input}=controls(t,p)
-  if(!choices[index])return false
+  if(rev!==version(t,p)||!choices[index])return false
   if(input==='text'&&(typeof value!=='string'||!value.trim()||value.length>90))return false
   if(input==='draw'&&(typeof value!=='string'||!/^([01]{400})$/.test(value)))return false
   choices[index].run(input?value.trim():undefined)
@@ -350,9 +437,11 @@ export function view(t,p){
     scores:t.ps.map(x=>[x.name,x.score]),turn:[0,1,2,5,9,10,13,14,18].includes(t.g)?'':t.ps[t.turn].name}
 }
 function version(t,p){
-  return t.g===0?t.step:[1,2,5,9,10,13,14,18].includes(t.g)?(p.actions||0):t.rev
+  return t.g===0?t.rev:[1,2,5,9,10,13,14,18].includes(t.g)?(p.actions||0):t.rev
 }
 
+names.splice(0,5,...titles5)
+rules.splice(0,5,...rules5)
 const nights=new WeakMap()
 export function hasTables(room){return nights.has(room)}
 export function dispatch(room,member,body,id){

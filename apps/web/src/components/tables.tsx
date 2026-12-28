@@ -4,6 +4,7 @@ import { resolveApiBase } from '../net/socket-service.js';
 
 type Scores = [string,number][];
 type Frame = {
+  data?: { g: number };
   names?:string[];rules?:string[];error?:string;id?:string;name?:string;rule?:string;
   results?:{done:string;scores:Scores;turn:string}[];
   scores?:Scores;turn?:string;done?:string;table?:number;prompt?:string;board?:string;
@@ -29,6 +30,7 @@ export function Tables({host=false}:{host?:boolean}){
   const [bits,draw]=useState(blank);
   const [busy,lock]=useState(false);
   const [error,warn]=useState('');
+  const screen = useRef<HTMLIFrameElement>(null);
   const seq=useRef(0);
   const sending=useRef(false);
   async function send(body:Record<string,unknown>={}){
@@ -61,6 +63,27 @@ export function Tables({host=false}:{host?:boolean}){
     return ()=>{live=false;window.clearTimeout(timer);seq.current++;};
   },[]);
   useEffect(()=>{write('');draw(blank);},[f.id]);
+  useEffect(() => {
+    if (!f.data || host) return;
+    const child = screen.current?.contentWindow;
+    const sync = () => child?.postMessage({kind:'night-frame',frame:f},location.origin);
+    function receive(e: MessageEvent) {
+      if (!child || e.source !== child || e.origin !== location.origin) return;
+      if (e.data?.kind === 'night-ready') sync();
+      if (e.data?.kind === 'night-play' && e.data.id === f.id && !sending.current) {
+        const {index, value, rev} = e.data;
+        void send({action:'play',id:f.id,index,value,rev});
+      }
+    }
+    window.addEventListener('message',receive);
+    sync();
+    return () => window.removeEventListener('message',receive);
+  },[f,host]);
+  if(!host&&f.data)return <div>
+    {error&&<p role="alert">{error}</p>}
+    <iframe ref={screen} title={f.name ?? 'Game table'} src="/nightshift.html#live"
+      style={{width:'100%',height:'82dvh',border:0,borderRadius:18}} />
+  </div>;
   if(!host&&!f.id&&!error)return null;
   return <section className="flex w-full flex-col gap-3 rounded-2xl border border-border bg-surface-raised p-4 text-left text-text">
     <div className="flex items-center justify-between gap-2">
@@ -73,7 +96,7 @@ export function Tables({host=false}:{host?:boolean}){
       <p className="my-3 text-sm">Invite everyone first. Starting a game assigns guests to tables.</p>
       <div className="grid max-h-[48vh] gap-2 overflow-y-auto">
         {f.names.map((name,g)=><button key={name} disabled={busy} className="rounded-xl border border-border p-3 text-left hover:bg-surface-sunken" onClick={()=>void send({action:'open',g})}>
-          <strong>{name}</strong><span className="block text-sm">{f.rules?.[g]}</span>
+          <strong>{g<5?'★ ':''}{name}</strong><span className="block text-sm">{f.rules?.[g]}</span>
         </button>)}
       </div></details>}
     <p>{f.rule}</p>

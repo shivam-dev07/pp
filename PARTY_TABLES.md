@@ -1,5 +1,19 @@
 # Party Tables
 
+## Nightshift preview
+
+Start at `/nightshift.html` for the redesigned five. Choose solo with bots or pass the device between turns. The quiz rotates first access on a shared device. On separate phones the first buzz accepted by the server gets 12 seconds. Use the starred titles in the host lobby for multiplayer. A shared screen shows table scores while guests play on their own phones. No new database or account setup is required.
+
+- Quick Bell uses five questions from a bank of 15. Other players can buzz after a miss or timeout.
+- Punchline Club has three anonymous writing and voting rounds. The preview bots use scripted lines.
+- Blackjack uses points, a dealer standing on soft 17, hit and stand. There is no betting, split or double.
+- Four in a Row has column controls and a highlighted winning line.
+- Crazy Eights deals seven cards each for two players and five otherwise. Draw one and pass when stuck. Eights choose suit.
+
+Run `node scripts/test-featured.mjs` and the checks below. The web build must serve the three nightshift files at the origin root and permit same-origin frames. The phone component passes a private view into the frame and validates message origin and frame source. Test with two separate phones for the card games and at least three for Punchline Club. Deploy the API and web together. Keep the preview rules in nightshift.js synchronized with the server module.
+
+The checks exercise the rules and simulated UI. Verify a real browser, the TypeScript build, formatting, network latency, and actual concurrent load before an event. The single-device preview has no remote players.
+
 ## What changed
 
 The original six stage games remain available. The homepage now lists 29 short table games and links to a separate single-device demo. These are original variants with simplified rules. The earlier Crowd Night installer is independent and is not required.
@@ -13,11 +27,11 @@ The original six stage games remain available. The homepage now lists 29 short t
 
 | Game | Short round |
 | --- | --- |
-| Quick Bell | First correct tap wins each question. One try per question. |
-| Punchline Club | Write a funny ending. Vote for someone else’s line. |
-| Blackjack | Hit or stand. Beat the dealer without passing 21. |
-| Four in a Row | Drop a piece. Connect four across, down or diagonally. |
-| Crazy Eights | Match suit or rank. Play an eight to change suit. Empty your hand. |
+| Quick Bell | Buzz first, then choose an answer. A miss opens the question to rivals. Five questions, 100 points each. |
+| Punchline Club | Write a line, then vote anonymously for a rival. Each vote earns 100 points. Three rounds. |
+| Blackjack | Get closer to 21 than the dealer. Aces count as 1 or 11. Dealer stands on 17. Win 2, tie 1, natural win 3. |
+| Four in a Row | Take turns dropping discs. Link four horizontally, vertically or diagonally. |
+| Crazy Eights | Match the suit or rank. An eight lets you name the next suit. Draw one and pass if stuck. Empty your hand first. |
 | Mind Link | The leader picks secretly. Predict their pick. |
 | Fuse Deck | Draw a card or spend your one pass. Avoid the fuse. |
 | Bank or Break | Roll to grow your pot. Bank to keep it. A one loses the pot. |
