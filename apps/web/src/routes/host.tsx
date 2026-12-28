@@ -1,3 +1,4 @@
+import { Tables } from '../components/tables';
 import { GAME_IDS } from '@party/protocol/runtime';
 import {
   Badge,
@@ -349,6 +350,7 @@ function HostLobby({
          * footer is content the host cannot reach.
          */}
         <div className="flex min-h-0 flex-col gap-4 max-lg:overflow-visible lg:overflow-y-auto">
+          {room.status === 'lobby' && <Tables host />}
           <GameQueuePanel queue={room.gameQueue} currentIndex={room.currentGameIndex} />
           <ColleagueSubmissions
             roomCode={room.code}

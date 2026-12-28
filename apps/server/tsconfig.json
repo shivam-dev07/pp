@@ -1,6 +1,6 @@
 {
   "extends": "@party/config/tsconfig/library.json",
-  "compilerOptions": { "outDir": "dist", "rootDir": ".", "noEmit": true, "types": ["node"] },
+  "compilerOptions": { "allowJs": true, "checkJs": false, "outDir": "dist", "rootDir": ".", "noEmit": true, "types": ["node"] },
   "include": ["src/**/*.ts", "test/**/*.ts"],
   "exclude": ["dist", "dist-test"]
 }

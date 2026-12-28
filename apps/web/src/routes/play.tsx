@@ -1,3 +1,4 @@
+import { Tables } from '../components/tables';
 import {
   Avatar,
   Badge,
@@ -207,6 +208,7 @@ export function PlayPage() {
             </Card>
           ) : null}
 
+          {snapshot.room.status === 'lobby' && <Tables />}
           {snapshot.room.status === 'lobby' ? (
             <WaitingScreen title={t('lobby.title')} description={t('lobby.waitingForHost')}>
               <Badge tone="brand">{t('lobby.players', { count: players.length })}</Badge>
