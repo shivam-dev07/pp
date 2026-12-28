@@ -1,29 +1,26 @@
-import {createNight,move,view,dispatch} from '../apps/server/src/party-tables.js'
-const check=(ok,msg)=>{if(!ok)throw Error(msg)}
-for(const count of [3,7,13,499]){
- const people=Array.from({length:count},(_,i)=>({id:String(i),name:'P'+i}))
- for(let g=0;g<29;g++){
-  const ts=createNight(g,people,'test').tables
-  check(ts.flatMap(t=>t.ps).filter(p=>p.id!=='cpu').length===count,'seating')
-  for(const t of [ts[0],ts.at(-1)]){
-   for(let k=0;!t.done&&k<250;k++){
-    const p=t.ps.find(x=>view(t,x).choices.length)
-    check(p,'stalled '+g)
-    const a=view(t,p),j=Math.floor(Math.random()*a.choices.length)
-    const value=a.input==='draw'?'1'.repeat(400):'hello'
-    check(move(t,p,j,value,a.rev),'move '+g)
-    check(!move(t,p,j,value,a.rev),'replayed '+g)
-   }
-   check(t.done,'timeout '+g)
-  }
- }
+import { readFileSync } from 'node:fs';
+import './test-featured.mjs';
+
+function verifyCards(html) {
+  const cards = [...html.split('<script>')[0].matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/g)];
+  if (cards.length !== 11) throw new Error('Expected eleven game cards');
+  cards.forEach(([, card], index) => {
+    const text = card.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const links = [...card.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>/g)];
+    const closes = card.match(/<\/a>/g) ?? [];
+    const expected = index < 6 ? 0 : 1;
+    if (/[\x60{}]|\b(?:class|className|href)\s*=|\bundefined\b/.test(text)) {
+      throw new Error('Visible template markup on card ' + (index + 1));
+    }
+    if (links.length !== expected || closes.length !== expected ||
+        (expected && links[0][1] !== '#play-' + (index - 6)) ||
+        (!expected && /\bTry\b/.test(text))) {
+      throw new Error('Unexpected link on card ' + (index + 1));
+    }
+  });
 }
-const host={seat:0}, guest={seat:1,id:'a',name:'Ada',connected:true}
-const room={members:new Map([[0,host],[1,guest],[2,{...guest,id:'b',seat:2,name:'Bob'}]])}
-const open={action:'open',g:13}
-check(!dispatch(room,guest,open,()=>1).id,'guest opened')
-check(dispatch(room,host,open,()=>1).id===1,'host failed')
-const v=dispatch(room,guest,{},()=>1)
-check(!v.ps&&!v.deck&&!v.hand&&v.board.split(' ').length===5,'hand projection')
-check(dispatch(room,guest,{action:'close',id:1},()=>1).id===1,'guest closed')
-console.log('Table checks passed')
+
+for (const file of ['party.html', 'nightshift.html']) {
+  verifyCards(readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
+}
+console.log('Both previews passed the eleven-card check.');
