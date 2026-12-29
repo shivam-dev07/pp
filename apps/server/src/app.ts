@@ -31,6 +31,7 @@ import { GameSession, type ResultsRecorder } from './games/session.js';
 import type { Seat } from './games/types.js';
 import { startLagSampler } from './lib/event-loop-lag.js';
 import { createMetrics, publishLag, type Metrics } from './lib/metrics.js';
+import { attachRacing } from './sunset-server.mjs';
 import { dispatch, hasTables } from './party-tables.js';
 import { createGateway, type GameSocket } from './realtime/gateway.js';
 import { isElevated } from './realtime/views.js';
@@ -839,6 +840,12 @@ export async function buildApp(opts: BuildAppOptions) {
     };
     registerAdminRoutes(app as unknown as AdminApp, adminCtx);
   }
+
+  const stopRacing = attachRacing(gateway.io, manager);
+  app.addHook('onClose', (_instance, done) => {
+    stopRacing();
+    done();
+  });
 
   // Cleanup job: expired rooms + periodic snapshot flush.
   let cleanupTimer: NodeJS.Timeout | null = null;
