@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Midnight Mela · Party console</title><style>*{box-sizing:border-box}body{margin:0;background:#170e30;color:#fff3cb;font:700 17px system-ui,sans-serif;overscroll-behavior:none}main{max-width:1450px;margin:auto}canvas{width:100%;display:block;aspect-ratio:16/9}button,input,select{font:inherit;min-height:56px;min-width:56px;padding:10px 16px;border-radius:18px;background:#362653;border:2px solid #ffffff36;color:inherit;touch-action:manipulation;cursor:pointer}button:active,button.live{transform:scale(.95);background:#fff;color:#211433}button:disabled{opacity:.5}button.hot{background:#ffcb44;color:#271335;border-color:#fff1a5;box-shadow:0 4px #a45726}button.sky{background:#74e1f4;color:#211333}.row,nav,#controls,#manage{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px}nav,#manage{padding:12px}header{display:flex;align-items:center;justify-content:space-between;padding:10px 3vw;gap:10px}header strong{letter-spacing:.15em;color:#ffcb44;font-size:14px}#message{font-size:15px}#controls{background:#2d1c48;border-radius:26px;margin:8px auto;padding:15px;max-width:780px}#controls:empty,#manage:empty,[hidden]{display:none!important}#controls h2,#controls p{margin:4px 0;flex-basis:100%;text-align:center;overflow-wrap:anywhere}#controls h2{font-size:clamp(22px,5vw,32px)}#controls p{color:#efdfff;line-height:1.45}select,input{max-width:100%}.phone canvas,.phone nav{display:none}.phone #controls{margin:12px;min-height:63vh;align-content:center;background:linear-gradient(135deg,#4b2352,#231c49)}.phone button{flex:1 1 38%}.phone #controls p{font-size:16px}.phone header{padding:12px 16px}#stick{width:min(43vw,195px);aspect-ratio:1;position:relative;border-radius:50%;box-shadow:inset 0 0 0 5px #7962ab;background:radial-gradient(#251634,#170c30);touch-action:none;user-select:none}#stick i{position:absolute;width:39%;height:39%;left:30.5%;top:30.5%;background:#7ae7f8;border-radius:50%;box-shadow:0 8px #259bb8;pointer-events:none}#dash{width:min(31vw,135px);aspect-ratio:1;border-radius:50%;touch-action:none;user-select:none;-webkit-touch-callout:none;padding:4px}.phone #dash{flex:none}#status{color:#ffdb68;text-align:center;white-space:pre-line}body:not(.phone) #bar{max-width:960px;margin:auto}#bar small{color:#dacbea;font-size:14px}body.host header{display:none}.host main{position:relative}.host nav{padding:4px}.host canvas{max-height:94dvh;object-fit:contain}#offline{position:fixed;inset:0;display:grid;place-content:center;background:#190d30ee;z-index:15}label{display:flex;gap:8px;align-items:center}#controls .art{font-size:60px}#selfie{max-width:95%}@media(max-width:650px){header{flex-wrap:wrap}button{font-size:16px;padding:9px 11px}nav{gap:5px}#controls{margin:8px}#controls p{font-size:14px}#bar small{display:none}}</style></head><body><main><header><strong>MIDNIGHT MELA</strong><div class="row" id="settings"></div></header><nav id="quick"><strong>Play with 8 bots</strong></nav><canvas width="1280" height="720" aria-label="Midnight Mela game screen"></canvas><div id="bar"><p id="status"></p><section id="controls"></section><div id="manage"></div></div></main><div id="offline" hidden>Reconnecting…</div><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Midnight Mela · Party console</title><style>*{box-sizing:border-box}body{margin:0;background:#170e30;color:#fff3cb;font:700 17px system-ui,sans-serif;overscroll-behavior:none}main{max-width:1450px;margin:auto}canvas{width:100%;display:block;aspect-ratio:16/9}button,input,select{font:inherit;min-height:56px;min-width:56px;padding:10px 16px;border-radius:18px;background:#362653;border:2px solid #ffffff36;color:inherit;touch-action:manipulation;cursor:pointer}button:active,button.live{transform:scale(.95);background:#fff;color:#211433}button:disabled{opacity:.5}button.hot{background:#ffcb44;color:#271335;border-color:#fff1a5;box-shadow:0 4px #a45726}button.sky{background:#74e1f4;color:#211333}.row,nav,#controls,#manage{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px}nav,#manage{padding:12px}header{display:flex;align-items:center;justify-content:space-between;padding:10px 3vw;gap:10px}header strong{letter-spacing:.15em;color:#ffcb44;font-size:14px}#message{font-size:15px}#controls{background:#2d1c48;border-radius:26px;margin:8px auto;padding:15px;max-width:780px}#controls:empty,#manage:empty,[hidden]{display:none!important}#controls h2,#controls p{margin:4px 0;flex-basis:100%;text-align:center;overflow-wrap:anywhere}#controls h2{font-size:clamp(22px,5vw,32px)}#controls p{color:#efdfff;line-height:1.45}select,input{max-width:100%}.phone canvas,.phone nav{display:none}.phone #controls{margin:12px;min-height:63vh;align-content:center;background:linear-gradient(135deg,#4b2352,#231c49)}.phone button{flex:1 1 38%}.phone #controls p{font-size:16px}.phone header{padding:12px 16px}#stick{width:min(43vw,195px);aspect-ratio:1;position:relative;border-radius:50%;box-shadow:inset 0 0 0 5px #7962ab;background:radial-gradient(#251634,#170c30);touch-action:none;user-select:none}#stick i{position:absolute;width:39%;height:39%;left:30.5%;top:30.5%;background:#7ae7f8;border-radius:50%;box-shadow:0 8px #259bb8;pointer-events:none}#dash{width:min(31vw,135px);aspect-ratio:1;border-radius:50%;touch-action:none;user-select:none;-webkit-touch-callout:none;padding:4px}.phone #dash{flex:none}#status{color:#ffdb68;text-align:center;white-space:pre-line}body:not(.phone) #bar{max-width:960px;margin:auto}#bar small{color:#dacbea;font-size:14px}body.host header{display:none}.host main{position:relative}.host nav{padding:4px}.host canvas{max-height:94dvh;object-fit:contain}#offline{position:fixed;inset:0;display:grid;place-content:center;background:#190d30ee;z-index:15}label{display:flex;gap:8px;align-items:center}#controls .art{font-size:60px}#selfie{max-width:95%}@media(max-width:650px){header{flex-wrap:wrap}button{font-size:16px;padding:9px 11px}nav{gap:5px}#controls{margin:8px}#controls p{font-size:14px}#bar small{display:none}}.operator canvas,.operator nav{display:none}.operator #manage{margin-top:8vh}.host #manage{opacity:.8}.host #settings{position:fixed;top:0;right:5px}.host header{display:block;padding:0}.host header strong{display:none}.host #settings button{font-size:13px;padding:4px;min-height:36px}</style></head><body><main><header><strong>MIDNIGHT MELA</strong><div class="row" id="settings"></div></header><nav id="quick"><strong>Play with 8 bots</strong></nav><canvas width="1280" height="720" aria-label="Midnight Mela game screen"></canvas><div id="bar"><p id="status"></p><section id="controls"></section><div id="manage"></div></div></main><div id="offline" hidden>Reconnecting…</div><script>
 const B={min:4,max:24,cap:20,plan:720,resolve:1560,forfeit:480,zoom:120,slip:6,shift:5,swap:15,safe:90,wake:80,hand:2,bonus:3,
  snakes:[[28,9],[46,19],[58,38],[73,51],[89,64],[96,83]],ladders:[[4,17],[12,33],[27,43],[40,59],[55,76],[71,91]],mystery:[8,22,36,54,68,79,92],cards:['Kela','Naag Shift','Adla-Badli','Ulta','Dhaal','Double']}
 const A={min:3,max:24,rounds:5,end:4500,shrink:1200,shield:120,charge:48,cool:90,memory:180,idle:600,silence:30,ghost:480,maxHazards:4,r:.052,walk:.038,friction:.93,maxSpeed:2.9,dash:1.3,power:1.55,eventAt:840,warning:120,duration:480,events:['Chutney ice','Reverse','Giant heads','Cow rush'],ko:2,bonus:2,assist:1}
@@ -555,8 +555,9 @@ function boardScene(v){
  v.teams.forEach((a,i)=>{
   const points=[a.from,...a.path],u=clamp((age-70-i*18)/135,0,points.length-1)
   const p=xy(points[Math.floor(u)]),q=xy(points[Math.ceil(u)]),t=u%1
-  const x=p[0]+(q[0]-p[0])*t+Math.cos(i*5)*13,y=p[1]+(q[1]-p[1])*t-12-Math.sin(t*pi)*22+Math.sin(i*5)*12
-  oval(x,y,21,21,ink);oval(x,y,18,18,paint[i]);label(symbols[i],x,y,24,ink)
+  const group=v.teams.filter(b=>b.pos===a.pos),slot=group.indexOf(a),small=group.length>1
+  const x=p[0]+(q[0]-p[0])*t+(small?(slot%3-1)*18:0),y=p[1]+(q[1]-p[1])*t-(small?12-Math.floor(slot/3)*22:4)-Math.sin(t*pi)*22
+  oval(x,y,small?11:21,small?11:21,ink);oval(x,y,small?10:18,small?10:18,paint[i]);label(symbols[i],x,y,small?15:24,ink)
  })
  naag(1015,221,107,v.teams.some(a=>a.bit)&&age<500,-.8)
  box(795,355,438,299,27,ink,gold)
@@ -586,14 +587,26 @@ function arenaScene(v){
  }
  for(const h of v.hazards)label(h.wind?'≋':'☾',cx+h.x*434,cy+h.y*300,46,'#79244a')
  const replay=v.phase==='replay'?v.replay?.[Math.min(v.replay.length-1,Math.floor((180-v.left)*v.replay.length/180))]:null
+ const labels=[]
  for(const f of v.fighters){
   const frame=replay?.[f.i]
   if(frame?frame[2]:f.dead)continue
   const x=cx+(frame?frame[0]:f.x)*434,y=cy+(frame?frame[1]:f.y)*300
   jelly(x,y,24,f.i,f.id,fx===2)
-  box(x-53,y-51,106,24,9,ink)
-  label((f.id===v.crown?'♛ ':'')+v.players[f.i].name,x,y-39,16,cream,99)
-  if(age<120)label('#'+(f.i+1),x,y+38,21,ink)
+  labels.push({x,y,f})
+ }
+ const placed=[]
+ for(const {x,y,f} of labels){
+  let ty=y-43
+  for(let i=0;i<24;i++){
+   if(!placed.some(q=>Math.abs(q.x-x)<115&&Math.abs(q.ty-ty)<29)&&!labels.some(q=>Math.abs(q.x-x)<75&&Math.abs(q.y-ty)<38)&&ty>90)break
+   ty=y+(i%2?1:-1)*(43+30*(1+(i>>1)))
+  }
+  ty=clamp(ty,75,650)
+  placed.push({x,ty})
+  if(Math.abs(ty-y)>47)path([[x,y-20],[x,ty]],ink,2)
+  box(x-55,ty-13,110,26,9,ink)
+  label((f.id===v.crown?'♛ ':'')+(age<120?(f.i+1)+' ':'')+v.players[f.i].name,x,ty,17,cream,100)
  }
  box(26,78,222,58,22,ink);label('ROUND '+v.round+' / 5',137,107,24,gold)
  if(delta>=-120&&delta<A.duration)label(A.events[v.effect],640,90,35,cream)
@@ -620,7 +633,7 @@ function direct(v,now){
  until=now+2000;impact=e.type;freeze=quiet?0:now+80
  beep(e.type)
 }
-function banner(msg,y=670,col=gold){
+function banner(msg,y=687,col=gold){
  box(182,y-29,916,58,24,ink,col,2);label(msg,640,y,29,col,870)
 }
 function endScreen(v){
@@ -667,16 +680,16 @@ function render(v,now){
  }
  if(now<until){
   if(!quiet)for(let i=0;i<54;i++)box((i*149)%1280,((now+700*i-until)*.45+2000)%740,7,13,1,paint[i%6])
-  banner(caption,impact==='traitor'?330:662,impact==='traitor'?pink:cream)
+  banner(caption,impact==='traitor'?330:687,impact==='traitor'?pink:cream)
  }
  if(v.paused&&v.phase!=='menu')banner('Paused • waiting for players',340)
  g.restore()
 }
-const $=id=>document.getElementById(id),role=location.hash.slice(1),phone=role==='phone',host=role==='tv',demo=!phone&&!host
+const $=id=>document.getElementById(id),role=location.hash.slice(1),phone=role==='phone',host=role==='tv'||role==='operator',demo=!phone&&!host
 const pad=$('controls'),manage=$('manage')
 let model,world,seq=0,lastUI='',stickX=0,stickY=0,sendAt=0,holding=false,activeId='p0',lastPacket=0,wake
 let samples=[],selected=-1,head=0,flash=0
-document.body.className=phone?'phone':host?'host':'demo'
+document.body.className=phone?'phone':role==='operator'?'operator':host?'host':'demo'
 function send(op,data={}){
  if(!model)return
  const m={op,...data,seq:++seq,matchId:model.matchId,roundId:model.roundId}
@@ -893,6 +906,7 @@ if(demo){
 if(!phone){
  for(const [name,op] of [['Pause / resume','pause'],['Skip','skip'],['Restart round','restart'],['End match','end'],['Family / college','tone']])button(manage,name,()=>send(op))
  if(host){
+  button(manage,'Start selected',()=>send('start',{game:model.game}))
   button(manage,'Toggle selfies',()=>send('photos'))
   const player=choose(manage,[])
   player.onfocus=()=>{player.replaceChildren();for(const p of model.players){const o=document.createElement('option');o.value=p.id;o.textContent=p.name;player.append(o)}}

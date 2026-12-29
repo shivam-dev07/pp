@@ -3,8 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { loadSession } from '../net/session.js';
 import { resolveApiBase } from '../net/socket-service.js';
 
+import { PartyConsole } from './party-console';
+
 type Scores = [string, number][];
 type Frame = {
+  console?: boolean;
   data?: { g: number };
   names?: string[];
   rules?: string[];
@@ -32,6 +35,7 @@ export const tableNames = [
   'Blackjack',
   'Four in a Row',
   'Crazy Eights',
+  'Midnight Mela',
 ];
 
 export async function openTable(g: number) {
@@ -131,6 +135,15 @@ export function Tables({ host = false }: { host?: boolean }) {
     sync();
     return () => window.removeEventListener('message', receive);
   }, [f, host]);
+  if (f.console && f.id) {
+    return (
+      <PartyConsole
+        id={f.id}
+        host={host}
+        close={() => void send({ action: 'close', id: f.id })}
+      />
+    );
+  }
   if (!host && f.data)
     return (
       <div>

@@ -1,3 +1,5 @@
+import { consoleRequest, hasConsole } from './party/network.mjs';
+
 // Tables share a room but never expose a second player's private hand.
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 const random = (n) => Math.floor(Math.random() * n);
@@ -367,11 +369,14 @@ const names = titles5,
   rules = rules5;
 const nights = new WeakMap();
 export function hasTables(room) {
-  return nights.has(room);
+  return nights.has(room) || hasConsole(room);
 }
 export function dispatch(room, member, body, id) {
   const host = member.seat === 0;
   let night = nights.get(room);
+  if (!night && (hasConsole(room) || (body.action === 'open' && body.g === 5))) {
+    return consoleRequest(room, member, body, id);
+  }
   if (host && body.action === 'close' && night && night.id === body.id) {
     nights.delete(room);
     night = null;

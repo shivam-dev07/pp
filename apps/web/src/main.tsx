@@ -17,7 +17,7 @@ installGlobalErrorHandlers();
 
 // Non-blocking, CSP-clean webfont load. Must run before paint work so the swap is early, but it is not
 // awaited: the fallback stack is already applied and text is readable without it.
-loadWebfonts();
+if (import.meta.env.VITE_LAN_ONLY !== '1') loadWebfonts();
 
 // Registers the offline shell. autoUpdate keeps a long-lived party on the newest build after a
 // refresh, which matters more than avoiding one extra reload.

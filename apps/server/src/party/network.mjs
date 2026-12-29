@@ -21,7 +21,7 @@ function open(room,s){
  active.set(room,e);room.consoleSave=JSON.stringify(s)
  return e
 }
-export function attachConsole(io,manager,save=()=>{},measure=()=>{}){
+export function attachConsole(io,manager,save=(_room)=>{},measure=(_ms)=>{}){
  const ns=io.of('/mela')
  ns.use((socket,next)=>{
   const {token,id}=socket.handshake.auth||{}
@@ -33,11 +33,11 @@ export function attachConsole(io,manager,save=()=>{},measure=()=>{}){
   next()
  })
  ns.on('connection',socket=>{
-  const {room,p,e}=socket.data,{s,sockets,photos}=e,host=p.seat===0
+  const {room,p,e}=socket.data,{s,sockets,photos}=e,host=p.seat===0||p.isFacilitator
   const old=sockets.get(p.id)
   sockets.set(p.id,socket)
-  if(old)old.disconnect(true)
-  if(!host&&!present(s,p.id,p.name,true)){socket.disconnect(true);return}
+  if(old){old.emit('replaced');old.disconnect(true)}
+  if(!host&&!present(s,p.id,p.name,true)){socket.emit("full");socket.disconnect(true);return}
   let budget=45,last=performance.now(),photoTime=-Infinity
   const send=()=>socket.emit('state',view(s,host?null:p.id))
   socket.on('disconnect',()=>{
@@ -53,21 +53,21 @@ export function attachConsole(io,manager,save=()=>{},measure=()=>{}){
    budget--
    if(m.matchId!==s.matchId||m.roundId!==s.roundId||!Number.isSafeInteger(m.seq))return
    if(host){
-    if(m.seq<=(s.hostSeq||0))return
-    s.hostSeq=m.seq
+    if(m.seq<=(socket.data.seq||0))return
+    socket.data.seq=m.seq
     if(m.op==='kick'&&s.players.some(x=>x.id===m.target)){
      manager.kick(room.code,m.target,{ban:false});sockets.get(m.target)?.disconnect(true)
      photos.delete(m.target)
-    }else if(m.op==='remove'){photos.delete(m.target);socket.emit('photo',{id:m.target})}
+    }else if(m.op==='remove'){photos.delete(m.target);sockets.get(room.hostId)?.emit('photo',{id:m.target})}
     else if(m.op==='start'&&['menu','awards'].includes(s.phase))start(s,m.game)
     else command(s,m.op,m.target)
-    if(!s.photos)photos.clear()
+    if(!s.photos){for(const id of photos.keys())sockets.get(room.hostId)?.emit('photo',{id});photos.clear()}
    }else if(m.op==='photo'&&s.photos&&now-photoTime>3000&&typeof m.url==='string'&&m.url.length<45000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.url)){
     photos.set(p.id,m.url);photoTime=now
     sockets.get(room.hostId)?.emit('photo',{id:p.id,url:m.url})
    }else input(s,p.id,m)
   })
-  if(host)for(const [id,url] of photos)socket.emit('photo',{id,url})
+  if(p.seat===0)for(const [id,url] of photos)socket.emit('photo',{id,url})
   send()
  })
  let time=performance.now(),acc=0,count=0
@@ -85,9 +85,10 @@ export function attachConsole(io,manager,save=()=>{},measure=()=>{}){
      const a=performance.now()
      tick(s)
      measure(performance.now()-a)
-     if(s.empty>=36000&&s.phase!=='menu'){e.stop(true);manager.end(room.code);continue}
+     if(s.empty>=36000&&s.players.length){e.stop(true);manager.end(room.code);continue}
      const key=[s.phase,s.roundId,s.paused].join('/')
      if(e.key!==key||count%300===0){
+      if(s.leader)room.lastActivityAt=Date.now()
       e.key=key
       room.consoleSave=JSON.stringify(s);save(room)
      }
@@ -95,7 +96,7 @@ export function attachConsole(io,manager,save=()=>{},measure=()=>{}){
       for(const [id,socket] of sockets){
        const p=room.members.get(id)
        if(!p?.connected||p.kicked){socket.disconnect(true);continue}
-       if(p.seat===0)socket.volatile.emit('state',{...view(s,null),hostSeq:s.hostSeq||0})
+       if(p.seat===0||p.isFacilitator)socket.volatile.emit('state',{...view(s,null),hostSeq:socket.data.seq||0})
        else if(count%12===0)socket.volatile.emit('state',view(s,id))
       }
      }
