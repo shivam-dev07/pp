@@ -25,7 +25,7 @@ function open(room,s){
  active.set(room,e);room.consoleSave=JSON.stringify(s)
  return e
 }
-export function attachConsole(io,manager,save=(_room)=>{},measure=(_ms)=>{}){
+export function attachConsole(io,manager,save=(_room)=>undefined,measure=(_ms)=>undefined){
  const ns=io.of('/mela')
  ns.use((socket,next)=>{
   const {token,id}=socket.handshake.auth||{}
@@ -69,7 +69,10 @@ export function attachConsole(io,manager,save=(_room)=>{},measure=(_ms)=>{}){
    }else if(m.op==='photo'&&s.photos&&now-photoTime>3000&&typeof m.url==='string'&&m.url.length<45000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.url)){
     photos.set(p.id,m.url);photoTime=now
     sockets.get(room.hostId)?.emit('photo',{id:p.id,url:m.url})
-   }else input(s,p.id,m)
+   }else if(input(s,p.id,m)&&s.launch!==undefined){
+    sockets.get(room.hostId)?.emit('launch',s.launch)
+    delete s.launch
+   }
   })
   if(p.seat===0)for(const [id,url] of photos)socket.emit('photo',{id,url})
   send()

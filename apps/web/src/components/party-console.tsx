@@ -45,6 +45,10 @@ export function PartyConsole({ id, host, close }: Props) {
       setNotice('');
       frame.current?.contentWindow?.postMessage({ kind: 'state', v }, origin);
     });
+    socket.on('launch', (slot: number) => {
+      if (host && Number.isInteger(slot) && slot >= 0 && slot < 11)
+        window.dispatchEvent(new CustomEvent('mela-launch', { detail: slot }));
+    });
     socket.on('photo', (data: { id: string; url?: string }) => {
       frame.current?.contentWindow?.postMessage({ ...data, kind: 'photo' }, origin);
     });
@@ -76,7 +80,7 @@ export function PartyConsole({ id, host, close }: Props) {
       window.removeEventListener('online', reconnect);
       socket.disconnect();
     };
-  }, [id, token, origin]);
+  }, [id, token, origin, host]);
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex flex-col bg-black text-white">
@@ -97,7 +101,7 @@ export function PartyConsole({ id, host, close }: Props) {
         />
         {host && menu && (
           <aside className="p-3 text-center">
-            <QRCodeSVG value={origin + '/play?code=' + code} size={196} includeMargin />
+            <QRCodeSVG value={origin + '/play?code=' + code} size={196} marginSize={4} />
             <p>Scan to join</p>
           </aside>
         )}

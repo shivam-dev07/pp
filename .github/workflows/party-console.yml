@@ -24,9 +24,9 @@ jobs:
           /tmp/mela/node_modules/.bin/playwright install chromium
           node scripts/party-scenes.mjs
           for cdn in raw.githack.com rawcdn.githack.com; do
-            url="https://$cdn/$GITHUB_REPOSITORY/$GITHUB_SHA/apps/web/public/mela.html"
+            url="https://$cdn/$GITHUB_REPOSITORY/$GITHUB_SHA/docs/party-games/preview.html"
             curl -sSL --max-time 18 -o /tmp/page -w "$cdn %{http_code} %{content_type}\\n" "$url" || true
-            if cmp -s /tmp/page apps/web/public/mela.html; then echo "Exact preview $cdn"; fi
+            if cmp -s /tmp/page docs/party-games/preview.html; then echo "Exact preview $cdn"; fi
           done
       - uses: actions/upload-artifact@v4
         if: always()
@@ -57,5 +57,5 @@ jobs:
       - run: node scripts/party-qr.mjs
       - run: pnpm typecheck
       - run: pnpm lint
-      - run: pnpm test
+      - run: pnpm test -- --no-file-parallelism
         if: always()

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { loadSession } from '../net/session.js';
+import { useSession } from '../net/session-provider';
 import { resolveApiBase } from '../net/socket-service.js';
 
 import { PartyConsole } from './party-console';
@@ -59,6 +60,39 @@ export function Tables({ host = false }: { host?: boolean }) {
   const screen = useRef<HTMLIFrameElement>(null);
   const seq = useRef(0);
   const sending = useRef(false);
+  const { startGame } = useSession();
+  const handingOff = useRef(false);
+  useEffect(() => {
+    if (!host || !f.console || !f.id) return;
+    const id = f.id;
+    async function handoff(event: Event) {
+      const slot = (event as CustomEvent<number>).detail;
+      const seat = loadSession();
+      if (!seat || handingOff.current || !Number.isInteger(slot) || slot < 0 || slot > 10) return;
+      handingOff.current = true;
+      try {
+        await send({ action: 'close', id });
+        const game = (['trivia', 'bluff', 'survey', 'draw', 'colleague', 'festive'] as const)[slot];
+        if (game) {
+          const result = await startGame(game);
+          if (!result.ok) throw Error(result.message ?? 'Check the game setup.');
+        } else await openTable(slot - 6);
+        try {
+          sessionStorage.setItem('mela-return', seat.roomCode);
+        } catch {
+          // Manual return remains available in the game picker.
+        }
+      } catch (cause) {
+        warn(cause instanceof Error ? cause.message : 'Could not open that game.');
+        await openTable(5).catch(() => undefined);
+      } finally {
+        handingOff.current = false;
+      }
+    }
+    const launch = (e: Event) => void handoff(e);
+    window.addEventListener('mela-launch', launch);
+    return () => window.removeEventListener('mela-launch', launch);
+  }, [f.console, f.id, host, startGame]);
   async function send(body: Record<string, unknown> = {}) {
     const s = loadSession();
     if (!s || sending.current) return;
@@ -77,6 +111,16 @@ export function Tables({ host = false }: { host?: boolean }) {
       if (!r.ok) throw Error();
       const frame = (await r.json()) as Frame;
       if (ticket !== seq.current) return;
+      if (host && !frame.id && !frame.error && !handingOff.current) {
+        try {
+          if (sessionStorage.getItem('mela-return') === s.roomCode) {
+            sessionStorage.removeItem('mela-return');
+            await openTable(5);
+          }
+        } catch {
+          // Storage is optional.
+        }
+      }
       if (frame.id || !frame.error) set(frame);
       if (body.action || frame.error) warn(frame.error ?? '');
       else warn((old) => (old.startsWith('Table unavailable') ? '' : old));

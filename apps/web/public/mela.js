@@ -10,7 +10,7 @@ function rnd(s,n){
 }
 const copy=x=>JSON.parse(JSON.stringify(x))
 function init(seed,id='demo'){
- return {seed:seed>>>0,matchId:id,roundId:0,round:0,t:0,left:0,phase:'menu',game:0,leader:'',mode:'family',photos:false,players:[],events:[],serial:0,paused:false,empty:0,teams:[],fighters:[],winners:[]}
+ return {seed:seed>>>0,matchId:id,roundId:0,round:0,classic:-1,t:0,left:0,phase:'menu',game:0,leader:'',mode:'family',photos:false,players:[],events:[],serial:0,paused:false,empty:0,teams:[],fighters:[],winners:[]}
 }
 function event(s,type,who='',value=0,by=''){
  s.events.push({id:++s.serial,t:s.t,type,who,value,by,line:rnd(s.fx,14)})
@@ -24,7 +24,12 @@ function present(s,id,name,online){
   s.players.push(p)
  }
  p.online=online
- if(!online)p.charge=null
+ if(!online){
+  const f=s.fighters.find(f=>f.id===id)
+  if(f&&!f.dead){f.charge=null;f.dx=f.dy=0;f.last=s.t}
+  const a=s.teams[p.team]
+  if(a?.captain===id)a.captain=s.players.find(q=>q.online&&q.team===p.team)?.id||''
+ }
  if(!s.players.some(q=>q.id===s.leader&&q.online))s.leader=s.players.find(q=>q.online)?.id||''
  if(s.leader)s.empty=0
  return true
@@ -54,7 +59,7 @@ function command(s,op,arg){
  if(op==='photos'){s.photos=!s.photos;return true}
  if(op==='end'){s.paused=false;s.roundId++;phase(s,'menu',0);return true}
  if(op==='skip'&&s.left>0){s.left=1;return true}
- if(op==='restart'&&s.checkpoint){
+ if(op==='restart'&&s.checkpoint&&!['menu','awards'].includes(s.phase)){
   const saved=s.checkpoint,people=s.players,leader=s.leader,id=s.roundId+1
   Object.assign(s,copy(saved),{roundId:id,checkpoint:saved,leader,paused:false})
   for(const p of s.players)p.online=false
@@ -82,12 +87,18 @@ function input(s,id,m){
  if(s.phase==='menu'||s.phase==='awards'){
   if(m.op==='emote'){p.emote=s.t+75;return true}
   if(id!==s.leader)return false
-  if(m.op==='next'){s.game=1-s.game;phase(s,'menu',0);return true}
+  if(m.op==='catalog'){s.classic=s.classic<0?0:-1;phase(s,'menu',0);return true}
+  if(m.op==='next'){
+   if(s.classic>=0)s.classic=(s.classic+(m.back?10:1))%11
+   else s.game=1-s.game
+   phase(s,'menu',0);return true
+  }
+  if(m.op==='ok'&&s.classic>=0){s.launch=s.classic;return true}
   if(m.op==='ok')return start(s,s.game)
   return false
  }
  if(!p.active)return false
- if(s.phase==='tutorial'){if(m.op==='try'){p.emote=s.t+60;return true}return false}
+ if(s.phase==='tutorial'){if(m.op==='try'){p.emote=s.t+60;p.practice=1+((p.practice||0)+2)%6;return true}return false}
  return s.game?arenaInput(s,p,m):boardInput(s,p,m)
 }
 function tick(s){
@@ -102,7 +113,7 @@ function tick(s){
 function view(s,id){
  const me=s.players.find(p=>p.id===id)
  const v={matchId:s.matchId,roundId:s.roundId,round:s.round,game:s.game,phase:s.phase,t:s.t,left:s.left,
- leader:s.leader,paused:s.paused||!s.leader,mode:s.mode,photos:s.photos,winners:s.winners,
+ classic:s.classic,leader:s.leader,paused:s.paused||!s.leader,mode:s.mode,photos:s.photos,winners:s.winners,
  players:s.players.map(({id,name,online,active,score,team,kos,ghost,first,emote})=>({id,name,online,active,score,team,kos,ghost,first,emote})),
  teams:s.teams.map(({hand:_hand,card:_card,...pub})=>pub),events:s.events.slice(-5),snakes:s.snakes,traps:s.traps,wake:s.wake,best:s.best,
  radius:s.radius,effect:s.effect,eventAt:s.eventAt,hazards:s.hazards,crown:s.crown,replay:s.replay}
@@ -129,7 +140,7 @@ function plan(s){
  for(const a of s.teams){
   const group=s.players.filter(p=>p.team===a.i&&p.online)
   a.captain=group[(s.round-1)%group.length]?.id||''
-  a.from=a.pos;a.dice=[];a.path=[];a.low=Math.max(a.low,s.teams.filter(b=>b.pos>a.pos).length)
+  a.from=a.pos;a.dice=[];a.path=[];a.bit=false;a.low=Math.max(a.low,s.teams.filter(b=>b.pos>a.pos).length)
  }
  if(s.wake===s.round){
   for(let i=0;i<s.snakes.length;i++){
@@ -261,7 +272,9 @@ function boardTick(s){
    for(const a of tie)a.extra=1+rnd(s,6)
    const high=Math.max(...tie.map(a=>a.extra));tie=tie.filter(a=>a.extra===high)
   }
-  finish(s,[tie[rnd(s,tie.length)].name]);return
+  const champion=tie[rnd(s,tie.length)]
+  for(const a of s.teams)a.comeback=a===champion?a.low:0
+  finish(s,[champion.name]);return
  }
  if(s.phase==='resolve'&&s.teams.some(a=>a.bit))phase(s,'forfeit',B.forfeit)
  else round(s)
@@ -352,9 +365,10 @@ function arenaTick(s){
  let fallen=0
  for(const f of fs)if(!f.dead){
   const r=Math.hypot(f.x,f.y)
+  const speed=Math.hypot(f.vx,f.vy);if(speed>A.maxSpeed){f.vx*=A.maxSpeed/speed;f.vy*=A.maxSpeed/speed}
   if(age<A.shield&&r>1){f.x/=r;f.y/=r;continue}
   if(r<s.radius&&s.t-f.last<A.idle&&s.left>0)continue
-  f.dead=true;f.ghost=s.t+A.ghost;fallen++
+  f.dead=true;f.fell=s.t;f.ghost=s.t+A.ghost;fallen++
  }
  for(const f of fs)if(f.dead&&!f.place){
   f.place=remaining-fallen+1
@@ -372,6 +386,13 @@ function arenaTick(s){
  }
 }
 const lines={"ko":["Wah ji wah! {player} ki flight nikal gayi","{player} ki flight nikal gayi • Kya baat hai","Dekho dekho! {player} ki flight nikal gayi","{player} ki flight nikal gayi • Arey waah","Suno ji! {player} ki flight nikal gayi","{player} ki flight nikal gayi • Mela garam","Taaliyan! {player} ki flight nikal gayi","{player} ki flight nikal gayi • Dil thaam lo","Oho! {player} ki flight nikal gayi","{player} ki flight nikal gayi • Kya scene hai","Balle balle! {player} ki flight nikal gayi","{player} ki flight nikal gayi • Aha","Ab aaya maza! {player} ki flight nikal gayi","{player} ki flight nikal gayi • Kamaal ho gaya","Ek number! {player} ki flight nikal gayi"],"winner":["Wah ji wah! {team} ne mela jeet liya","{team} ne mela jeet liya • Kya baat hai","Dekho dekho! {team} ne mela jeet liya","{team} ne mela jeet liya • Arey waah","Suno ji! {team} ne mela jeet liya","{team} ne mela jeet liya • Mela garam","Taaliyan! {team} ne mela jeet liya","{team} ne mela jeet liya • Dil thaam lo","Oho! {team} ne mela jeet liya","{team} ne mela jeet liya • Kya scene hai","Balle balle! {team} ne mela jeet liya","{team} ne mela jeet liya • Aha","Ab aaya maza! {team} ne mela jeet liya","{team} ne mela jeet liya • Kamaal ho gaya","Ek number! {team} ne mela jeet liya"],"edit":["Wah ji wah! {team} ne chaal badli","{team} ne chaal badli • Kya baat hai","Dekho dekho! {team} ne chaal badli","{team} ne chaal badli • Arey waah","Suno ji! {team} ne chaal badli","{team} ne chaal badli • Mela garam","Taaliyan! {team} ne chaal badli","{team} ne chaal badli • Dil thaam lo","Oho! {team} ne chaal badli","{team} ne chaal badli • Kya scene hai","Balle balle! {team} ne chaal badli","{team} ne chaal badli • Aha","Ab aaya maza! {team} ne chaal badli","{team} ne chaal badli • Kamaal ho gaya","Ek number! {team} ne chaal badli"],"dash":["Wah ji wah! {player} ka rocket dhakka","{player} ka rocket dhakka • Kya baat hai","Dekho dekho! {player} ka rocket dhakka","{player} ka rocket dhakka • Arey waah","Suno ji! {player} ka rocket dhakka","{player} ka rocket dhakka • Mela garam","Taaliyan! {player} ka rocket dhakka","{player} ka rocket dhakka • Dil thaam lo","Oho! {player} ka rocket dhakka","{player} ka rocket dhakka • Kya scene hai","Balle balle! {player} ka rocket dhakka","{player} ka rocket dhakka • Aha","Ab aaya maza! {player} ka rocket dhakka","{player} ka rocket dhakka • Kamaal ho gaya","Ek number! {player} ka rocket dhakka"],"bite":["Wah ji wah! {team} ko Naag Uncle ne pakda","{team} ko Naag Uncle ne pakda • Kya baat hai","Dekho dekho! {team} ko Naag Uncle ne pakda","{team} ko Naag Uncle ne pakda • Arey waah","Suno ji! {team} ko Naag Uncle ne pakda","{team} ko Naag Uncle ne pakda • Mela garam","Taaliyan! {team} ko Naag Uncle ne pakda","{team} ko Naag Uncle ne pakda • Dil thaam lo","Oho! {team} ko Naag Uncle ne pakda","{team} ko Naag Uncle ne pakda • Kya scene hai","Balle balle! {team} ko Naag Uncle ne pakda","{team} ko Naag Uncle ne pakda • Aha","Ab aaya maza! {team} ko Naag Uncle ne pakda","{team} ko Naag Uncle ne pakda • Kamaal ho gaya","Ek number! {team} ko Naag Uncle ne pakda"],"climb":["Wah ji wah! {team} ki express seedhi","{team} ki express seedhi • Kya baat hai","Dekho dekho! {team} ki express seedhi","{team} ki express seedhi • Arey waah","Suno ji! {team} ki express seedhi","{team} ki express seedhi • Mela garam","Taaliyan! {team} ki express seedhi","{team} ki express seedhi • Dil thaam lo","Oho! {team} ki express seedhi","{team} ki express seedhi • Kya scene hai","Balle balle! {team} ki express seedhi","{team} ki express seedhi • Aha","Ab aaya maza! {team} ki express seedhi","{team} ki express seedhi • Kamaal ho gaya","Ek number! {team} ki express seedhi"],"traitor":["Wah ji wah! {team} ki chaal, {player} ka nuksaan","{team} ki chaal, {player} ka nuksaan • Kya baat hai","Dekho dekho! {team} ki chaal, {player} ka nuksaan","{team} ki chaal, {player} ka nuksaan • Arey waah","Suno ji! {team} ki chaal, {player} ka nuksaan","{team} ki chaal, {player} ka nuksaan • Mela garam","Taaliyan! {team} ki chaal, {player} ka nuksaan","{team} ki chaal, {player} ka nuksaan • Dil thaam lo","Oho! {team} ki chaal, {player} ka nuksaan","{team} ki chaal, {player} ka nuksaan • Kya scene hai","Balle balle! {team} ki chaal, {player} ka nuksaan","{team} ki chaal, {player} ka nuksaan • Aha","Ab aaya maza! {team} ki chaal, {player} ka nuksaan","{team} ki chaal, {player} ka nuksaan • Kamaal ho gaya","Ek number! {team} ki chaal, {player} ka nuksaan"],"warning":["Wah ji wah! {player} aa raha hai","{player} aa raha hai • Kya baat hai","Dekho dekho! {player} aa raha hai","{player} aa raha hai • Arey waah","Suno ji! {player} aa raha hai","{player} aa raha hai • Mela garam","Taaliyan! {player} aa raha hai","{player} aa raha hai • Dil thaam lo","Oho! {player} aa raha hai","{player} aa raha hai • Kya scene hai","Balle balle! {player} aa raha hai","{player} aa raha hai • Aha","Ab aaya maza! {player} aa raha hai","{player} aa raha hai • Kamaal ho gaya","Ek number! {player} aa raha hai"],"wake":["Wah ji wah! {player} jaag gaye","{player} jaag gaye • Kya baat hai","Dekho dekho! {player} jaag gaye","{player} jaag gaye • Arey waah","Suno ji! {player} jaag gaye","{player} jaag gaye • Mela garam","Taaliyan! {player} jaag gaye","{player} jaag gaye • Dil thaam lo","Oho! {player} jaag gaye","{player} jaag gaye • Kya scene hai","Balle balle! {player} jaag gaye","{player} jaag gaye • Aha","Ab aaya maza! {player} jaag gaye","{player} jaag gaye • Kamaal ho gaya","Ek number! {player} jaag gaye"],"ghost":["Wah ji wah! {player} ka bhoot laut aaya","{player} ka bhoot laut aaya • Kya baat hai","Dekho dekho! {player} ka bhoot laut aaya","{player} ka bhoot laut aaya • Arey waah","Suno ji! {player} ka bhoot laut aaya","{player} ka bhoot laut aaya • Mela garam","Taaliyan! {player} ka bhoot laut aaya","{player} ka bhoot laut aaya • Dil thaam lo","Oho! {player} ka bhoot laut aaya","{player} ka bhoot laut aaya • Kya scene hai","Balle balle! {player} ka bhoot laut aaya","{player} ka bhoot laut aaya • Aha","Ab aaya maza! {player} ka bhoot laut aaya","{player} ka bhoot laut aaya • Kamaal ho gaya","Ek number! {player} ka bhoot laut aaya"],"block":["Wah ji wah! {team} ki Dhaal ne bacha liya","{team} ki Dhaal ne bacha liya • Kya baat hai","Dekho dekho! {team} ki Dhaal ne bacha liya","{team} ki Dhaal ne bacha liya • Arey waah","Suno ji! {team} ki Dhaal ne bacha liya","{team} ki Dhaal ne bacha liya • Mela garam","Taaliyan! {team} ki Dhaal ne bacha liya","{team} ki Dhaal ne bacha liya • Dil thaam lo","Oho! {team} ki Dhaal ne bacha liya","{team} ki Dhaal ne bacha liya • Kya scene hai","Balle balle! {team} ki Dhaal ne bacha liya","{team} ki Dhaal ne bacha liya • Aha","Ab aaya maza! {team} ki Dhaal ne bacha liya","{team} ki Dhaal ne bacha liya • Kamaal ho gaya","Ek number! {team} ki Dhaal ne bacha liya"]}
+const classics=[
+ ['Quiz Show','2–499 · 10–15 min · Quick thinking'],['Balderdash','3–499 · 10–15 min · Bluffing'],
+ ['Family Feud','4–499 · 15–20 min · Teams'],['Speed Draw','3–499 · 10–15 min · Drawing'],
+ ['Guess the Colleague','5–499 · 10–15 min · Prepared facts'],['Christmas & Bible Quiz','2–499 · 10–15 min · Festive'],
+ ['Quick Bell','2–16 · 3–5 min · Reflexes'],['Punchline Club','3–12 · 5–10 min · Writing'],
+ ['Blackjack','1–5 · 5 min · Cards'],['Four in a Row','2 · 5 min · Tactics'],['Crazy Eights','2–8 · 5–10 min · Cards']
+]
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d'),pi=Math.PI
 const ink='#201333',cream='#fff3cb',gold='#ffca46',pink='#ff527c',leaf='#73e4ae',aqua='#67e0ff'
 const paint=[pink,aqua,gold,leaf,'#c4a3ff','#ff895b'],symbols=['♥','◆','★','♣','✿']
@@ -518,6 +539,16 @@ function lobby(v){
   if(sel){box(-234,-151,88,38,16,gold);label('PICK',-190,-131,18,ink)}
   g.restore()
  }
+ if(v.classic>=0){
+  box(48,189,1184,387,38,ink,gold,4)
+  for(let i=-1;i<=1;i++){
+   const idx=(v.classic+i+11)%11,x=640+380*i
+   box(x-176,221,352,321,32,i?'#44265b':'#8e2857',i?'#fff3cb44':gold,5)
+   jelly(x,335+Math.sin(time*2+i)*14,66,idx)
+   label(classics[idx][0],x,446,29,cream,312)
+   label(classics[idx][1],x,493,19,gold,314)
+  }
+ }
  const list=v.players.filter(p=>p.online),n=list.length
  list.forEach((p,i)=>{
   const x=640+(i-(n-1)/2)*Math.min(132,1170/n),y=620-(p.emote>v.t?24:0)
@@ -590,9 +621,17 @@ function arenaScene(v){
  const labels=[]
  for(const f of v.fighters){
   const frame=replay?.[f.i]
+  if(!frame&&f.dead&&v.t-f.fell<52){
+   const k=quiet?0:(v.t-f.fell)/52
+   jelly(cx+f.x*434*(1+.25*k),cy+f.y*300*(1+.2*k)+k*k*135-Math.sin(k*pi)*74,25*(1-k),f.i,f.id)
+   continue
+  }
   if(frame?frame[2]:f.dead)continue
   const x=cx+(frame?frame[0]:f.x)*434,y=cy+(frame?frame[1]:f.y)*300
   jelly(x,y,24,f.i,f.id,fx===2)
+  if(age<A.shield){
+   oval(x,y-68,16,16,ink);label(f.i+1,x,y-68,18,gold)
+  }
   labels.push({x,y,f})
  }
  const placed=[]
@@ -640,7 +679,7 @@ function endScreen(v){
  stage(false);label('WINNER',640,107,25,gold);label(v.winners.join('  +  ')||'Match complete',640,180,66,cream,1070)
  const list=v.game?v.players:v.teams
  const top=field=>list.slice().sort((a,b)=>(b[field]||0)-(a[field]||0))[0]
- const cards=v.game?[['Knockout King','kos'],['Kismat Kharab','first'],['Ghost of the Night','ghost']]:[['Sabse Bada Gaddar','loss'],['Kismat Kharab','bites'],['Comeback King','low']]
+ const cards=v.game?[['Knockout King','kos'],['Kismat Kharab','first'],['Ghost of the Night','ghost']]:[['Sabse Bada Gaddar','loss'],['Kismat Kharab','bites'],['Comeback King','comeback']]
  cards.forEach(([title,key],i)=>{
   const x=273+i*367,p=top(key)
   box(x-170,258,340,246,25,ink,paint[i],4);jelly(x,326,43,i)
@@ -715,7 +754,7 @@ function reset(){
 }
 function joystick(me){
  const dead=me.body.dead
- textLine(dead?'Ghost mode':'#'+(me.body.i+1)+'   '+me.name,'h2')
+ textLine(dead?'Ghost mode':'YOU ARE HERE  #'+(me.body.i+1)+'   '+me.name,'h2')
  textLine(dead?'Aim, then drop a trap.':'Steer with your thumb. Hold Dhakka to charge.')
  const stick=document.createElement('div');stick.id='stick'
  const knob=document.createElement('i');stick.append(knob);pad.append(stick)
@@ -750,16 +789,17 @@ async function motion(){
 function controls(v){
  const p=v.me
  if(!p)return
- const k=[v.roundId,v.phase,v.game,v.paused,v.leader,p.active,p.lock,p.body?.dead,p.vote?.card,p.vote?.target,selected,head,v.photos].join('/')
+ const k=[v.roundId,v.phase,v.game,v.classic,v.paused,v.leader,p.active,p.lock,p.body?.dead,p.vote?.card,p.vote?.target,selected,head,v.photos].join('/')
  if(k===lastUI)return
  lastUI=k;pad.replaceChildren()
  if(v.paused){textLine('Paused','h2');return}
  if(v.phase==='menu'||v.phase==='awards'){
-  textLine(v.phase==='awards'?'Winner · '+v.winners.join(' + '):v.game?'Dhakka Mukki':'Saanp Seedhi Sabotage','h2')
+  textLine(v.classic>=0?classics[v.classic][0]:v.phase==='awards'?'Winner · '+v.winners.join(' + '):v.game?'Dhakka Mukki':'Saanp Seedhi Sabotage','h2')
   if(v.leader===p.id){
-   button(pad,'◀',()=>send('next'));button(pad,v.phase==='awards'?'Rematch':'OK · Play',()=>send('ok'),'hot')
+   button(pad,'◀',()=>send('next',{back:true}));button(pad,v.phase==='awards'?'Rematch':'OK · Play',()=>send('ok'),'hot')
    button(pad,'▶',()=>send('next'))
-   textLine('You lead • '+(v.game?'3':'4')+'–24 players')
+   textLine(v.classic>=0?classics[v.classic][1]:'You lead • '+(v.game?'3':'4')+'–24 players')
+   if(!demo)button(pad,v.classic>=0?'Back to Mela':'More games',()=>send('catalog'))
   }else textLine('Waiting for the Leader to choose')
   button(pad,'Emote ✷',()=>send('emote'),'sky')
   if(phone&&v.photos){
@@ -778,7 +818,7 @@ function controls(v){
  }
  if(!p.active){textLine('You join next round','h2');return}
  if(v.phase==='tutorial'){
-  textLine('Try it now','h2');button(pad,v.game?'Practice push':'Throw dice',()=>send('try'),'hot')
+  textLine('Try it now','h2');textLine('Tap to practise • no points yet').id='practice';button(pad,v.game?'Practice push':'Throw dice',()=>send('try'),'hot')
   if(!v.game)button(pad,'Enable shake',motion)
   return
  }
@@ -811,6 +851,7 @@ function receive(v){
  model=v;lastPacket=performance.now();$('offline').hidden=true
  seq=Math.max(seq,v.me?.seq||v.hostSeq||0)
  if(v.me)controls(v)
+ if($('practice')&&v.me?.practice)$('practice').textContent=v.game?'Dhakka! Watch your jump on TV.':'Practice roll • '+v.me.practice
  if(host){
   if(samples.at(-1)?.v.roundId!==v.roundId)samples=[]
   samples.push({v,at:lastPacket});if(samples.length>8)samples.shift()

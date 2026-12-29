@@ -9,7 +9,7 @@ function rnd(s,n){
 }
 const copy=x=>JSON.parse(JSON.stringify(x))
 function init(seed,id='demo'){
- return {seed:seed>>>0,matchId:id,roundId:0,round:0,t:0,left:0,phase:'menu',game:0,leader:'',mode:'family',photos:false,players:[],events:[],serial:0,paused:false,empty:0,teams:[],fighters:[],winners:[]}
+ return {seed:seed>>>0,matchId:id,roundId:0,round:0,classic:-1,t:0,left:0,phase:'menu',game:0,leader:'',mode:'family',photos:false,players:[],events:[],serial:0,paused:false,empty:0,teams:[],fighters:[],winners:[]}
 }
 function event(s,type,who='',value=0,by=''){
  s.events.push({id:++s.serial,t:s.t,type,who,value,by,line:rnd(s.fx,14)})
@@ -23,7 +23,12 @@ function present(s,id,name,online){
   s.players.push(p)
  }
  p.online=online
- if(!online)p.charge=null
+ if(!online){
+  const f=s.fighters.find(f=>f.id===id)
+  if(f&&!f.dead){f.charge=null;f.dx=f.dy=0;f.last=s.t}
+  const a=s.teams[p.team]
+  if(a?.captain===id)a.captain=s.players.find(q=>q.online&&q.team===p.team)?.id||''
+ }
  if(!s.players.some(q=>q.id===s.leader&&q.online))s.leader=s.players.find(q=>q.online)?.id||''
  if(s.leader)s.empty=0
  return true
@@ -53,7 +58,7 @@ function command(s,op,arg){
  if(op==='photos'){s.photos=!s.photos;return true}
  if(op==='end'){s.paused=false;s.roundId++;phase(s,'menu',0);return true}
  if(op==='skip'&&s.left>0){s.left=1;return true}
- if(op==='restart'&&s.checkpoint){
+ if(op==='restart'&&s.checkpoint&&!['menu','awards'].includes(s.phase)){
   const saved=s.checkpoint,people=s.players,leader=s.leader,id=s.roundId+1
   Object.assign(s,copy(saved),{roundId:id,checkpoint:saved,leader,paused:false})
   for(const p of s.players)p.online=false
@@ -81,12 +86,18 @@ function input(s,id,m){
  if(s.phase==='menu'||s.phase==='awards'){
   if(m.op==='emote'){p.emote=s.t+75;return true}
   if(id!==s.leader)return false
-  if(m.op==='next'){s.game=1-s.game;phase(s,'menu',0);return true}
+  if(m.op==='catalog'){s.classic=s.classic<0?0:-1;phase(s,'menu',0);return true}
+  if(m.op==='next'){
+   if(s.classic>=0)s.classic=(s.classic+(m.back?10:1))%11
+   else s.game=1-s.game
+   phase(s,'menu',0);return true
+  }
+  if(m.op==='ok'&&s.classic>=0){s.launch=s.classic;return true}
   if(m.op==='ok')return start(s,s.game)
   return false
  }
  if(!p.active)return false
- if(s.phase==='tutorial'){if(m.op==='try'){p.emote=s.t+60;return true}return false}
+ if(s.phase==='tutorial'){if(m.op==='try'){p.emote=s.t+60;p.practice=1+((p.practice||0)+2)%6;return true}return false}
  return s.game?arenaInput(s,p,m):boardInput(s,p,m)
 }
 function tick(s){
@@ -101,7 +112,7 @@ function tick(s){
 function view(s,id){
  const me=s.players.find(p=>p.id===id)
  const v={matchId:s.matchId,roundId:s.roundId,round:s.round,game:s.game,phase:s.phase,t:s.t,left:s.left,
- leader:s.leader,paused:s.paused||!s.leader,mode:s.mode,photos:s.photos,winners:s.winners,
+ classic:s.classic,leader:s.leader,paused:s.paused||!s.leader,mode:s.mode,photos:s.photos,winners:s.winners,
  players:s.players.map(({id,name,online,active,score,team,kos,ghost,first,emote})=>({id,name,online,active,score,team,kos,ghost,first,emote})),
  teams:s.teams.map(({hand:_hand,card:_card,...pub})=>pub),events:s.events.slice(-5),snakes:s.snakes,traps:s.traps,wake:s.wake,best:s.best,
  radius:s.radius,effect:s.effect,eventAt:s.eventAt,hazards:s.hazards,crown:s.crown,replay:s.replay}
@@ -128,7 +139,7 @@ function plan(s){
  for(const a of s.teams){
   const group=s.players.filter(p=>p.team===a.i&&p.online)
   a.captain=group[(s.round-1)%group.length]?.id||''
-  a.from=a.pos;a.dice=[];a.path=[];a.low=Math.max(a.low,s.teams.filter(b=>b.pos>a.pos).length)
+  a.from=a.pos;a.dice=[];a.path=[];a.bit=false;a.low=Math.max(a.low,s.teams.filter(b=>b.pos>a.pos).length)
  }
  if(s.wake===s.round){
   for(let i=0;i<s.snakes.length;i++){
@@ -260,7 +271,9 @@ function boardTick(s){
    for(const a of tie)a.extra=1+rnd(s,6)
    const high=Math.max(...tie.map(a=>a.extra));tie=tie.filter(a=>a.extra===high)
   }
-  finish(s,[tie[rnd(s,tie.length)].name]);return
+  const champion=tie[rnd(s,tie.length)]
+  for(const a of s.teams)a.comeback=a===champion?a.low:0
+  finish(s,[champion.name]);return
  }
  if(s.phase==='resolve'&&s.teams.some(a=>a.bit))phase(s,'forfeit',B.forfeit)
  else round(s)
@@ -351,9 +364,10 @@ function arenaTick(s){
  let fallen=0
  for(const f of fs)if(!f.dead){
   const r=Math.hypot(f.x,f.y)
+  const speed=Math.hypot(f.vx,f.vy);if(speed>A.maxSpeed){f.vx*=A.maxSpeed/speed;f.vy*=A.maxSpeed/speed}
   if(age<A.shield&&r>1){f.x/=r;f.y/=r;continue}
   if(r<s.radius&&s.t-f.last<A.idle&&s.left>0)continue
-  f.dead=true;f.ghost=s.t+A.ghost;fallen++
+  f.dead=true;f.fell=s.t;f.ghost=s.t+A.ghost;fallen++
  }
  for(const f of fs)if(f.dead&&!f.place){
   f.place=remaining-fallen+1

@@ -37,12 +37,14 @@ await page.close()
 if(process.env.GITHUB_SHA){
  for(const cdn of ['raw.githack.com','rawcdn.githack.com']){
   const tab=await browser.newPage()
+  tab.on('pageerror',e=>console.log('CDN browser error',e.message.slice(0,180)))
+  tab.on('response',r=>console.log('CDN',r.status(),r.url().split('?')[0].slice(0,170)))
   try{
-   await tab.goto('https://'+cdn+'/'+process.env.GITHUB_REPOSITORY+'/'+process.env.GITHUB_SHA+'/apps/web/public/mela.html',{timeout:15000})
+   await tab.goto('https://'+cdn+'/'+process.env.GITHUB_REPOSITORY+'/'+process.env.GITHUB_SHA+'/docs/party-games/preview.html',{timeout:25000})
    await tab.getByText('Dhakka Mukki',{exact:true}).first().click({timeout:5000})
    await tab.getByText('Practice push',{exact:true}).waitFor({timeout:5000})
    console.log('PASS hosted browser preview',cdn)
-  }catch(e){console.log('Preview check failed',cdn,e.message.slice(0,240))}
+  }catch(e){console.log('Preview check failed',cdn,e.message.slice(0,240),(await tab.locator('body').innerText()).slice(0,180))}
   await tab.close()
  }
 }
