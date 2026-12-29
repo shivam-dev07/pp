@@ -1,0 +1,28 @@
+name: Party console checks
+on:
+  push:
+    branches: [review/party-games-plan]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 44
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/test-featured.mjs
+      - run: node scripts/check-party-tables.mjs
+      - run: if test -f scripts/party-test.mjs; then node scripts/party-test.mjs; fi
+      - run: |
+          if test -f scripts/party-soak.mjs; then
+            npm install --prefix /tmp/mela socket.io@4 socket.io-client@4 playwright
+            ln -s /tmp/mela/node_modules node_modules
+            /tmp/mela/node_modules/.bin/playwright install chromium
+            node scripts/party-scenes.mjs
+            node scripts/party-soak.mjs
+          fi
