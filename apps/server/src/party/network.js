@@ -1,4 +1,8 @@
-import {init,restore,tick,present,input,view,command,start} from './engine.mjs'
+import console from 'node:console'
+import {performance} from 'node:perf_hooks'
+import {setInterval,clearInterval} from 'node:timers'
+
+import {init,restore,tick,present,input,view,command,start} from './engine.js'
 const active=new WeakMap()
 export function hasConsole(room){return active.has(room)||!!room.consoleSave}
 export function consoleRequest(room,p,m,id){

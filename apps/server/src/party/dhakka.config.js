@@ -1,0 +1,1 @@
+export const A={min:3,max:24,rounds:5,end:4500,shrink:1200,shield:120,charge:48,cool:90,memory:180,idle:600,silence:30,ghost:480,maxHazards:4,r:.052,walk:.038,friction:.93,maxSpeed:2.9,dash:1.3,power:1.55,eventAt:840,warning:120,duration:480,events:['Chutney ice','Reverse','Giant heads','Cow rush'],ko:2,bonus:2,assist:1}

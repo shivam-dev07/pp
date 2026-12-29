@@ -1,6 +1,6 @@
 import {Server} from 'socket.io'
 import {io} from 'socket.io-client'
-import {attachConsole,consoleRequest} from '../apps/server/src/party/network.mjs'
+import {attachConsole,consoleRequest} from '../apps/server/src/party/network.js'
 import {once} from 'node:events'
 import {setTimeout as sleep} from 'node:timers/promises'
 import assert from 'node:assert/strict'

@@ -55,6 +55,7 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install chromium
       - run: node scripts/party-qr.mjs
-      - run: pnpm test
       - run: pnpm typecheck
       - run: pnpm lint
+      - run: pnpm test
+        if: always()
