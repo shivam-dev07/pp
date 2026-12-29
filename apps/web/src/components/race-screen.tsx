@@ -4,7 +4,7 @@ import { io } from 'socket.io-client';
 import { loadSession } from '../net/session.js';
 import { resolveApiBase } from '../net/socket-service.js';
 
-export function RaceScreen({ id }: { id: string }) {
+export function RaceScreen({ id, host }: { id: string; host: boolean }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [expanded, expand] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -21,6 +21,7 @@ export function RaceScreen({ id }: { id: string }) {
     function onDrive(event: MessageEvent) {
       if (event.source !== frame.current?.contentWindow || event.origin !== origin) return;
       const message = event.data as { kind?: string; input?: unknown } | null;
+      if (message?.kind === 'garage') socket.emit('garage', message.input);
       if (message?.kind === 'drive' && socket.connected) {
         socket.volatile.emit('drive', message.input);
       }
@@ -28,6 +29,12 @@ export function RaceScreen({ id }: { id: string }) {
     function reconnect() {
       if (!socket.connected) socket.connect();
     }
+    socket.on('garage', (data: { drivers: unknown; seat: number }) => {
+      frame.current?.contentWindow?.postMessage({ ...data, kind: 'garage' }, origin);
+    });
+    socket.on('closed', (reason: string) => {
+      frame.current?.contentWindow?.postMessage({ reason, kind: 'closed' }, origin);
+    });
     socket.on('frame', (data: { race: unknown; seat: number }) => {
       frame.current?.contentWindow?.postMessage({ ...data, kind: 'track' }, origin);
     });
@@ -53,7 +60,7 @@ export function RaceScreen({ id }: { id: string }) {
         ref={frame}
         title="Sunset Relay"
         allowFullScreen
-        src="/sunset.html#race"
+        src={host ? '/sunset.html?host#race' : '/sunset.html#race'}
         className="w-full rounded-2xl border-0"
         style={{ height: expanded ? '100%' : '76dvh', minHeight: 0 }}
       />

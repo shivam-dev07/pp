@@ -8,7 +8,7 @@ import { RaceScreen } from './race-screen.js';
 type Scores = [string, number][];
 type Frame = {
   racing?: boolean;
-  heat?: number;
+
   data?: { g: number };
   names?: string[];
   rules?: string[];
@@ -140,7 +140,7 @@ export function Tables({ host = false }: { host?: boolean }) {
     return (
       <div>
         {error && <p role="alert">{error}</p>}
-        <strong>Sunset Relay · Heat {f.heat}</strong>
+        <strong>Sunset Relay · 20-car grid</strong>
         {host && (
           <button
             className="min-h-tap px-4 font-bold"
@@ -150,7 +150,7 @@ export function Tables({ host = false }: { host?: boolean }) {
             End race
           </button>
         )}
-        <RaceScreen key={f.id} id={f.id} />
+        <RaceScreen host={host} key={f.id} id={f.id} />
       </div>
     );
   }

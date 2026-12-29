@@ -1,10 +1,45 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Sunset Relay · Riviera GP</title><style>*{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}body{margin:0;background:#160e2c;color:white;font:700 15px system-ui,sans-serif;overflow:hidden}canvas,#shade{position:fixed;inset:0;width:100%;height:100%}#shade{pointer-events:none;background:linear-gradient(#100c2677,transparent 26%,transparent 68%,#0e072b99)}button{font:inherit;color:inherit;cursor:pointer;background:#211739dd;border:1px solid #ffffff66;padding:12px 19px;border-radius:14px;box-shadow:0 4px #0c082c77}button:active,.held{background:#fff;color:#16112a;transform:translateY(2px)}.lime{background:#d6ff50;color:#15142e;border:none;font-weight:950}.panel{position:absolute;top:0;left:0;bottom:0;width:min(52vw,650px);background:linear-gradient(90deg,#120c2aee,transparent);padding:5vw;display:flex;flex-direction:column;align-items:start;justify-content:center;gap:18px}h1{margin:0;font:italic 1000 clamp(46px,8.6vw,142px)/.78 Arial,sans-serif;letter-spacing:-.09em;transform:skewX(-6deg);text-shadow:1px 5px #bc2859,2px 9px #321034}h1 span{color:#ffca4d}small{font-size:11px;letter-spacing:.17em;text-transform:uppercase}p{margin:0;color:#ffe8d4;max-width:380px;line-height:1.5;text-shadow:0 1px 4px #120f27}.panel .lime{padding:16px 34px;font-size:18px;transform:skewX(-6deg)}#hud{position:fixed;inset:14px 16px auto;display:flex;justify-content:space-between;align-items:start;pointer-events:none}.badge{border-radius:14px;padding:10px 14px;background:#120d2ccd;border:1px solid #ffffff38;text-shadow:0 1px 4px #111}strong{font:italic 1000 32px/.98 Arial;letter-spacing:-.04em}#speed{text-align:right}#energy{height:6px;width:100%;background:#5ef1ff;transform-origin:left;margin:6px 0 3px}#message{position:fixed;top:24%;left:50%;transform:translateX(-50%) skewX(-9deg);font:italic 1000 clamp(26px,7vw,88px)/1 Arial;letter-spacing:-.05em;text-shadow:2px 4px #ac2358;white-space:nowrap}#pad{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:12px;right:12px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}.group{display:grid;grid-template-columns:1fr 1fr;gap:7px;pointer-events:auto}#pad button{padding:0;width:clamp(58px,10vw,100px);height:clamp(48px,9vh,78px);font-size:13px;backdrop-filter:blur(7px)}#pad .steer{font-size:26px}#pad .wide{grid-column:1/-1;width:100%;height:42px}#pad [data-key=fire]{background:#f94a56}#pad [data-key=boost]{background:#72f6f5;color:#15112e}#pad button.held{background:white;color:#121024}#pause{position:fixed;top:14px;left:50%;transform:translateX(-50%);padding:8px 13px}#result{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);padding:22px;background:#160e2bf5;width:min(92%,410px);border:1px solid #ffffff45;border-radius:22px;text-align:center;max-height:95vh;overflow:auto}#result div{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff25;padding:7px}#result button{margin-top:16px}#sound{position:fixed;right:14px;top:14px}.hint{font-size:12px;color:#eee0ff}#watch{position:fixed;left:50%;bottom:13px;transform:translateX(-50%)}[hidden]{display:none!important}@media(max-width:650px) and (orientation:portrait){.panel{width:100%;justify-content:start;padding:12vh 6vw 0;background:linear-gradient(#180e37cc,transparent 65%);gap:13px}h1{font-size:17vw}.hint{display:none}.panel .lime{position:fixed;bottom:5vh;left:8%;width:84%}.panel p{font-size:13px;max-width:280px}.badge{padding:8px}strong{font-size:24px}#pad button{width:16vw;height:7vh}#message{top:20%}}@media(max-height:510px){.panel{gap:10px;padding:3vw}.hint{display:none}h1{font-size:14vh}.panel p{font-size:12px}.panel .lime{padding:11px 25px}.badge{padding:6px 10px}strong{font-size:23px}#result{padding:11px}#result div{padding:4px}}#result,#result *{touch-action:pan-y}#driver,#result span{display:inline-block;max-width:26vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}@media(max-width:480px){#hud{inset:8px 6px auto}.badge small{font-size:9px;letter-spacing:.05em}#pause{left:45%;padding:7px}#message{font-size:6vw}}</style></head><body>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Sunset Relay · Riviera GP</title><style>*{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}body{margin:0;background:#160e2c;color:white;font:700 15px system-ui,sans-serif;overflow:hidden}canvas,#shade{position:fixed;inset:0;width:100%;height:100%}#shade{pointer-events:none;background:linear-gradient(#100c2677,transparent 26%,transparent 68%,#0e072b99)}button{font:inherit;color:inherit;cursor:pointer;background:#211739dd;border:1px solid #ffffff66;padding:12px 19px;border-radius:14px;box-shadow:0 4px #0c082c77}button:active,.held{background:#fff;color:#16112a;transform:translateY(2px)}.lime{background:#d6ff50;color:#15142e;border:none;font-weight:950}.panel{position:absolute;top:0;left:0;bottom:0;width:min(52vw,650px);background:linear-gradient(90deg,#120c2aee,transparent);padding:5vw;display:flex;flex-direction:column;align-items:start;justify-content:center;gap:18px}h1{margin:0;font:italic 1000 clamp(46px,8.6vw,142px)/.78 Arial,sans-serif;letter-spacing:-.09em;transform:skewX(-6deg);text-shadow:1px 5px #bc2859,2px 9px #321034}h1 span{color:#ffca4d}small{font-size:11px;letter-spacing:.17em;text-transform:uppercase}p{margin:0;color:#ffe8d4;max-width:380px;line-height:1.5;text-shadow:0 1px 4px #120f27}.panel .lime{padding:16px 34px;font-size:18px;transform:skewX(-6deg)}#hud{position:fixed;inset:14px 16px auto;display:flex;justify-content:space-between;align-items:start;pointer-events:none}.badge{border-radius:14px;padding:10px 14px;background:#120d2ccd;border:1px solid #ffffff38;text-shadow:0 1px 4px #111}strong{font:italic 1000 32px/.98 Arial;letter-spacing:-.04em}#speed{text-align:right}#energy{height:6px;width:100%;background:#5ef1ff;transform-origin:left;margin:6px 0 3px}#message{position:fixed;top:24%;left:50%;transform:translateX(-50%) skewX(-9deg);font:italic 1000 clamp(26px,7vw,88px)/1 Arial;letter-spacing:-.05em;text-shadow:2px 4px #ac2358;white-space:nowrap}#pad{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:12px;right:12px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}.group{display:grid;grid-template-columns:1fr 1fr;gap:7px;pointer-events:auto}#pad button{padding:0;width:clamp(58px,10vw,100px);height:clamp(48px,9vh,78px);font-size:13px;backdrop-filter:blur(7px)}#pad .steer{font-size:26px}#pad .wide{grid-column:1/-1;width:100%;height:42px}#pad [data-key=fire]{background:#f94a56}#pad [data-key=boost]{background:#72f6f5;color:#15112e}#pad button.held{background:white;color:#121024}#pause{position:fixed;top:14px;left:50%;transform:translateX(-50%);padding:8px 13px}#result{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);padding:22px;background:#160e2bf5;width:min(92%,410px);border:1px solid #ffffff45;border-radius:22px;text-align:center;max-height:95vh;overflow:auto}#result div{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff25;padding:7px}#result button{margin-top:16px}#sound{position:fixed;right:14px;top:14px}.hint{font-size:12px;color:#eee0ff}#watch{position:fixed;left:50%;bottom:13px;transform:translateX(-50%)}[hidden]{display:none!important}@media(max-width:650px) and (orientation:portrait){.panel{width:100%;justify-content:start;padding:12vh 6vw 0;background:linear-gradient(#180e37cc,transparent 65%);gap:13px}h1{font-size:17vw}.hint{display:none}.panel .lime{position:fixed;bottom:5vh;left:8%;width:84%}.panel p{font-size:13px;max-width:280px}.badge{padding:8px}strong{font-size:24px}#pad button{width:16vw;height:7vh}#message{top:20%}}@media(max-height:510px){.panel{gap:10px;padding:3vw}.hint{display:none}h1{font-size:14vh}.panel p{font-size:12px}.panel .lime{padding:11px 25px}.badge{padding:6px 10px}strong{font-size:23px}#result{padding:11px}#result div{padding:4px}}#result,#result *{touch-action:pan-y}#driver,#result span{display:inline-block;max-width:26vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}@media(max-width:480px){#hud{inset:8px 6px auto}.badge small{font-size:9px;letter-spacing:.05em}#pause{left:45%;padding:7px}#message{font-size:6vw}}
+.actions,#custom label,#station{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#garage{position:fixed;inset:0;z-index:6;overflow:auto;background:linear-gradient(110deg,#0e0c26e6,#39154288)}
+#garage,#garage *{touch-action:pan-y;user-select:auto}
+.garageBody{background:#16102cf2;border:1px solid #ffffff44;border-radius:24px;padding:22px;width:min(95%,560px);margin:3vh auto}
+#garage h2{font:italic 900 32px Arial;margin:6px 0 12px}
+#garage p{font-size:13px;margin:12px 0}
+#custom{display:grid;gap:12px}#custom svg{margin:auto;width:min(85%,340px)}
+input{font:inherit;border:0;border-radius:8px;padding:8px;max-width:100%}
+input[type=color]{width:56px;height:44px;padding:2px}
+#qr{width:min(242px,72vw);background:white;border-radius:8px;overflow:hidden}#qr svg{display:block;width:100%;height:auto}
+#notice{color:#9ff8ff;white-space:pre-line}
+#launch{width:100%}button:disabled{opacity:.5}
+#lineup{padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#lineup li{padding:6px 8px;border-left:6px solid;background:#ffffff0d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tower{position:fixed;left:16px;top:130px;font:700 13px/1.7 monospace;background:#110d27d9;padding:8px 14px;border-radius:10px;white-space:pre}
+#lights{position:fixed;left:50%;transform:translateX(-50%);top:13%;padding:6px 12px;background:#150f29;border-radius:12px;color:#ff3539;letter-spacing:.14em;font:900 28px monospace}
+#result div{font-size:14px}#result span{max-width:55vw}
+@media(max-width:700px){#tower{display:none}.actions button,.panel .lime{font-size:14px;padding:12px 16px}#lights{top:16%;font-size:17px}}
+@media(max-width:650px) and (orientation:portrait){.panel .actions{position:fixed;bottom:5vh;left:6%;width:88%}.panel .lime{position:static;width:auto;flex:1}.panel .actions button{padding:16px 14px}}
+@media(max-height:500px){#tower{display:none}#lights{top:5%;font-size:16px}.panel{width:64%}.panel .actions button{padding:10px 14px}}</style></head><body>
 <canvas></canvas><div id="shade"></div>
-<div id="title" class="panel"><small>Party Platform　 /　 Arcade 01</small><h1>SUNSET<br><span>RELAY</span></h1><p>Two laps on the Riviera. Six cars. Rockets, mines and turbo pads. Your car accelerates automatically.</p>
-<button id="start" class="lime">Race now　→</button>
+<div id="title" class="panel"><small>Party Platform　 /　 Arcade 01</small><h1>SUNSET<br><span>RELAY</span></h1><p>Riviera GP　 /　 2 laps　 /　 20 cars<br>Auto throttle · Rockets · Mines · Turbo</p>
+<div class="actions"><button id="hostGP" class="lime">Host QR race</button><button id="start">Practice</button></div>
 <p class="hint">← → Steer　↓ Brake　Shift Boost<br>Space Rocket　M Mine　P Pause</p>
-<p class="hint">Practice against bots. For phone races, select Sunset Relay in a hosted room.</p></div>
+<p class="hint">Open the QR room on your big screen. Scan with each driver’s phone.</p></div>
+<section id="garage" hidden>
+<div class="garageBody"><small>Riviera　 /　 Grand Prix</small><h2 id="garageTitle">Race garage</h2>
+<div id="station" hidden><div id="qr"></div><button id="share">Copy invite</button></div>
+<form id="custom"><label id="nameField">Driver <input id="nickname" maxlength="16" required autocomplete="nickname" value="Driver"></label>
+<svg viewBox="0 0 300 122" aria-label="Car preview" width="240">
+<path stroke="#171327" stroke-width="12" d="M67 27V95M217 27V95"/>
+<path stroke="#090917" stroke-width="24" stroke-linecap="round" d="M40 21H88M40 101H88M202 23H234M202 99H234"/>
+<path id="bodyPaint" fill="#ff5035" d="M20 17H38V43L119 30L158 34L196 50L252 54V25H268V97H252V68L196 72L158 88L119 92L38 79V105H20Z"/>
+<path id="bodyStripe" fill="white" d="M23 57H266V65H23Z"/><ellipse cx="150" cy="61" rx="24" ry="14" fill="#171531"/><circle cx="146" cy="61" r="10" fill="#f5d46c"/></svg>
+<div class="actions"><label>Body <input type="color" id="paint" value="#ff5035"></label><label>Stripe <input type="color" id="stripe" value="#ffffff"></label></div>
+<button class="lime" id="ready">Join grid</button></form>
+<p id="notice" role="status"></p><button id="launch" class="lime" hidden>Start race</button>
+<p>First across the line after two laps wins. Grid order follows registration and breaks exact ties. Finish within 45 seconds of the winner and before 3:30 overall.</p>
+<ol id="lineup"></ol><button id="backGP">Leave</button></div></section>
+<div id="tower" hidden></div><div id="lights" hidden></div>
 <button id="sound">Sound off</button>
 <section id="hud" hidden><div class="badge"><small id="lap"></small><br><strong id="rank"></strong><br><span id="driver"></span></div><div class="badge" id="speed"><strong id="velocity"></strong> km/h<div id="energy"></div><small id="ammo"></small></div></section>
 <div id="message"></div>
@@ -12,20 +47,20 @@
 <div class="group"><button class="wide" data-key="boost">BOOST</button><button data-key="mine">MINE</button><button data-key="fire">FIRE</button></div></div>
 <button id="pause" hidden>Ⅱ</button><button id="watch" hidden>Next camera →</button><section id="result" hidden></section>
 <script>
-const PI=Math.PI,TAU=PI*2,L=2400,FINISH=L*2,N=6
+const PI=Math.PI,TAU=PI*2,L=2400,FINISH=L*2,N=20
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const wrap=z=>((z%L)+L)%L
 const gap=(a,b)=>wrap(a-b+L/2)-L/2
-const colors=['#ff5035','#3de2ec','#ffe251','#9581ff','#ff78b8','#9bef62']
-const drivers=['Rex','Nova','Ace','Kit','Lux','Sol']
+const colors=['#ff5035','#3de2ec','#ffe251','#9581ff','#ff78b8','#9bef62','#ff8822','#f0f0ff','#03bd92','#628cff','#dd4eee','#d3fe35','#ff3677','#20bcfa','#f99d94','#dfb876','#56e8d7','#bdaeef','#f83d35','#4bc255']
+const drivers='Rex Nova Ace Kit Lux Sol Finn Max Jin Vera Rio Leo Sky Dev Ava Nico Luca Ana Kai Tess'.split(' ')
 function bend(z){
  const u=TAU*z/L
  return .006*Math.sin(4*u)+.0038*Math.sin(7*u+.5)+.0022*Math.cos(2*u)
 }
 function height(z){const u=TAU*z/L;return 6*Math.sin(3*u)+2.2*Math.sin(8*u)}
-function race(names){
- return {time:-3,events:[],shots:[],mines:[],order:[],serial:0,expiry:0,cars:drivers.map((name,i)=>({
- i,name:names[i]||name,human:i<names.length,x:(i%2?2:-2),z:-(2-(i>>1))*7,v:0,dx:0,energy:100,
+function race(names,count=N){
+ return {time:-3,events:[],shots:[],mines:[],order:[],serial:0,expiry:0,cars:drivers.slice(0,count).map((name,i)=>({
+ i,paint:colors[i],stripe:i%2?'#191633':'#ffffff',name:names[i]||name,human:i<names.length,x:(i%2?2:-2),z:-(i>>1)*7-(i%2)*3,v:0,dx:0,energy:100,
  boost:0,cool:0,stun:0,done:0,slip:0,guard:0,hit:0,pad:-1
  }))}
 }
@@ -49,8 +84,11 @@ function ai(r,c){
  return {steer,brake:c.v>speed+1,boost:c.energy>80&&Math.sin(c.z*.032+c.i)>0.75,fire:Math.sin(r.time*1.32+c.i*4)>.88,mine:Math.cos(r.time*1.6+c.i*3)>.97}
 }
 function stepRace(r,inputs,dt){
- r.time+=dt
- if(r.time<0||r.finished)return
+ if(r.finished)return
+ const oldTime=r.time
+ r.time=Math.min(r.expiry||210,210,r.time+dt)
+ if(r.time<=0)return
+ dt=r.time-Math.max(0,oldTime)
  for(const c of r.cars){
   if(c.done)continue
   const u=inputs[c.i]||ai(r,c)
@@ -75,7 +113,10 @@ function stepRace(r,inputs,dt){
   if(pad>=0&&pad!==c.pad&&c.z-100-pad*200<7&&Math.abs(c.x-(pad%2?3.5:-3.5))<1.85){
    c.pad=pad;c.boost=1.1;c.energy=Math.min(100,c.energy+16);burst(r,c,'nitro')
   }
-  if(c.z>=FINISH){c.done=r.time;r.order.push(c.i);c.v=0;if(!r.expiry)r.expiry=r.time+22}
+  if(c.z>=FINISH){
+   c.done=Math.max(.000001,r.time-(c.z-FINISH)/Math.max(.001,c.v))
+   c.z=FINISH;c.v=0
+  }
  }
  for(const a of r.cars)for(const b of r.cars){
   if(b.i<=a.i||a.done||b.done)continue
@@ -102,11 +143,62 @@ function stepRace(r,inputs,dt){
  r.shots=r.shots.filter(o=>o.life>0)
  r.mines=r.mines.filter(o=>o.life>0)
  r.events=r.events.filter(o=>r.time-o.t<1.1)
- if(r.order.length===N||(r.expiry&&r.time>r.expiry)||r.time>165)r.finished=true
+ const ranked=ranking(r)
+ r.order=ranked.filter(c=>c.done).map(c=>c.i)
+ if(r.order.length&&!r.expiry)r.expiry=ranked[0].done+45
+ if(r.order.length===r.cars.length||(r.expiry&&r.time>=r.expiry)||r.time>=210)r.finished=true
 }
 function ranking(r){
- return r.cars.slice().sort((a,b)=>a.done&&b.done?a.done-b.done:a.done?-1:b.done?1:b.z-a.z)
+ return r.cars.slice().sort((a,b)=>a.done&&b.done?a.done-b.done||a.i-b.i:a.done?-1:b.done?1:b.z-a.z)
 }
+// Shared by the party server and standalone preview host.
+function garage(){return {drivers:[],state:null,inputs:[],last:[],press:[]}}
+function enter(g,id,name,paint,stripe){
+ if(g.state)return 'Race underway'
+ const slot=g.drivers.findIndex(p=>p.id===id)
+ if(slot<0&&g.drivers.length>=N)return 'Grid full · 20 drivers'
+ const safe=(v,fallback)=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v)?v:fallback
+ const driver={id,name:String(name||'Driver').trim().slice(0,16)||'Driver',paint:safe(paint,colors[0]),stripe:safe(stripe,'#ffffff')}
+ if(slot<0)g.drivers.push(driver)
+ else g.drivers[slot]=driver
+ return ''
+}
+function leave(g,id){
+ const index=g.drivers.findIndex(p=>p.id===id)
+ if(index<0)return
+ if(!g.state)g.drivers.splice(index,1)
+ else {g.inputs[index]={brake:true};g.press[index]=null}
+}
+function launch(g){
+ if(g.state||g.drivers.length<2)return false
+ g.state=race(g.drivers.map(p=>p.name),g.drivers.length)
+ g.state.time=-5
+ g.state.cars.forEach((c,i)=>{
+  c.paint=g.drivers[i].paint;c.stripe=g.drivers[i].stripe
+  g.inputs[i]={brake:true}
+ })
+ return true
+}
+function drive(g,i,u,t){
+ if(!g.state||i<0||i>=g.drivers.length||!u||typeof u!=='object')return
+ if(g.state.time>=0){
+  const press=g.press[i]??={}
+  for(const key of ['boost','fire','mine'])if(u[key]===true)press[key]=true
+ }
+ g.last[i]=t
+ g.inputs[i]={steer:[-1,0,1].includes(u.steer)?u.steer:0,brake:u.brake===true,
+  boost:u.boost===true,fire:u.fire===true,mine:u.mine===true}
+}
+function advanceGrid(g,t,dt){
+ if(!g.state||g.state.finished)return
+ for(let i=0;i<g.inputs.length;i++)if(t-(g.last[i]??-Infinity)>750){
+  g.inputs[i]={brake:true};g.press[i]=null
+ }
+ stepRace(g.state,g.inputs.map((u,i)=>g.press[i]?{...u,...g.press[i]}:u),dt)
+ g.press.length=0
+}
+function roster(g){return g.drivers.map(({name,paint,stripe})=>({name,paint,stripe}))}
+
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
 let W,H,F,Y,scale,focus=0,now=0,camX=0,scene,forward,camH,camZ,road,sky
 function resize(){
@@ -225,7 +317,7 @@ function segment(i){
  }
 }
 function car(c,d,self){
- const p=at(c.x,0,d),s=p[2],paint=colors[c.i],ink='#111021'
+ const p=at(c.x,0,d),s=p[2],paint=c.paint,ink='#111021'
  if(p[0]<-s*3||p[0]>W+s*3)return
  const yaw=c.dx*.023+clamp(-gap(c.z,scene.cars[focus].z)*bend(c.z),-.24,.24)
  function v(x,h,z){
@@ -251,38 +343,31 @@ function car(c,d,self){
     dot(a[0],a[1],s*(.08+.32*phase),c.hit>0?'#ff974933':'#fee0ed29')
    }
   }
-  for(const z of [-1.65,1.25]){
-   const a=v(k*.885,.33,z)
-   rect(a[0]-s*.18,a[1]-.35*s,.36*s,.67*s,ink)
+  for(const z of [-1.55,1.25]){
+   const a=v(k*1.05,.37,z)
+   rect(a[0]-s*.22,a[1]-.37*s,.44*s,.74*s,ink)
   }
-  poly(paint,v(k*1.05,.24,-1.9),v(k*1.02,.81,-1.77),v(k*.99,.66,1.82),v(k*.93,.25,1.9))
-  poly('#140e3066',v(k*1.05,.24,-1.91),v(k*1.02,.66,-1.77),v(k*.99,.54,1.82),v(k*.93,.25,1.9))
+  poly(ink,v(k*.42,.38,-1.45),v(k*1.12,.42,-1.6),v(k*.4,.23,-.83))
+  poly(paint,v(k*.86,.14,-.9),v(k*.86,.55,-.9),v(k*.53,.5,1.25),v(k*.42,.1,1.52))
+  panel(k*.53-.05,.3,.1,.68,-1.82,ink)
  }
- band(1.93,.62,.97,.78,.85,1,paint)
- band(.98,.82,.9,.36,1.26,.72,'#7dd6ef')
- band(.36,1.26,.73,-.42,1.27,.74,paint)
- for(const k of [-1,1]){
-  poly('#161728',v(k*.98,.77,1.14),v(k*.72,1.25,.36),v(k*.74,1.27,-.42),v(k*.97,.82,-1.25))
- }
- band(-.42,1.27,.74,-1.27,.86,.9,'#191634')
- band(-.49,1.23,.67,-.74,1.1,.71,'#534568')
- band(-1.27,.86,.97,-1.95,.79,1.05,paint)
- band(-1.96,.79,1.05,-1.98,.2,.96,paint)
- panel(-1,.37,2,.32,-2,ink)
- panel(-.88,.14,1.76,.18,-2,ink)
- panel(-.23,.4,.46,.17,-2.02,'#fff7c2')
- for(const k of [-1,1]){
-  panel(k*.65-.27,.47,.54,.13,-2.03,'#ff184f')
-  panel(k*.65-.24,.53,.48,.055,-2.04,'#ffddc5')
-  panel(k*.64-.105,.18,.21,.1,-2.04,c.boost?'#a0ffff':'#6c637a')
-  panel(k*.62-.045,.79,.09,.22,-1.69,ink)
-  panel(k*.13-.045,.69,.09,.1,-2,ink)
- }
- band(-1.51,1.05,1.1,-1.81,1.02,1.11,ink)
- panel(-1.11,.99,2.22,.055,-1.82,paint)
+ band(2.15,.2,1.15,1.83,.25,1.15,paint)
+ band(2.1,.26,.18,.2,.67,.49,paint)
+ band(.36,.65,.42,-.67,.98,.34,ink)
+ const helmet=v(0,1,.07)
+ dot(helmet[0],helmet[1],s*.27,c.stripe)
+ band(-.45,1.2,.23,-1.84,.45,.56,paint)
+ band(-.46,1.21,.08,-1.84,.46,.1,c.stripe)
+ panel(-.55,.16,1.1,.32,-1.85,ink)
+ panel(-.12,.22,.24,.14,-1.87,'#ff3050')
+ band(-1.62,1.02,1.09,-2.06,.91,1.09,paint)
+ panel(-1.08,.76,2.16,.17,-2.07,paint)
+ panel(-1.08,.76,2.16,.05,-2.08,c.stripe)
+ for(const k of [-1,1])panel(k*1.06-.06,.62,.12,.52,-2.07,ink)
+ if(self||d<36)textAt(String(c.i+1).padStart(2,'0'),p[0],v(0,.83,-2.1)[1],s*.18,'white')
  if(!self&&d<78){
   const a=v(0,1.84,0),f=clamp(s*.44,10*scale,16*scale)
-  textAt(c.name,a[0],a[1],f,'white')
+  textAt('#'+(c.i+1)+' '+c.name,a[0],a[1],f,'white')
  }
 }
 function particle(e,d,t){
@@ -359,18 +444,19 @@ function sound(){
 }
 $('sound').onclick=sound
 function begin(){
- mode='race';state=race(['You']);seen=0;driver=0;tapped={};keys={};paused=false;acc=0
+ mode='race';state=race([$('nickname').value.trim().slice(0,16)||'You']);state.cars[0].paint=$('paint').value;state.cars[0].stripe=$('stripe').value;$('garage').hidden=true;seen=0;driver=0;tapped={};keys={};paused=false;acc=0
  $('result').hidden=true;$('pause').textContent='Ⅱ'
 }
 function pause(){
- if(live||mode!=='race')return
+ if(live||channel||mode!=='race')return
  paused=!paused;keys={};$('pause').textContent=paused?'▶':'Ⅱ'
 }
-$('start').onclick=begin;$('pause').onclick=pause
-$('watch').onclick=()=>{driver=(driver+1)%N}
+$('start').onclick=()=>{solo=true;showGarage('driver')};$('pause').onclick=pause
+$('watch').onclick=()=>{driver=(driver+1)%state.cars.length}
 function input(){return {steer:Number(!!keys.right)-Number(!!keys.left),brake:!!keys.brake,boost:!!keys.boost,fire:!!keys.fire,mine:!!keys.mine}}
 function controls(){const u={...input(),...tapped};tapped={};return u}
 function transmit(){
+ if(channel?.open&&mode==='race')channel.send({action:'drive',input:controls()})
  if(live&&mode==='race')parent.postMessage({kind:'drive',input:controls()},location.origin)
 }
 function setKey(k,b){
@@ -387,7 +473,7 @@ const bindings={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',Key
 window.onkeydown=window.onkeyup=e=>{
  const on=e.type==='keydown'
  if(e.repeat)return
- if(on&&e.code==='Enter'&&!live&&mode!=='race'){e.preventDefault();begin()}
+ if(on&&e.code==='Enter'&&mode==='demo'){e.preventDefault();$('start').onclick()}
  if(on&&e.code==='KeyP')pause()
  if(bindings[e.code]){e.preventDefault();setKey(bindings[e.code],on)}
 }
@@ -396,11 +482,10 @@ window.onresize=resize;resize()
 if(live){
  $('title').hidden=true
  window.addEventListener('message',e=>{
-  if(e.origin!==location.origin||e.source!==parent||e.data?.kind!=='track')return
-  const {race:r,seat}=e.data
-  if(!packet){state=JSON.parse(JSON.stringify(r));driver=Math.max(0,seat)}
-  packet=r;received=performance.now()
-  if(mode!=='results')mode=seat<0?'watch':'race'
+  if(e.origin!==location.origin||e.source!==parent)return
+  if(e.data?.kind==='garage')displayGrid(e.data)
+  if(e.data?.kind==='closed')report(e.data.reason)
+  if(e.data?.kind==='track')receiveRace(e.data.race,e.data.seat)
  })
  parent.postMessage({kind:'track-ready'},location.origin)
 }
@@ -416,19 +501,20 @@ function remote(t,dt){
 }
 function results(){
  mode='results';const win=$('result');win.replaceChildren();win.hidden=false
- const h=document.createElement('strong');h.textContent='Finish order';win.append(h)
+ const h=document.createElement('strong');h.textContent=state.order.length?'Winner · #'+(state.order[0]+1)+' '+state.cars[state.order[0]].name:'No finishers';win.append(h)
  ranking(state).forEach((c,i)=>{
   const row=document.createElement('div'),a=document.createElement('span'),b=document.createElement('span')
-  a.textContent=(i+1)+'  '+c.name;b.textContent=c.done?c.done.toFixed(2)+' s':'DNF'
-  row.style.color=colors[c.i];row.append(a,b);win.append(row)
+  a.textContent=(i+1)+'  #'+(c.i+1)+' '+c.name;b.textContent=c.done?c.done.toFixed(3)+' s':'DNF'
+  row.style.borderLeft="6px solid "+c.paint;row.append(a,b);win.append(row)
  })
  if(!live){
-  const b=document.createElement('button');b.className='lime';b.textContent='Race again';b.onclick=begin;win.append(b)
+  const b=document.createElement('button');b.className='lime';b.textContent=solo?'Race again':'New lobby';b.onclick=solo?begin:()=>location.assign(location.pathname+'?new='+Date.now());win.append(b)
  }
 }
 function loop(t){
  const dt=clamp((t-prev)/1000,0,.09);prev=t
- if(live)remote(t,dt)
+ if(live||channel)remote(t,dt)
+ else if(grid||mode==='garage'){}
  else if(!paused){
   acc+=dt
   while(acc>=1/60){
@@ -443,18 +529,170 @@ function loop(t){
  if(!demo&&state.finished&&mode!=='results')results()
  $('sound').hidden=!demo&&!paused
  $('title').hidden=!demo
+ if(mode==='garage'){requestAnimationFrame(loop);return}
  $('hud').hidden=demo||mode==='connecting'||mode==='results'
- $('pause').hidden=live||mode!=='race'
+ $('pause').hidden=live||!!channel||mode!=='race'
  $('pad').hidden=mode!=='race'||!!c.done||paused
  $('watch').hidden=mode!=='watch'
- $('driver').textContent=c.name
+ $('driver').textContent='#'+(driver+1)+' '+c.name
+ $('tower').hidden=demo||mode==='results'
+ $('tower').textContent=ranking(state).slice(0,mode==='watch'?Math.max(4,Math.floor((innerHeight-195)/23)):5).map((a,i)=>String(i+1).padStart(2,'0')+'  '+a.name.slice(0,11)+(a.done?' ✓':'')).join('\n')
+ $('lights').hidden=demo||state.time>=0
+ if(state.time<0)$('lights').textContent='●'.repeat(clamp(6-Math.ceil(-state.time),1,5))
  $('lap').textContent='LAP '+clamp(Math.floor(c.z/L)+1,1,2)+' / 2'
- $('rank').textContent=(ranking(state).findIndex(x=>x.i===driver)+1)+' / 6'
+ $('rank').textContent=(ranking(state).findIndex(x=>x.i===driver)+1)+' / '+state.cars.length
  $('velocity').textContent=Math.round(c.v*3.6)
  $('energy').style.transform='scaleX('+c.energy/100+')'
- $('ammo').textContent=c.cool?'Reload '+c.cool.toFixed(1):'Weapons ready'
- $('message').textContent=demo||mode==='results'?'':paused?'PAUSED':mode==='connecting'?'CONNECTING':live&&t-received>2000?'RECONNECTING':state.time<0?Math.ceil(-state.time):state.time<.8?'GO!':c.done?'FINISHED':c.hit>.2?'HIT!':c.boost>.6?'TURBO':Math.abs(c.x)>6.9?'OFF ROAD':''
+ $('ammo').textContent=state.expiry?'Finish in '+Math.max(0,Math.ceil(Math.min(210,state.expiry)-state.time))+'s':c.cool?'Reload '+c.cool.toFixed(1):'Weapons ready'
+ $('message').textContent=demo||mode==='results'?'':paused?'PAUSED':mode==='connecting'?'CONNECTING':(live||channel)&&t-received>2000?(channel?'RELOAD TO REJOIN':'RECONNECTING'):state.time<0?Math.ceil(-state.time):state.time<.8?'GO!':c.done?'FINISHED':c.hit>.2?'HIT!':c.boost>.6?'TURBO':Math.abs(c.x)>6.9?'OFF ROAD':''
  requestAnimationFrame(loop)
 }
 requestAnimationFrame(loop)
+
+// The standalone demo uses the screen as the authority. Embedded play uses Socket.IO.
+let roomPeer,channel,grid,role='',invite='',solo=false,seatIndex=-1
+function showGarage(next){
+ role=next;mode='garage'
+ $('garage').hidden=false;$('title').hidden=true;$('sound').hidden=true
+ $('custom').hidden=$('station').hidden=true
+ $('launch').hidden=true;$('backGP').hidden=live
+ $('garageTitle').textContent=role==='host'?'Starting grid':'Choose your livery'
+ $('nameField').hidden=live
+ $('custom').hidden=role==='host'
+ $('ready').textContent=solo?'Start practice':'Join grid'
+ $('notice').textContent=live?'Connecting to room…':solo?'Race 19 computer drivers':'Connecting…'
+}
+function displayGrid({drivers,seat}){
+ if(mode!=='garage')return
+ seatIndex=seat
+ $('lineup').replaceChildren()
+ drivers.forEach((p,i)=>{
+  const li=document.createElement('li')
+  li.style.borderColor=p.paint
+  li.textContent='#'+(i+1)+' '+p.name+(seat===i?' • You':'')
+  $('lineup').append(li)
+ })
+ if(role==='host'){
+  $('launch').hidden=false;$('launch').disabled=drivers.length<2
+ }else $('ready').textContent=seat>=0?'Update car':'Join grid'
+ $('notice').textContent=drivers.length+' / 20 drivers · '+(seat>=0?'You’re on the grid. Waiting for lights.':role==='host'?'Start with 2 or more drivers.':drivers.length>=20?'Grid full':'Choose colors and join the grid.')
+}
+function receiveRace(r,seat){
+ if(!packet){state=JSON.parse(JSON.stringify(r));driver=Math.max(0,seat);$('garage').hidden=true}
+ packet=r;received=performance.now()
+ if(mode!=='results')mode=seat<0?'watch':'race'
+}
+function loadLib(url){
+ return new Promise((ok,fail)=>{
+  const s=document.createElement('script')
+  s.src=url;s.onload=ok;s.onerror=fail;document.head.append(s)
+ })
+}
+function report(msg){$('notice').textContent=msg}
+function sendGarage(data){
+ if(live)parent.postMessage({kind:'garage',input:data},location.origin)
+ else if(channel?.open)channel.send(data)
+ else report('Waiting for a connection. Try again shortly.')
+}
+$('paint').oninput=$('stripe').oninput=()=>{
+ $('bodyPaint').setAttribute('fill',$('paint').value)
+ $('bodyStripe').setAttribute('fill',$('stripe').value)
+}
+$('custom').onsubmit=e=>{
+ e.preventDefault()
+ if(solo){begin();return}
+ sendGarage({action:'join',name:$('nickname').value,paint:$('paint').value,stripe:$('stripe').value})
+}
+$('launch').onclick=()=>{
+ if(live)sendGarage({action:'start'})
+ else if(grid&&launch(grid)){
+  state=grid.state;mode='watch';driver=0;seen=0;$('garage').hidden=true
+ }
+}
+$('share').onclick=async()=>{
+ try{await navigator.clipboard.writeText(invite);$('share').textContent='Copied!'}
+ catch{window.prompt('Copy invite link',invite)}
+}
+$('backGP').onclick=()=>{if(solo){solo=false;mode='demo';$('garage').hidden=true}else location.assign(location.pathname+'?reset='+Date.now())}
+$('hostGP').onclick=()=>startPeer('')
+function hostPeer(){
+ grid=garage()
+ const peers=new Map()
+ function publish(){
+  const drivers=roster(grid)
+  displayGrid({drivers,seat:-1})
+  for(const [key,c] of peers)if(c.open)c.send({drivers,seat:grid.drivers.findIndex(p=>p.id===key)})
+ }
+ roomPeer.on('connection',c=>{
+  const key=c.metadata?.ticket
+  if(typeof key!=='string'||key.length>64||(!peers.has(key)&&peers.size>=20)||
+    (grid.state&&!grid.drivers.some(p=>p.id===key))){
+   c.on('open',()=>{c.send({error:'Grid full or race started'});setTimeout(()=>c.close(),800)})
+   return
+  }
+  const old=peers.get(key)
+  peers.set(key,c);old?.close()
+  c.on('open',()=>{if(!grid.state)publish()})
+  c.on('error',()=>c.close())
+  c.on('data',u=>{
+   if(peers.get(key)!==c)return
+   if(u?.action==='join'&&!grid.state){
+    const error=enter(grid,key,u.name,u.paint,u.stripe)
+    if(error)c.send({error});else publish()
+   }
+   if(u?.action==='drive')drive(grid,grid.drivers.findIndex(p=>p.id===key),u.input,performance.now())
+  })
+  c.on('close',()=>{
+   if(peers.get(key)!==c)return
+   peers.delete(key);leave(grid,key)
+   if(!grid.state)publish()
+  })
+ })
+ let prev=performance.now(),acc=0,tick=0
+ setInterval(()=>{
+  const t=performance.now()
+  acc+=Math.min(.15,(t-prev)/1000);prev=t
+  while(acc>=1/60){advanceGrid(grid,t,1/60);acc-=1/60}
+  if(!grid.state||++tick%(grid.state.finished?30:2))return
+  for(const [key,c] of peers){
+   const seat=grid.drivers.findIndex(p=>p.id===key)
+   if(seat<0){if(tick%30===0&&c.open)c.send({error:'Race started. Join the next grid.'});continue}
+   if(c.open&&(c.dataChannel?.bufferedAmount??0)<32000)c.send({race:grid.state,seat})
+  }
+ },1000/30)
+ roomPeer.on('open',async id=>{
+  invite=location.origin+location.pathname+'#join='+id
+  $('station').hidden=false;publish()
+  try{
+   await loadLib('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js')
+   const qr=qrcode(0,'M');qr.addData(invite);qr.make()
+   $('qr').innerHTML=qr.createSvgTag(4,16)
+  }catch{$('qr').textContent='QR unavailable. Copy invite instead.'}
+ })
+}
+async function startPeer(remoteId){
+ showGarage(remoteId?'driver':'host')
+ try{
+  await loadLib('https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js')
+  roomPeer=new Peer()
+  roomPeer.on('error',()=>report('Connection failed. Check your network and reopen the invite.'))
+  if(!remoteId){hostPeer();return}
+  const k='sunset-'+remoteId
+  const ticket=sessionStorage.getItem(k)||crypto.randomUUID()
+  sessionStorage.setItem(k,ticket)
+  roomPeer.on('open',()=>{
+   channel=roomPeer.connect(remoteId,{metadata:{ticket},serialization:'json'})
+   channel.on('error',()=>report('Reload to rejoin the host.'))
+   channel.on('data',data=>{
+    if(data.error)report(data.error)
+    else if(data.drivers)displayGrid(data)
+    else if(data.race)receiveRace(data.race,data.seat)
+   })
+   channel.on('close',()=>{report('Room disconnected. Reload to reconnect.');if(packet)$('message').textContent='RELOAD TO REJOIN'})
+  })
+ }catch{report('Could not open multiplayer. Check your connection and reload.')}
+}
+if(live)showGarage(location.search==='?host'?'host':'driver')
+else if(location.hash.startsWith('#join='))startPeer(location.hash.slice(6))
+
 </script></body></html>

@@ -472,10 +472,10 @@ export function HomePage() {
           <div className="flex-1">
             <span className="text-label font-bold uppercase tracking-widest text-[#73f6ee]">Arcade racing</span>
             <h2 className="text-h2 font-bold">Sunset Relay</h2>
-            <p>Two laps, six cars. Dodge mines and catch the turbo pads. Pick Sunset Relay in a hosted room to race friends.</p>
+            <p>Two laps, up to 20 cars. Dodge mines and catch the turbo pads. Pick Sunset Relay in a hosted room to race friends.</p>
           </div>
           <a className="inline-flex min-h-tap items-center rounded-xl bg-brand px-5 font-bold text-brand-contrast" href="/sunset.html">
-            Race against bots
+            Open race garage
           </a>
         </div>
       </section>
