@@ -23,6 +23,11 @@ jobs:
           ln -s /tmp/mela/node_modules node_modules
           /tmp/mela/node_modules/.bin/playwright install chromium
           node scripts/party-scenes.mjs
+          for cdn in raw.githack.com rawcdn.githack.com; do
+            url="https://$cdn/$GITHUB_REPOSITORY/$GITHUB_SHA/apps/web/public/mela.html"
+            curl -sSL --max-time 18 -o /tmp/page -w "$cdn %{http_code} %{content_type}\\n" "$url" || true
+            if cmp -s /tmp/page apps/web/public/mela.html; then echo "Exact preview $cdn"; fi
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -33,6 +38,8 @@ jobs:
     timeout-minutes: 20
     env:
       VITE_LAN_ONLY: '1'
+      VITE_HOST_USER: 'previewhost'
+      VITE_HOST_PASSWORD: 'temporary-test-fixture'
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +53,8 @@ jobs:
           node-version: 22
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - run: pnpm exec playwright install chromium
+      - run: node scripts/party-qr.mjs
       - run: pnpm test
       - run: pnpm typecheck
       - run: pnpm lint
