@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
+import { ArcadeCatalogue } from '../components/arcade-catalogue';
 import {
   GAME_ICONS,
   IconArrow,
@@ -450,6 +451,8 @@ export function HomePage() {
           </Link>
         </div>
       </section>
+
+      <ArcadeCatalogue />
 
       {/* ---------- how ---------- */}
       <section id="how" className="scroll-mt-20 border-y border-border bg-[var(--surface-sunken)]">

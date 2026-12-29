@@ -18,6 +18,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { arcadeGames } from '../components/arcade-catalogue';
 import { ColleagueSubmissions } from '../components/colleague-submissions';
 import { DegradationNotice } from '../components/degradation-notice';
 import { GameStage } from '../components/game-stage';
@@ -538,6 +539,29 @@ function GameQueuePanel({ queue, currentIndex }: { queue: string[]; currentIndex
               </Button>
             </li>
           ))}
+          <li>
+            <details>
+              <summary className="cursor-pointer py-3 font-bold">Pocket Arcade</summary>
+              <div className="flex max-h-64 flex-col gap-2 overflow-y-auto">
+                {arcadeGames.map(({ name }, index) => (
+                  <Button
+                    key={name}
+                    variant="secondary"
+                    fullWidth
+                    onClick={() => {
+                      setGameError(null);
+                      setOpen(false);
+                      void openTable(tableNames.length + index).catch((error: unknown) => {
+                        setGameError(error instanceof Error ? error.message : 'Could not open game');
+                      });
+                    }}
+                  >
+                    {name}
+                  </Button>
+                ))}
+              </div>
+            </details>
+          </li>
         </ul>
       </Modal>
     </Card>

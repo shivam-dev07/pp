@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pocket Arcade · Party Platform</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f8f6ef;color:#191939;font:16px/1.45 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:30px;display:grid;gap:15px}small{font-size:12px;font-weight:850;text-transform:uppercase;letter-spacing:.12em}button{color:inherit;cursor:pointer;font:inherit;font-weight:800;background:white;border:2px solid #191939;border-radius:14px;padding:12px;box-shadow:0 3px #191939;transition:transform .12s}button:active{transform:translateY(3px);box-shadow:none}button:focus-visible{outline:4px solid #775bef;outline-offset:3px}button:disabled{opacity:.4;cursor:default}h1,h2,p{margin:0}h1{font-size:clamp(34px,6vw,65px);line-height:1;letter-spacing:-.055em;font-weight:950}h2{line-height:1.1;letter-spacing:-.03em}p{color:#50516a}.catalog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:12px}.tile{text-align:left;overflow:hidden;padding:0 0 16px;border-radius:20px}.tile:hover{transform:translateY(-4px)}.tile svg{border-bottom:2px solid #191939}.tile small,.tile strong{display:block;padding:0 14px}.tile small{margin-top:14px}.tile strong{font-size:clamp(17px,2.2vw,24px);letter-spacing:-.04em}header,.stat{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.panel{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:20px}.scene{overflow:hidden;border:3px solid;border-radius:20px}.controls,.pad,.ranks{display:grid;gap:12px}.selected{background:#191939;color:white}.primary{background:#d4ff64;flex:1}.back{background:transparent;box-shadow:none}.locked{background:#191939;color:#d4ff64;padding:16px;border-radius:14px}.ranks .stat{border-bottom:1px solid #19193940;padding-bottom:7px}.time{font-variant-numeric:tabular-nums;background:#191939;color:white;padding:6px 14px;border-radius:20px}.embedded main{padding:12px}.embedded h1{font-size:32px}@media(max-width:760px){.panel{grid-template-columns:1fr;gap:12px}main{padding:15px;gap:12px}.catalog{grid-template-columns:1fr 1fr;gap:12px}.tile small,.tile strong{padding:0 9px}.controls,.pad{gap:9px}button{font-size:14px;padding:11px 5px}.stat{font-size:14px}.scene{width:100%;max-width:480px;justify-self:center}}@media(prefers-reduced-motion:reduce){button{transition:none}}</style>
+</head>
+<body><main></main><script>
+// One server clock per room. Only the local practice mode runs this in a browser.
+const arcade = [
+  ['Switchback', 'Racing', 'Plan three lane changes. Dodge the orange blocks and collect every star.', '#ff875d'],
+  ['Penalty Parade', 'Sport', 'Pick a corner to shoot, then a corner to defend against the player before you.', '#54e4a6'],
+  ['Beacon Bay', 'Memory', 'Watch the buoy lights. Repeat their sequence once the lights go dark.', '#ffd55a'],
+  ['Castle Shift', 'Co-op', 'Defend three gates. Assign yourself where the team needs help. Cover every target.', '#c6a6ff'],
+  ['Orbit Market', 'Strategy', 'Bid for the satellite using your budget of 20 across all six lots. All bids are spent. Top bids split the prize.', '#7cbcff'],
+  ['Reef Raiders', 'Strategy', 'Dive for a pearl bed. Split its bounty with everyone who picks the same bed.', '#57e7df'],
+  ['Vector Vault', 'Puzzle', 'Guide the rover from the white dot to the diamond in three steps. Stay on the board.', '#f5b8df'],
+  ['Sky Freight', 'Co-op', 'Pick a ballast weight. Get the crew’s total as close as possible to the airship target.', '#ffc567'],
+  ['Prism Clash', 'Battle', 'Choose an element against the next pilot. Water beats fire, fire beats leaf, leaf beats water.', '#f78391'],
+  ['Meteor Patrol', 'Co-op', 'Cover as many incoming meteors as possible. Aim at two different targets. Duplicate hits are wasted.', '#a4baff'],
+  ['Pocket Circuit', 'Logic', 'Flip switches to reach the target sum. Tap again to switch one off.', '#a6ee75'],
+  ['Summit Club', 'Survival', 'Choose a trail or camp. Each trail has a visible avalanche risk. Camp guarantees 30 points.', '#7ddaff'],
+]
+const range = n => Array.from({ length: n }, (_, i) => i)
+const rand = n => Math.floor(Math.random() * n)
+const sample = (n, k) => {
+  const pool = range(n)
+  return range(k).map(() => pool.splice(rand(pool.length), 1)[0])
+}
+const sum = a => a.reduce((x, y) => x + y, 0)
+const step = (pos, dir) => {
+  const x = pos % 5 + [0, 1, 0, -1][dir]
+  const y = Math.floor(pos / 5) + [-1, 0, 1, 0][dir]
+  return x < 0 || x > 4 || y < 0 || y > 4 ? -1 : x + y * 5
+}
+function makeArcade(game, users, id, now) {
+  const room = { game, id, round: 0, players: users.map(u => ({ id: u.id, name: u.name, score: 0, cash: 20 })) }
+  room.byId = new Map(room.players.map(p=>[p.id,p]))
+  begin(room, now)
+  return room
+}
+function begin(r, now) {
+  const n = r.players.length
+  r.round++
+  r.stage = 'play'
+  r.ready = 0
+  r.support = Array(10).fill(0)
+  r.start = now
+  r.unlock = now
+  r.end = now + 15000
+  r.report = ''
+  for (const p of r.players) { p.move = null; p.gain = 0 }
+  const q = r.q = { count: 1, labels: [], n }
+  switch (r.game) {
+    case 0:
+      q.count = 3
+      q.labels = ['Left', 'Middle', 'Right']
+      q.rows = range(3).map(() => sample(3, 2))
+      break
+    case 1:
+      q.count = 2
+      q.labels = ['High left', 'High right', 'Low left', 'Low right']
+      break
+    case 2:
+      q.count = 3 + Math.floor(r.round / 2)
+      q.labels = ['A', 'B', 'C', 'D']
+      r.sequence = range(q.count).map(() => rand(4))
+      r.unlock = now + 2500 + q.count * 850
+      r.end = r.unlock + 11000
+      break
+    case 3: {
+      q.labels = ['West', 'North', 'East']
+      q.gates = [0, 0, 0]
+      for (let i = 0; i < Math.ceil(n * 0.8); i++) q.gates[rand(3)]++
+      break
+    }
+    case 4:
+      q.prize = 60 + 10 * rand(10)
+      q.labels = range(11).map(String)
+      break
+    case 5:
+      q.pearls = sample(6, 3).map(i => Math.max(1, Math.round((i + 2) * n * 4)))
+      q.labels = ['Coral', 'Kelp', 'Lagoon']
+      break
+    case 6: {
+      q.count = 3
+      q.labels = ['↑ Up', '→ Right', '↓ Down', '← Left']
+      q.from = rand(25)
+      q.to = q.from
+      for (let i = 0; i < 3; i++) {
+        const choices = range(4).map(d => step(q.to, d)).filter(x => x >= 0)
+        q.to = choices[rand(choices.length)]
+      }
+      break
+    }
+    case 7:
+      q.target = n + rand(2 * n + 1)
+      q.labels = ['0 kg', '1 kg', '2 kg', '3 kg', '4 kg']
+      break
+    case 8:
+      q.labels = ['Water', 'Fire', 'Leaf']
+      break
+    case 9:
+      q.count = 2
+      q.labels = 'ABCDEFGHI'.split('')
+      q.rocks = sample(9, Math.min(9, 2 * n))
+      break
+    case 10:
+      q.bits = sample(13, 6).map(x => x + 1)
+      q.target = sum(sample(6, 3).map(x => q.bits[x]))
+      q.labels = q.bits.map(String)
+      q.count = 3
+      break
+    case 11:
+      q.risks = [0, 10 + rand(15), 30 + rand(20), 55 + rand(25)]
+      q.labels = ['Camp', 'Ridge', 'Glacier', 'Peak']
+      break
+  }
+}
+function settle(r, now) {
+  const { players, q } = r
+  const moves = players.map(p => p.move || [])
+  const tally = q.labels.map((_, i) => moves.filter(m => m.includes(i)).length)
+  const best = Math.max(0, ...moves.map(m => m[0] || 0))
+  const weight = sum(moves.map(m => m[0] || 0))
+  const safe = r.game === 11 ? q.risks.map(risk => rand(100) >= risk) : []
+  const coverage = targets => targets.filter(i => tally[i] > 0).length
+  r.report = [
+    'Three checkpoints · stars pay 40, clear lanes 15',
+    'Goal +70 · save +30',
+    (r.sequence || []).map(i => q.labels[i]).join('  ›  '),
+    'Guards sent · ' + tally.join(' / '),
+    'Winning bid · ' + best,
+    'Divers · ' + tally.join(' / '),
+    'Finish at tile ' + (q.to + 1),
+    'Crew lifted ' + weight + ' kg · target ' + q.target,
+    'Water › Fire › Leaf › Water',
+    'Intercepted ' + coverage(q.rocks || []) + ' of ' + (q.rocks || []).length,
+    'Target · ' + q.target,
+    'Safe · ' + q.labels.filter((_,i) => safe[i]).join(', '),
+  ][r.game]
+  players.forEach((p, i) => {
+    if (!p.move) return
+    const m = p.move, x = m[0], next = moves[(i + 1) % q.n], prev = moves[(i + q.n - 1) % q.n]
+    let gain = 0
+    switch (r.game) {
+      case 0: gain = sum(m.map((a,j) => a === q.rows[j][0] ? 0 : a === q.rows[j][1] ? 40 : 15)); break
+      case 1: gain = (next.length && x !== next[1] ? 70 : 0) + (prev[0] === m[1] ? 30 : 0); break
+      case 2: gain = sum(m.map((a,j) => a === r.sequence[j] ? 20 : 0)); break
+      case 3: gain = Math.round(100 * sum(q.gates.map((v,j) => Math.min(v,tally[j]))) / sum(q.gates)); break
+      case 4: p.cash -= x; gain = best && x === best ? Math.floor(q.prize / tally[x]) : 0; break
+      case 5: gain = Math.ceil(q.pearls[x] / tally[x]); break
+      case 6: gain = m.reduce((v,d) => v < 0 ? -1 : step(v,d), q.from) === q.to ? 100 : 0; break
+      case 7: gain = Math.max(0, 100 - Math.ceil(100 * Math.abs(weight - q.target) / q.n)); break
+      case 8: gain = next[0] === x ? 35 : (x + 1) % 3 === next[0] ? 100 : 0; break
+      case 9: gain = Math.round(100 * coverage(q.rocks) / q.rocks.length); break
+      case 10: gain = sum(m.map(j => q.bits[j])) === q.target ? 100 : 0; break
+      case 11: gain = safe[x] ? [30,55,95,170][x] : 0; break
+    }
+    p.gain = gain
+    p.score += gain
+  })
+  r.board = null
+  r.stage = r.round === 6 ? 'final' : 'reveal'
+  r.end = now + 5500
+}
+function tickArcade(r, now) {
+  if (r.stage === 'play' && now >= r.end) settle(r, now)
+  else if (r.stage === 'reveal' && now >= r.end) begin(r, now)
+}
+function choose(r, p, round, m, now) {
+  if (!p || r.stage !== 'play' || now < r.unlock || now >= r.end || r.round !== round || p.move) return false
+  const q = r.q
+  if (!Array.isArray(m) || m.length !== q.count || m.some(i => !Number.isInteger(i) || i < 0 || i >= q.labels.length)) return false
+  if (r.game === 4 && m[0] > p.cash) return false
+  if ([9,10].includes(r.game) && new Set(m).size !== m.length) return false
+  p.move = m.slice()
+  for(const i of m) r.support[i] = (r.support[i] || 0) + 1
+  if (++r.ready === r.players.length) settle(r, now)
+  return true
+}
+function project(r, p, now) {
+  const playing = r.stage === 'play'
+  if (!r.board) r.board = r.players.slice().sort((a,b) => b.score - a.score).slice(0,6).map(x => [x.name,x.score])
+  const board = playing && p ? [] : r.board
+  return { arcade: true, id:r.id, name:arcade[r.game][0], game:r.game, q:r.q, stage:r.stage, round:r.round,
+    report:r.report, ready:r.ready, board, now, start:r.start, end:r.end, unlock:r.unlock,
+    lights:r.game===2 && now<r.unlock ? r.sequence : undefined,
+    self:p ? {name:p.name, score:p.score, cash:p.cash, move:p.move, gain:p.gain} : null,
+    support:playing && [3,7,9].includes(r.game) ? r.support.slice(0,r.q.labels.length) : null }
+}
+
+function picture(g,q={},moves=[],lit=-1,support=[]){
+ const color=arcade[g][3],dark='#191939',paper='#fff6dc',red='#ff6e52',lime='#d4ff64'
+ const rect=(x,y,w,h,c,r=6)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>'
+ const circle=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
+ const path=(d,c)=>'<path d="'+d+'" fill="'+c+'"/>'
+ const label=(x,y,t,s=16,c=dark)=>'<text x="'+x+'" y="'+y+'" fill="'+c+'" font-size="'+s+'" font-weight="900" font-family="system-ui" text-anchor="middle" stroke="none">'+t+'</text>'
+ const star=(x,y,s,c)=>'<g transform="translate('+x+' '+y+') scale('+s+')">'+path('M0 -16L4 -5L16 -4L7 4L10 16L0 9L-10 16L-7 4L-16 -4L-4 -5Z',c)+'</g>'
+ let a=''
+ const dots=(x,y)=>circle(x-7,y,2,dark)+circle(x+7,y,2,dark)
+ if(g===0){
+  a=path('M50 192L99 0H261L310 192Z',dark)
+  for(let i=0;i<3;i++){
+    const row=(q.rows||[[0,2],[2,1],[1,0]])[i]
+    const y=135-51*i
+    for(let j=0;j<3;j++){
+      const x=180+(j-1)*(78-i*5)
+      a+=rect(x-31,y-19,62,38,moves[i]===j?lime:'#464577')
+      if(j===row[0])a+=rect(x-21,y-10,42,20,red,3)+label(x,y+6,'×',20)
+      if(j===row[1])a+=star(x,y,.9,'#ffdf63')
+    }
+    a+=label(30,y+6,i+1,17)
+  }
+  a+=rect(157,157,46,30,red)+rect(165,159,30,12,paper)+circle(164,181,4,dark)+circle(196,181,4,dark)
+ }
+ if(g===1){
+  a=rect(38,23,284,125,paper)+rect(47,32,266,116,'#387863')
+  for(let i=0;i<4;i++){
+   let x=i%2?252:108,y=i<2?61:116
+   a+=rect(x-62,y-24,124,48,moves.includes(i)?lime:'#85ecc0')+label(x,y+6,moves[0]===i?'SHOT':moves[1]===i?'SAVE':i+1)
+  }
+  a+=circle(180,151,33,paper)+path('M180 136l15 11-6 17h-18l-6-17z',dark)+path('M154 134l10 4-5 9-10-1zM205 134l-10 4 5 9 10-1zM171 179l9-9 9 9z',dark)
+ }
+ if(g===2){
+  a=circle(180,78,52,'#ffe9a0')+path('M0 120Q80 98 180 119T360 120V192H0Z','#4a88ce')
+  for(let i=0;i<4;i++){
+   let x=60+i*80,y=93+(i%2)*19,on=i===lit
+   a+=rect(x-9,y-43,18,40,paper)+circle(x,y-42,on?22:11,on?lime:red)+rect(x-27,y-6,54,42,on?lime:paper,17)+label(x,y+22,'ABCD'[i],21)
+  }
+ }
+ if(g===3){
+  for(let i=0;i<3;i++){
+   const x=48+100*i,y=i===1?46:71
+   a+=rect(x,y,64,172-y,moves.includes(i)?lime:paper,2)+rect(x-4,y-7,72,13,red,2)
+   for(let j=0;j<3;j++)a+=rect(x-4+j*27,y-20,18,17,red,1)
+   a+=rect(x+11,y+29,42,143-y,dark,16)+label(x+32,130,(support[i]||0)+'/'+(q.gates||[1,3,2])[i],14,paper)+label(x+32,163,['W','N','E'][i],12,paper)
+  }
+ }
+ if(g===4){
+  a=circle(180,94,74,'#5446ab')+circle(206,55,19,'#736ad0')+circle(151,119,23,'#736ad0')
+  a+='<g transform="rotate(-16 180 96)">'+rect(52,71,256,51,dark)+rect(54,63,252,51,'#95e7ff')+rect(126,51,108,74,paper)+label(180,97,q.prize||120,32)+label(180,113,'PTS',11)+'</g>'
+  a+=star(70,42,.8,lime)+star(300,137,.65,paper)
+ }
+ if(g===5){
+  a=path('M0 155Q70 121 140 154T360 150V192H0Z','#fbd285')
+  for(let i=0;i<3;i++){
+   let x=70+i*110,y=107-(i%2)*25
+   a+=circle(x,y,38,moves.includes(i)?lime:paper)+label(x,y+5,(q.pearls||[30,60,80])[i],20)+path('M'+(x-45)+' '+(y+12)+'q45 14 90 0q-8 43-45 43t-45-43Z','#ff94ac')+circle(x+21,y-61,7,paper)+circle(x-5,y-71,4,paper)
+  }
+ }
+ if(g===6){
+  let loc=q.from??16,trail=[loc]
+  for(const dir of moves){loc=loc<0?-1:step(loc,dir);trail.push(loc)}
+  for(let i=0;i<25;i++){
+   const x=112+i%5*34,y=28+Math.floor(i/5)*34
+   a+=rect(x-15,y-15,30,30,trail.includes(i)?lime:'#615077',5)
+   if(i===(q.to??9))a+=label(x,y+7,'◆',21,paper)
+   if(i===loc)a+=circle(x,y,9,paper)+dots(x,y)
+  }
+  if(loc<0)a+=label(44,99,'OUT',19)
+ }
+ if(g===7){
+  a=circle(70,52,24,paper)+rect(34,50,89,19,paper,10)+path('M84 80L139 141H215L271 80Z',dark)+rect(78,20,198,92,'#ff744e',48)+rect(138,20,78,92,paper,45)+rect(123,126,112,45,lime,14)+label(179,155,(q.target??12)+' kg',22)
+ }
+ if(g===8){
+  a=path('M70 105L180 44L290 105L70 105Z','none')
+  for(let i=0;i<3;i++){
+   const x=70+110*i,y=i===1?60:107
+   a+=circle(x,y,43,[ '#60caff','#ff9047','#b7fa70'][i])+label(x,y+5,['≈','ϟ','✿'][i],38)+dots(x,y+20)
+  }
+ }
+ if(g===9){
+  a=rect(0,0,360,192,'#2d3066',0)
+  for(let i=0;i<9;i++){
+   const x=101+i%3*79,y=37+Math.floor(i/3)*59
+   a+=circle(x,y,26,moves.includes(i)?lime:support[i]?'#76d9ff':(q.rocks||[0,2,3,4,8]).includes(i)?'#ff9561':'#525584')+label(x,y+7,'ABCDEFGHI'[i],20)
+  }
+ }
+ if(g===10){
+  a=rect(40,24,280,142,dark,19)+rect(56,36,248,49,lime)+label(180,69,(q.bits?sum(moves.map(i=>q.bits[i])):12)+' / '+(q.target||22),26)
+  for(let i=0;i<6;i++)a+=rect(57+i*42,99,35,51,moves.includes(i)?lime:paper)+label(75+i*42,132,(q.bits||[2,4,6,8,9,11])[i],17)
+ }
+ if(g===11){
+  a=circle(281,51,32,'#ffce59')+path('M0 173L93 39L151 111L217 18L360 185H0Z','#5c64ba')+path('M53 97L93 39L132 87L94 77L81 91L75 79Z M166 90L217 18L285 96L232 72L211 94L203 70Z',paper)
+  for(let i=0;i<4;i++)a+=rect(18+83*i,135,74,39,moves.includes(i)?lime:paper)+label(55+83*i,160,(q.risks||[0,10,30,60])[i]+'%',16)
+ }
+ return '<svg aria-hidden="true" viewBox="0 0 360 192" style="width:100%;display:block;background:'+color+'"><g stroke="'+dark+'" stroke-width="3" stroke-linejoin="round">'+a+'</g></svg>'
+}
+const root=document.querySelector('main')
+const embedded=location.hash==='#live'
+const titles=['Plot a route from bottom to top','Shoot, then defend','Remember the lights','Choose a gate','Make a sealed bid','Pick a pearl bed','Plot three steps','Balance the airship','Choose your element','Mark two meteors','Choose three switches','Choose your trail']
+let practice,frame,choices=[],sent=false,offset=0,phaseKey='',lastLight=-2,lastSec=-2,retryAt=0
+const el=(tag,text,cls,parent=root)=>{
+ const e=document.createElement(tag);e.className=cls||'';if(text!==null)e.textContent=text;parent.append(e);return e
+}
+const button=(s,f,c,parent)=>{const b=el('button',s,c,parent);b.onclick=f;return b}
+function catalog(){
+ practice=null;frame=null;phaseKey='';root.replaceChildren()
+ el('small','PARTY PLATFORM   /   12 GAMES')
+ el('h1','Pocket Arcade')
+ el('p','Practice with five bots. For multiplayer, open the host lobby, invite players and pick an arcade game.')
+ const grid=el('div',null,'catalog')
+ arcade.forEach(([name,genre],i)=>{
+ const b=button(null,()=>start(i),'tile',grid)
+ b.innerHTML=picture(i)
+ el('small',genre,'',b);el('strong',name+' ↗','',b)
+ })
+}
+function start(g){
+ const users=['You','Sol','Jai','Mina','Remy','Luna'].map((name,i)=>({name,id:String(i)}))
+ practice=makeArcade(g,users,String(Math.random()),Date.now())
+ practice.bots=0
+ refresh()
+ window.scrollTo(0,0)
+}
+function refresh(){
+ const room=practice,now=Date.now()
+ tickArcade(room,now)
+ if(room.stage==='play'&&now>=room.unlock){
+  if(room.bots!==room.round){
+   room.bots=room.round
+   room.players.slice(1).forEach(p=>{p.at=now+1200+rand(4700)})
+  }
+  for(const p of room.players.slice(1)){
+   if(p.move||now<p.at)continue
+   const q=room.q,g=room.game
+   let m=range(q.count).map(()=>rand(q.labels.length))
+   if(g===0)m=q.rows.map(a=>Math.random()<.45?a[1]:rand(3))
+   if(g===2)m=room.sequence.map(v=>Math.random()<.7?v:rand(4))
+   if(g===4)m=[rand(Math.min(6,p.cash+1))]
+   if(g===9)m=shuffleCopy(q.rocks).slice(0,2)
+   if(g===10)m=sample(6,3)
+   if(g===3){
+    const needs=q.gates.map((v,i)=>v-room.players.filter(x=>x.move?.[0]===i).length)
+    m=[needs.indexOf(Math.max(...needs))]
+   }
+   choose(room,p,room.round,m,now)
+  }
+ }
+ accept(project(room,room.players[0],now))
+}
+function shuffleCopy(a){return sample(a.length,a.length).map(i=>a[i])}
+function accept(v){
+ const key=[v.id,v.round,v.stage,!!v.self?.move,v.ready,!!v.lights].join('/')
+ offset=v.now-Date.now()
+ if(sent&&!v.self?.move&&Date.now()>retryAt){sent=false;phaseKey=''}
+ if(frame&&key===phaseKey)return
+ if(!frame||frame.id!==v.id||frame.round!==v.round){choices=[];sent=false}
+ frame=v;phaseKey=key
+ paint()
+}
+function send(){
+ if(sent||!frame.self||frame.self.move||choices.length!==frame.q.count)return
+ sent=true
+ if(embedded){
+  retryAt=Date.now()+3200
+  parent.postMessage({kind:'night-play',id:frame.id,index:0,rev:frame.round,value:choices.slice()},location.origin)
+  paint()
+ }else{
+  if(!choose(practice,practice.players[0],frame.round,choices,Date.now()))sent=false
+  refresh()
+ }
+}
+function paint(){
+ const v=frame,{game:g,q,self:p}=v,active=v.stage==='play',locked=sent||!!p?.move
+ const [name,genre,rule,color]=arcade[g]
+ root.replaceChildren()
+ const head=el('header')
+ el('small',genre+'  /  '+v.round+' of 6','',head)
+ if(!embedded)button('All games',catalog,'back',head)
+ el('h1',name)
+ const stat=el('div',null,'stat')
+ el('b',v.ready+' / '+q.n+' locked','',stat)
+ if(p)el('b',p.score+' pts'+(g===4?' · '+p.cash+' credits':''),'',stat)
+ el('b','','time',stat)
+ const panel=el('div',null,'panel')
+ const scene=el('div',null,'scene',panel)
+ const input=el('div',null,'controls',panel)
+ function draw(lit=-1){scene.innerHTML=picture(g,q,p?.move||choices,lit,v.support||[])}
+ draw()
+ if(active){
+  const studying=g===2&&v.lights&&v.now<v.unlock
+  el('h2',studying?'Watch the lights':titles[g],'',input)
+  el('p',rule,'',input)
+  if(g===3)el('b','Guards assigned / target','',input)
+  if(g===4)el('b','Highest bid splits the lot on a tie.','',input)
+  if(g===6)el('b','Use arrows to move the dot.','',input)
+  if(g===7)el('b','Current load · '+sum(v.support.map((n,i)=>i*n))+' kg','',input)
+  if(g===11)el('b','Rewards · 30 / 55 / 95 / 170','',input)
+  if(g===9)el('b','Orange targets · Blue covered','',input)
+  if(g===0)el('b','Step 1 is the bottom lane.','',input)
+  if(!p)el('b','Play on your phone','',input)
+  else if(locked)el('b',p.move?'Locked in · '+p.move.map(i=>q.labels[i]).join(' / '):'Sending…','locked',input)
+  else if(!studying){
+   const pad=el('div',null,'pad',input)
+   pad.style.gridTemplateColumns='repeat('+(q.labels.length===4?2:q.labels.length===11?4:3)+',minmax(0,1fr))'
+   q.labels.forEach((label,i)=>{
+    const unique=g===9||g===10
+    const b=button(label,()=>{
+     if(unique&&choices.includes(i))choices=choices.filter(x=>x!==i)
+     else if(choices.length<q.count)choices.push(i)
+     else if(q.count===1)choices=[i]
+     paint()
+    },choices.includes(i)?'selected':'',pad)
+    if(g===4&&i>p.cash)b.disabled=true
+   })
+   el('p',choices.length?choices.map(i=>q.labels[i]).join(' → '):'Select '+q.count,'',input)
+   const actions=el('div',null,'stat',input)
+   button('Undo',()=>{choices.pop();paint()},'back',actions).disabled=!choices.length
+   const submit=button('Lock in',send,'primary',actions);submit.style.background=color
+   submit.disabled=choices.length!==q.count
+  }
+ }else{
+  el('small',v.stage==='final'?'FINAL RESULTS':'ROUND COMPLETE','',input)
+  el('h2',v.report,'',input)
+  if(p?.move)el('p','You picked '+p.move.map(i=>q.labels[i]).join(' · '),'',input)
+  if(p)el('b',p.move?'+'+p.gain+' points':'Time ran out','locked',input)
+  if(!embedded&&v.stage==='final')button('Play again',()=>start(g),'primary',input)
+ }
+ if(!p||!active){
+  const board=el('div',null,'ranks')
+  v.board.forEach(([n,s],i)=>{const row=el('div',null,'stat',board);el('span',(i+1)+'   '+n,'',row);el('b',s+' pts','',row)})
+ }
+ lastLight=-2;lastSec=-2
+}
+function update(){
+ if(practice)refresh()
+ if(!frame)return
+ const now=Date.now()+offset
+ const s=Math.max(0,Math.ceil((frame.end-now)/1000))
+ if(s!==lastSec){
+  lastSec=s
+  root.querySelector('.time').textContent=frame.stage==='final'?'Final':s+'s'
+ }
+ if(frame.lights){
+  const elapsed=now-frame.start-2500
+  const i=Math.floor(elapsed/850)
+  const l=elapsed<0||elapsed%850>640?-1:frame.lights[i]??-1
+  if(l!==lastLight){root.querySelector('.scene').innerHTML=picture(2,frame.q,[],l);lastLight=l}
+ }
+}
+if(embedded){
+ document.body.className='embedded'
+ window.addEventListener('message',e=>{
+  if(e.origin===location.origin&&e.source===parent&&e.data?.kind==='night-frame'&&e.data.frame?.arcade)accept(e.data.frame)
+ })
+ parent.postMessage({kind:'night-ready'},location.origin)
+}else{
+ const g=new URLSearchParams(location.search).get('game')
+ if(g!==null&&/^([0-9]|1[01])$/.test(g))start(Number(g));else catalog()
+}
+setInterval(update,100)
+</script></body></html>

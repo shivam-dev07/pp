@@ -1,3 +1,5 @@
+import { arcade, choose, makeArcade, project, tickArcade } from './arcade.mjs';
+
 // Tables share a room but never expose a second player's private hand.
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 const random = (n) => Math.floor(Math.random() * n);
@@ -379,16 +381,33 @@ export function dispatch(room, member, body, id) {
   if (host && body.action === 'open' && night) return { error: 'End the current game first.' };
   if (host && body.action === 'open' && !night) {
     const g = body.g;
-    if (!Number.isInteger(g) || !names[g]) return { error: 'Unknown game' };
+    const extra = Number.isInteger(g) && g >= 5 && g < arcade.length + 5;
+    if (!extra && (!Number.isInteger(g) || !names[g])) return { error: 'Unknown game' };
     const users = [...room.members.values()]
       .filter((x) => x.seat !== 0 && x.connected && !x.kicked)
       .map((x) => ({ id: x.id, name: x.name }));
-    const min = [1, 18].includes(g) ? 3 : [2, 7, 13, 25].includes(g) ? 1 : 2;
-    if (users.length < min) return { error: 'Invite at least ' + min + ' guests' };
-    night = createNight(g, shuffle(users), id());
-    nights.set(room, night);
+    if (extra) {
+      if (users.length < 2) return { error: 'Invite at least two players.' };
+      night = makeArcade(g - 5, shuffle(users), id(), Date.now());
+      nights.set(room, night);
+    } else {
+      const min = [1, 18].includes(g) ? 3 : [2, 7, 13, 25].includes(g) ? 1 : 2;
+      if (users.length < min) return { error: 'Invite at least ' + min + ' guests' };
+      night = createNight(g, shuffle(users), id());
+      nights.set(room, night);
+    }
   }
   if (!night) return {};
+  if (night.byId) {
+    const now = Date.now();
+    tickArcade(night, now);
+    const player = night.byId.get(member.id);
+    if (!host && !player) return { id: night.id, waiting: true };
+    if (body.action === 'play' && player && body.id === night.id) {
+      choose(night, player, body.rev, body.value, now);
+    }
+    return project(night, player, now);
+  }
   const common = { id: night.id, name: names[night.g], rule: rules[night.g] };
   if (host) {
     const results = night.tables.map((t) => ({

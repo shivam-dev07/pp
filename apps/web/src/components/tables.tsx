@@ -5,6 +5,7 @@ import { resolveApiBase } from '../net/socket-service.js';
 
 type Scores = [string, number][];
 type Frame = {
+  arcade?: boolean;
   data?: { g: number };
   names?: string[];
   rules?: string[];
@@ -107,7 +108,7 @@ export function Tables({ host = false }: { host?: boolean }) {
   }, []);
 
   useEffect(() => {
-    if (!f.data || host) return;
+    if (!f.arcade && (!f.data || host)) return;
     const child = screen.current?.contentWindow;
     const sync = () => child?.postMessage({ kind: 'night-frame', frame: f }, location.origin);
     /** Message posted by the Nightshift iframe. Same-origin and child-checked below. */
@@ -115,7 +116,7 @@ export function Tables({ host = false }: { host?: boolean }) {
       kind?: string;
       id?: string;
       index?: number;
-      value?: string;
+      value?: string | number[];
       rev?: number;
     };
     function receive(e: MessageEvent) {
@@ -131,6 +132,29 @@ export function Tables({ host = false }: { host?: boolean }) {
     sync();
     return () => window.removeEventListener('message', receive);
   }, [f, host]);
+  if (f.arcade) {
+    return (
+      <div className="flex flex-col gap-2">
+        {error && <p role="alert">{error}</p>}
+        {host && (
+          <button
+            className="rounded-xl bg-brand px-4 py-3 text-brand-contrast"
+            disabled={busy}
+            onClick={() => void send({ action: 'close', id: f.id })}
+          >
+            End arcade game
+          </button>
+        )}
+        <iframe
+          ref={screen}
+          title={f.name ?? 'Pocket Arcade'}
+          src="/arcade.html#live"
+          className="w-full rounded-2xl border-0"
+          style={{ height: '82dvh' }}
+        />
+      </div>
+    );
+  }
   if (!host && f.data)
     return (
       <div>
