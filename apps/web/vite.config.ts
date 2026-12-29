@@ -36,7 +36,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // The realtime API must never be served from the cache.
-        navigateFallbackDenylist: [/^\/api/, /^\/socket\.io/, /^\/(nightshift|party-tables|mela)\.html/],
+        navigateFallbackDenylist: [/^\/api/, /^\/socket\.io/, /^\/(nightshift|party-tables|mela|sunset)\.html/],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,

@@ -33,6 +33,7 @@ import { startLagSampler } from './lib/event-loop-lag.js';
 import { createMetrics, publishLag, type Metrics } from './lib/metrics.js';
 import { attachConsole } from './party/network.js';
 import { dispatch, hasTables } from './party-tables.js';
+import { attachRacing } from './sunset-server.mjs';
 import { createGateway, type GameSocket } from './realtime/gateway.js';
 import { isElevated } from './realtime/views.js';
 import { RoomManager, type Room, type RoomMember } from './rooms/room-manager.js';
@@ -841,12 +842,14 @@ export async function buildApp(opts: BuildAppOptions) {
     registerAdminRoutes(app as unknown as AdminApp, adminCtx);
   }
 
+  const stopRacing = attachRacing(gateway.io, manager);
   const stopConsole = attachConsole(gateway.io, manager, (room: { code: string }) => {
     void snapshots.persist(room.code).catch((error: unknown) => {
       log.warn({ err: error }, 'console checkpoint failed');
     });
   });
   app.addHook('onClose', (_instance, done) => {
+    stopRacing();
     stopConsole();
     done();
   });

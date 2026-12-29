@@ -451,6 +451,35 @@ export function HomePage() {
         </div>
       </section>
 
+      <section className="mx-auto max-w-6xl px-5 pb-16" aria-label="Arcade racing">
+        <div className="flex flex-wrap items-center gap-6 overflow-hidden rounded-3xl bg-[#1e163e] p-6 text-white">
+          <svg className="w-full rounded-2xl sm:w-64" viewBox="0 0 300 160" aria-hidden="true">
+            <defs>
+              <linearGradient id="riviera" x2="0" y2="1">
+                <stop stopColor="#551b83" />
+                <stop offset="1" stopColor="#ff885f" />
+              </linearGradient>
+            </defs>
+            <path fill="url(#riviera)" d="M0 0H300V160H0Z" />
+            <circle fill="#ffe796" cx="169" cy="68" r="48" />
+            <path fill="#442056" d="M0 52L65 73L103 62L176 92L238 54L300 78V160H0Z" />
+            <path fill="#211832" stroke="#ff559c" strokeWidth="4" d="M-30 162L145 86H186L330 162Z" />
+            <path fill="#7effff" d="M44 160L150 90L56 160ZM244 160L179 90L257 160Z" />
+            <path fill="#ff5138" d="M104 145V120L118 114L129 100H182L196 115L206 120V145Z" />
+            <path fill="#181632" d="M123 115L132 103H179L189 115ZM106 125H204V139H106Z" />
+            <path stroke="#fff3b4" strokeWidth="4" d="M111 130H137M173 130H199" />
+          </svg>
+          <div className="flex-1">
+            <span className="text-label font-bold uppercase tracking-widest text-[#73f6ee]">Arcade racing</span>
+            <h2 className="text-h2 font-bold">Sunset Relay</h2>
+            <p>Two laps, up to 20 cars. Dodge mines and catch the turbo pads. Pick Sunset Relay in a hosted room to race friends.</p>
+          </div>
+          <a className="inline-flex min-h-tap items-center rounded-xl bg-brand px-5 font-bold text-brand-contrast" href="/sunset.html">
+            Open race garage
+          </a>
+        </div>
+      </section>
+
       {/* ---------- how ---------- */}
       <section id="how" className="scroll-mt-20 border-y border-border bg-[var(--surface-sunken)]">
         <div className="mx-auto max-w-6xl px-5 py-16">

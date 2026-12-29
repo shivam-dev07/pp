@@ -6,9 +6,12 @@ import { resolveApiBase } from '../net/socket-service.js';
 
 import { PartyConsole } from './party-console';
 
+import { RaceScreen } from './race-screen.js';
+
 type Scores = [string, number][];
 type Frame = {
   console?: boolean;
+  racing?: boolean;
   data?: { g: number };
   names?: string[];
   rules?: string[];
@@ -37,6 +40,7 @@ export const tableNames = [
   'Four in a Row',
   'Crazy Eights',
   'Midnight Mela',
+  'Sunset Relay',
 ];
 
 export async function openTable(g: number) {
@@ -179,6 +183,24 @@ export function Tables({ host = false }: { host?: boolean }) {
     sync();
     return () => window.removeEventListener('message', receive);
   }, [f, host]);
+  if (f.racing && f.id) {
+    return (
+      <div>
+        {error && <p role="alert">{error}</p>}
+        <strong>Sunset Relay · 20-car grid</strong>
+        {host && (
+          <button
+            className="min-h-tap px-4 font-bold"
+            disabled={busy}
+            onClick={() => void send({ action: 'close', id: f.id })}
+          >
+            End race
+          </button>
+        )}
+        <RaceScreen host={host} key={f.id} id={f.id} />
+      </div>
+    );
+  }
   if (f.console && f.id) {
     return (
       <PartyConsole
