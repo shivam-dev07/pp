@@ -45,6 +45,11 @@
     /* Christmas: deep evergreen into warm gold - festive without a literal Santa red. */
     --game-festive-from: #0f5132;
     --game-festive-to: #c9a227;
+    /* Sunset Relay: the dusk sky of the race art. Midnight Mela: carnival pink into lantern gold. */
+    --game-sunset-from: #551b83;
+    --game-sunset-to: #ff885f;
+    --game-mela-from: #8a2f7a;
+    --game-mela-to: #ffca46;
 
     /* Sunset Relay promo art: a dusk palette, kept here so the illustration is themable. */
     --sunset-art-sky: #1e163e;

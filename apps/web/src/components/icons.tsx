@@ -192,4 +192,18 @@ export const GAME_ICONS: Record<string, (props: IconProps) => ReactElement> = {
       <circle cx="12" cy="14.5" r="3" />
     </svg>
   ),
+  sunset: (props) => (
+    <svg {...base} {...props}>
+      <path d="M5 21V4" />
+      <path d="M5 4h13l-2.5 4.5L18 13H5" />
+      <path d="M8.5 7.5h3M8.5 11h3" />
+    </svg>
+  ),
+  mela: (props) => (
+    <svg {...base} {...props}>
+      <circle cx="12" cy="9.5" r="7" />
+      <path d="M12 2.5v14M5 9.5h14M7.2 4.6l9.6 9.8M16.8 4.6l-9.6 9.8" />
+      <path d="M9.5 21h5M12 16.5V21" />
+    </svg>
+  ),
 };

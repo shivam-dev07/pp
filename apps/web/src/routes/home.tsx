@@ -46,7 +46,8 @@ import {
 
 type Game = {
   id: string;
-  table?: number;
+  /** Direct link to the game's own playable page (solo demo), when it has one. */
+  href?: string;
   name: string;
   blurb: string;
   players: string;
@@ -120,7 +121,7 @@ const GAMES: Game[] = [
   },
   {
     id: 'quick-bell',
-    table: 0,
+    href: '/nightshift.html?game=0',
     name: 'Quick Bell',
     blurb:
       'Buzz first to get 12 seconds to answer. Miss and your rivals get a shot at the same question.',
@@ -131,7 +132,7 @@ const GAMES: Game[] = [
   },
   {
     id: 'punchline',
-    table: 1,
+    href: '/nightshift.html?game=1',
     name: 'Punchline Club',
     blurb:
       'Write a funny response, then vote for a favourite. The writers are revealed after each vote.',
@@ -142,7 +143,7 @@ const GAMES: Game[] = [
   },
   {
     id: 'blackjack',
-    table: 2,
+    href: '/nightshift.html?game=2',
     name: 'Blackjack',
     blurb: 'Hit or stand against the dealer. Get as close to 21 as you can without going over.',
     players: '1–5',
@@ -152,7 +153,7 @@ const GAMES: Game[] = [
   },
   {
     id: 'four',
-    table: 3,
+    href: '/nightshift.html?game=3',
     name: 'Four in a Row',
     blurb:
       'Drop a disc into any open column. Line up four in any direction before your opponent does.',
@@ -163,13 +164,35 @@ const GAMES: Game[] = [
   },
   {
     id: 'eights',
-    table: 4,
+    href: '/nightshift.html?game=4',
     name: 'Crazy Eights',
     blurb: 'Match the suit or rank. Play an eight to switch suits and race to empty your hand.',
     players: '2–8',
     minutes: '5–10',
     feel: 'Cards',
     tint: 'from-[var(--game-draw-from)] to-[var(--game-draw-to)]',
+  },
+  {
+    id: 'sunset',
+    href: '/sunset.html',
+    name: 'Sunset Relay',
+    blurb:
+      'A 20-car arcade sprint over two laps. Auto throttle, rockets, mines and turbo pads — first across the line wins.',
+    players: '2–20',
+    minutes: '2–5',
+    feel: 'Racing',
+    tint: 'from-[var(--game-sunset-from)] to-[var(--game-sunset-to)]',
+  },
+  {
+    id: 'mela',
+    href: '/mela.html',
+    name: 'Midnight Mela',
+    blurb:
+      'A shared carnival console with two games: Saanp Seedhi Sabotage, the snake-and-ladder board with sabotage cards, and Dhakka Mukki, the push-out arena brawl.',
+    players: '3–24',
+    minutes: '10–20',
+    feel: 'Carnival',
+    tint: 'from-[var(--game-mela-from)] to-[var(--game-mela-to)]',
   },
 ];
 
@@ -265,7 +288,7 @@ export function HomePage() {
               className="h-1.5 w-1.5 rounded-full bg-brand"
               style={{ boxShadow: '0 0 0 3px color-mix(in oklab, var(--brand) 22%, transparent)' }}
             />
-            6 stage games · 5 table games · Play on phones
+            13 games · one room code · Play on phones
           </p>
 
           <h1 className="text-balance text-display font-extrabold leading-[1.04] tracking-tight">
@@ -277,9 +300,10 @@ export function HomePage() {
 
           <p className="max-w-2xl text-pretty text-lead leading-relaxed text-text-muted">
             A quiz show, a bluffing round, family feud, speed drawing and a guess-who on the big
-            screen — plus five quick table games: Quick Bell, Punchline Club, Blackjack, Four in a
-            Row and Crazy Eights. All from one room code, all played on the phones already in
-            everyone&apos;s pockets.
+            screen — plus five quick table games and the two new headliners: Sunset Relay, a 20-car
+            arcade race, and Midnight Mela, a shared console for Saanp Seedhi Sabotage and Dhakka
+            Mukki. All from one room code, all played on the phones already in everyone&apos;s
+            pockets.
           </p>
 
           <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
@@ -320,7 +344,7 @@ export function HomePage() {
             The catalogue
           </p>
           <h2 className="text-balance text-h1 font-extrabold tracking-tight">
-            Eleven games, one room code
+            Thirteen games, one room code
           </h2>
           <p className="max-w-xl text-pretty text-body leading-relaxed text-text-muted">
             Run them in this order for a full evening, or pick one when you have forty minutes and a
@@ -390,7 +414,7 @@ export function HomePage() {
                    * baseline across the whole grid again.
                    */}
                   <div className="mt-1 flex min-h-tap items-center justify-between gap-3 border-t border-border pt-3.5">
-                    <dl className="flex min-h-tap items-center gap-5">
+                    <dl className="flex min-h-tap items-center gap-4 whitespace-nowrap">
                       <div className="flex flex-col">
                         <dt className="text-[11px] font-semibold uppercase tracking-wider text-text-subtle">
                           Players
@@ -409,9 +433,9 @@ export function HomePage() {
                         </dd>
                       </div>
                     </dl>
-                    {game.table !== undefined && (
+                    {game.href && (
                       <a
-                        href={`/nightshift.html?game=${String(game.table)}`}
+                        href={game.href}
                         className="inline-flex min-h-tap shrink-0 items-center rounded-xl bg-brand px-3 text-label font-bold text-brand-contrast"
                       >
                         Try {game.name}

@@ -1175,7 +1175,7 @@ function hostPeer() {
     $('station').hidden = false;
     publish();
     try {
-      await loadLib('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');
+      await loadLib('/qrcode.js');
       const qr = qrcode(0, 'M');
       qr.addData(invite);
       qr.make();
@@ -1188,7 +1188,7 @@ function hostPeer() {
 async function startPeer(remoteId) {
   showGarage(remoteId ? 'driver' : 'host');
   try {
-    await loadLib('https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js');
+    await loadLib('/peerjs.min.js');
     roomPeer = new Peer();
     roomPeer.on('error', () =>
       report('Connection failed. Check your network and reopen the invite.'),

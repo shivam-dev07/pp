@@ -5,3 +5,7 @@ coverage
 .turbo
 pnpm-lock.yaml
 *.md
+# Third-party scripts vendored for the standalone Sunset Relay page (PeerJS, qrcode-generator),
+# served same-origin because the gateway CSP blocks the CDN. Do not reformat them.
+apps/web/public/peerjs.min.js
+apps/web/public/qrcode.js
