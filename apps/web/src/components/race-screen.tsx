@@ -51,9 +51,9 @@ export function RaceScreen({ id, host }: { id: string; host: boolean }) {
   }, [id]);
 
   return (
-    <div className={expanded ? "fixed inset-0 z-50 flex flex-col bg-black text-white" : ""}>
+    <div className={expanded ? 'fixed inset-0 z-50 flex flex-col bg-black text-white' : ''}>
       <button className="min-h-tap px-4 font-bold" onClick={() => expand(!expanded)}>
-        {expanded ? "Exit wide view" : "Expand race"}
+        {expanded ? 'Exit wide view' : 'Expand race'}
       </button>
       {offline && <p role="status">Reconnecting to the race…</p>}
       <iframe
@@ -67,4 +67,3 @@ export function RaceScreen({ id, host }: { id: string; host: boolean }) {
     </div>
   );
 }
-

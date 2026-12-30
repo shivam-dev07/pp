@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { loadSession } from '../net/session.js';
 import { useSession } from '../net/session-provider';
+import { loadSession } from '../net/session.js';
 import { resolveApiBase } from '../net/socket-service.js';
 
 import { PartyConsole } from './party-console';
-
 import { RaceScreen } from './race-screen.js';
 
 type Scores = [string, number][];
@@ -66,6 +65,49 @@ export function Tables({ host = false }: { host?: boolean }) {
   const sending = useRef(false);
   const { startGame } = useSession();
   const handingOff = useRef(false);
+  const send = useCallback(
+    async (body: Record<string, unknown> = {}) => {
+      const s = loadSession();
+      if (!s || sending.current) return;
+      const ticket = ++seq.current;
+      if (body.action) {
+        sending.current = true;
+        lock(true);
+      }
+      try {
+        const r = await fetch(resolveApiBase() + '/api/rooms/' + s.roomCode + '/tables', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-session-token': s.sessionToken },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(6000),
+        });
+        if (!r.ok) throw Error();
+        const frame = (await r.json()) as Frame;
+        if (ticket !== seq.current) return;
+        if (host && !frame.id && !frame.error && !handingOff.current) {
+          try {
+            if (sessionStorage.getItem('mela-return') === s.roomCode) {
+              sessionStorage.removeItem('mela-return');
+              await openTable(5);
+            }
+          } catch {
+            // Storage is optional.
+          }
+        }
+        if (frame.id || !frame.error) set(frame);
+        if (body.action || frame.error) warn(frame.error ?? '');
+        else warn((old) => (old.startsWith('Table unavailable') ? '' : old));
+      } catch {
+        if (ticket === seq.current) warn('Table unavailable. Retrying…');
+      } finally {
+        if (body.action) {
+          sending.current = false;
+          lock(false);
+        }
+      }
+    },
+    [host],
+  );
   useEffect(() => {
     if (!host || !f.console || !f.id) return;
     const id = f.id;
@@ -96,47 +138,7 @@ export function Tables({ host = false }: { host?: boolean }) {
     const launch = (e: Event) => void handoff(e);
     window.addEventListener('mela-launch', launch);
     return () => window.removeEventListener('mela-launch', launch);
-  }, [f.console, f.id, host, startGame]);
-  async function send(body: Record<string, unknown> = {}) {
-    const s = loadSession();
-    if (!s || sending.current) return;
-    const ticket = ++seq.current;
-    if (body.action) {
-      sending.current = true;
-      lock(true);
-    }
-    try {
-      const r = await fetch(resolveApiBase() + '/api/rooms/' + s.roomCode + '/tables', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-session-token': s.sessionToken },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(6000),
-      });
-      if (!r.ok) throw Error();
-      const frame = (await r.json()) as Frame;
-      if (ticket !== seq.current) return;
-      if (host && !frame.id && !frame.error && !handingOff.current) {
-        try {
-          if (sessionStorage.getItem('mela-return') === s.roomCode) {
-            sessionStorage.removeItem('mela-return');
-            await openTable(5);
-          }
-        } catch {
-          // Storage is optional.
-        }
-      }
-      if (frame.id || !frame.error) set(frame);
-      if (body.action || frame.error) warn(frame.error ?? '');
-      else warn((old) => (old.startsWith('Table unavailable') ? '' : old));
-    } catch {
-      if (ticket === seq.current) warn('Table unavailable. Retrying…');
-    } finally {
-      if (body.action) {
-        sending.current = false;
-        lock(false);
-      }
-    }
-  }
+  }, [f.console, f.id, host, startGame, send]);
   useEffect(() => {
     let live = true;
     let timer: number;
@@ -156,7 +158,7 @@ export function Tables({ host = false }: { host?: boolean }) {
       window.clearTimeout(timer);
       ticket.current++;
     };
-  }, []);
+  }, [send]);
 
   useEffect(() => {
     if (!f.data || host) return;
@@ -182,7 +184,7 @@ export function Tables({ host = false }: { host?: boolean }) {
     window.addEventListener('message', receive);
     sync();
     return () => window.removeEventListener('message', receive);
-  }, [f, host]);
+  }, [f, host, send]);
   if (f.racing && f.id) {
     return (
       <div>
@@ -203,11 +205,7 @@ export function Tables({ host = false }: { host?: boolean }) {
   }
   if (f.console && f.id) {
     return (
-      <PartyConsole
-        id={f.id}
-        host={host}
-        close={() => void send({ action: 'close', id: f.id })}
-      />
+      <PartyConsole id={f.id} host={host} close={() => void send({ action: 'close', id: f.id })} />
     );
   }
   if (!host && f.data)

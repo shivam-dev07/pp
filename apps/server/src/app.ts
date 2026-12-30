@@ -33,7 +33,6 @@ import { startLagSampler } from './lib/event-loop-lag.js';
 import { createMetrics, publishLag, type Metrics } from './lib/metrics.js';
 import { attachConsole } from './party/network.js';
 import { dispatch, hasTables } from './party-tables.js';
-import { attachRacing } from './sunset-server.mjs';
 import { createGateway, type GameSocket } from './realtime/gateway.js';
 import { isElevated } from './realtime/views.js';
 import { RoomManager, type Room, type RoomMember } from './rooms/room-manager.js';
@@ -43,6 +42,7 @@ import {
   RedisSnapshotStore,
   type SnapshotStore,
 } from './rooms/snapshot-store.js';
+import { attachRacing } from './sunset-server.mjs';
 
 export interface AppContext {
   env: Env;

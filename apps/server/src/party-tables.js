@@ -1,5 +1,5 @@
-import { running, raceRequest } from './sunset-server.mjs';
 import { consoleRequest, hasConsole } from './party/network.js';
+import { running, raceRequest } from './sunset-server.mjs';
 
 // Tables share a room but never expose a second player's private hand.
 const range = (n) => Array.from({ length: n }, (_, i) => i);

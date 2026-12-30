@@ -46,6 +46,20 @@
     --game-festive-from: #0f5132;
     --game-festive-to: #c9a227;
 
+    /* Sunset Relay promo art: a dusk palette, kept here so the illustration is themable. */
+    --sunset-art-sky: #1e163e;
+    --sunset-art-dusk: #551b83;
+    --sunset-art-glow: #ff885f;
+    --sunset-art-sun: #ffe796;
+    --sunset-art-hill: #442056;
+    --sunset-art-road: #211832;
+    --sunset-art-road-edge: #ff559c;
+    --sunset-art-shoulder: #7effff;
+    --sunset-art-car: #ff5138;
+    --sunset-art-car-dark: #181632;
+    --sunset-art-headlight: #fff3b4;
+    --sunset-art-label: #73f6ee;
+
     /* ---------- status ---------- */
     --success: #0e7a4a;
     --success-soft: #dcf5e9;

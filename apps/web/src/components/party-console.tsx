@@ -87,7 +87,9 @@ export function PartyConsole({ id, host, close }: Props) {
       {host && (
         <div className="flex items-center justify-between px-5">
           <strong>Midnight Mela · {code}</strong>
-          <button className="min-h-14 px-4" onClick={close}>Close console</button>
+          <button className="min-h-14 px-4" onClick={close}>
+            Close console
+          </button>
         </div>
       )}
       {notice && <p role="status">{notice}</p>}

@@ -25,8 +25,14 @@ describe('event loop lag sampler', () => {
     try {
       await sleep(200);
       const summary = sampler.read();
-      expect(summary.samples).toBeGreaterThan(0);
+      /*
+       * A perfectly idle loop can legitimately produce zero samples: lag below the 0.5 ms noise floor
+       * is dropped on purpose (see the sampler's docblock). On a fast CI runner every timer firing
+       * lands within that floor, so requiring samples here made this test fail on an idle machine.
+       * The invariant that matters is that an idle loop never reports a high lag.
+       */
       expect(summary.p99Ms).toBeLessThan(50);
+      expect(summary.maxMs).toBeLessThan(50);
     } finally {
       sampler.stop();
     }

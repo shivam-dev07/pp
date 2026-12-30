@@ -73,16 +73,26 @@ export default tseslint.config(
   },
   {
     /*
-     * Deliberately plain JavaScript (currently `apps/server/src/party-tables.js`).
+     * Deliberately plain JavaScript: `apps/server/src/party-tables.js` and the Nightshift
+     * engines (`src/sunset-*.mjs`, `src/party/*.js`).
      *
-     * It is compiled with `checkJs: false` and is expressly outside static type checking - see
-     * PARTY_TABLES.md, "the JS rules are outside static type checking". Type-aware rules need real
+     * They are compiled with `checkJs: false` and are expressly outside static type checking (see
+     * PARTY_TABLES.md, "the JS rules are outside static type checking"). Type-aware rules need real
      * types, so running them over untyped JS reports hundreds of unsafe-`any` errors for code that
-     * is typed to be untyped. Disable the type-checked rule set for JS sources only; the plain JS
-     * rules from `js.configs.recommended` (no-undef, no-unused-vars, …) still apply.
+     * is typed to be untyped. Disable the type-checked rule set for JS/MJS sources only.
      */
-    files: ['**/*.js'],
+    files: ['**/*.js', '**/*.mjs'],
     ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      ...tseslint.configs.disableTypeChecked.languageOptions,
+      // Plain JS has no TS `lib` to supply these Node globals, so declare the ones the Nightshift
+      // server modules use. Without them `no-undef` flags every timer and `performance.now()`.
+      globals: {
+        performance: 'readonly',
+        setInterval: 'readonly',
+        clearInterval: 'readonly',
+      },
+    },
   },
   {
     files: ['**/*.test.ts', '**/*.test.tsx', '**/test/**/*.ts', '**/e2e/**/*.ts'],
